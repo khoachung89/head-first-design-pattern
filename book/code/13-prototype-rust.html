@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: Nguyên mẫu, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Prototype design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../13-prototype.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 13</small><h1>Prototype<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/13-prototype-java.html">Java</a><a href="../code/13-prototype-csharp.html">C#</a><a href="../code/13-prototype-python.html">Python</a><a href="../code/13-prototype-typescript.html">TypeScript</a><a href="../code/13-prototype-go.html">Go</a><a href="../code/13-prototype-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/13-prototype/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: đặt lại đơn cũ bằng Prototype. Chạy: rustc main.rs &amp;&amp; ./main</i>
+<i class="k">use</i> std::fmt;
+<i class="k">use</i> std::rc::<i class="t">Rc</i>;
+
+<i class="k">struct</i> <i class="t">Dish</i> {
+    name: <i class="t">String</i>,
+    price: <i class="k">i32</i>,
+}
+
+<i class="c">/// `derive(Clone)` viết sẵn hàm chép: Vec được chép riêng,</i>
+<i class="c">/// còn Rc chỉ thêm một chủ sở hữu, nên món trong thực đơn vẫn dùng chung.</i>
+#[derive(<i class="t">Clone</i>)]
+<i class="k">enum</i> <i class="t">Line</i> {
+    <i class="t">Dish</i> { dish: <i class="t">Rc</i>&lt;<i class="t">Dish</i>&gt;, qty: <i class="k">i32</i>, notes: <i class="t">Vec</i>&lt;<i class="t">String</i>&gt; },
+    <i class="t">Combo</i> { name: <i class="t">String</i>, price: <i class="k">i32</i>, picks: <i class="t">Vec</i>&lt;<i class="t">Rc</i>&lt;<i class="t">Dish</i>&gt;&gt; },
+}
+
+#[derive(<i class="t">Clone</i>)]
+<i class="k">struct</i> <i class="t">Order</i> {
+    id: <i class="k">i32</i>,
+    status: <i class="t">String</i>,
+    lines: <i class="t">Vec</i>&lt;<i class="t">Line</i>&gt;,
+}
+
+<i class="k">impl</i> <i class="t">Order</i> {
+    <i class="c">/// Số đơn và trạng thái là chuyện của đơn mới, phần còn lại lấy từ bản chép.</i>
+    <i class="k">fn</i> reorder(&amp;<i class="k">self</i>, new_id: <i class="k">i32</i>) -&gt; <i class="t">Order</i> {
+        <i class="t">Order</i> { id: new_id, status: <i class="s">&quot;mới&quot;</i>.into(), ..<i class="k">self</i>.clone() }
+    }
+}
+
+<i class="k">impl</i> <i class="t">Line</i> {
+    <i class="k">fn</i> total(&amp;<i class="k">self</i>) -&gt; <i class="k">i32</i> {
+        <i class="k">match</i> <i class="k">self</i> {
+            <i class="t">Line</i>::<i class="t">Dish</i> { dish, qty, .. } =&gt; dish.price * qty,
+            <i class="t">Line</i>::<i class="t">Combo</i> { price, .. } =&gt; *price,
+        }
+    }
+}
+
+<i class="k">impl</i> fmt::<i class="t">Display</i> <i class="k">for</i> <i class="t">Line</i> {
+    <i class="k">fn</i> fmt(&amp;<i class="k">self</i>, f: &amp;<i class="k">mut</i> fmt::<i class="t">Formatter</i>) -&gt; fmt::<i class="t">Result</i> {
+        <i class="k">match</i> <i class="k">self</i> {
+            <i class="t">Line</i>::<i class="t">Dish</i> { dish, qty, notes } =&gt; {
+                write!(f, <i class="s">&quot;{qty} x {} ({})&quot;</i>, dish.name, notes.join(<i class="s">&quot;, &quot;</i>))
+            }
+            <i class="t">Line</i>::<i class="t">Combo</i> { name, picks, .. } =&gt; {
+                <i class="k">let</i> names: <i class="t">Vec</i>&lt;&amp;<i class="k">str</i>&gt; = picks.iter().map(|d| d.name.as_str()).collect();
+                write!(f, <i class="s">&quot;{name} ({})&quot;</i>, names.join(<i class="s">&quot; + &quot;</i>))
+            }
+        }
+    }
+}
+
+<i class="k">impl</i> fmt::<i class="t">Display</i> <i class="k">for</i> <i class="t">Order</i> {
+    <i class="k">fn</i> fmt(&amp;<i class="k">self</i>, f: &amp;<i class="k">mut</i> fmt::<i class="t">Formatter</i>) -&gt; fmt::<i class="t">Result</i> {
+        <i class="k">let</i> lines: <i class="t">Vec</i>&lt;<i class="t">String</i>&gt; = <i class="k">self</i>.lines.iter().map(<i class="t">Line</i>::to_string).collect();
+        <i class="k">let</i> total: <i class="k">i32</i> = <i class="k">self</i>.lines.iter().map(<i class="t">Line</i>::total).sum();
+        write!(f, <i class="s">&quot;số {}, {}, {}, tổng {total}đ&quot;</i>, <i class="k">self</i>.id, <i class="k">self</i>.status, lines.join(<i class="s">&quot;, &quot;</i>))
+    }
+}
+
+<i class="k">fn</i> dish(name: &amp;<i class="k">str</i>, price: <i class="k">i32</i>) -&gt; <i class="t">Rc</i>&lt;<i class="t">Dish</i>&gt; {
+    <i class="t">Rc</i>::new(<i class="t">Dish</i> { name: name.into(), price })
+}
+
+<i class="k">fn</i> main() {
+    <i class="k">let</i> (bun, com) = (dish(<i class="s">&quot;Bún bò&quot;</i>, <i class="n">55_000</i>), dish(<i class="s">&quot;Cơm gà&quot;</i>, <i class="n">45_000</i>));
+    <i class="k">let</i> (tra, cam) = (dish(<i class="s">&quot;Trà đá&quot;</i>, <i class="n">5_000</i>), dish(<i class="s">&quot;Nước cam&quot;</i>, <i class="n">20_000</i>));
+
+    <i class="k">let</i> old = <i class="t">Order</i> {
+        id: <i class="n">101</i>,
+        status: <i class="s">&quot;đã giao&quot;</i>.into(),
+        lines: vec![
+            <i class="t">Line</i>::<i class="t">Dish</i> { dish: <i class="t">Rc</i>::clone(&amp;bun), qty: <i class="n">2</i>, notes: vec![<i class="s">&quot;ít cay&quot;</i>.into()] },
+            <i class="t">Line</i>::<i class="t">Combo</i> { name: <i class="s">&quot;Combo trưa&quot;</i>.into(), price: <i class="n">65_000</i>, picks: vec![com, tra] },
+        ],
+    };
+    println!(<i class="s">&quot;Đơn cũ, trước: {old}&quot;</i>);
+
+    <i class="k">let</i> <i class="k">mut</i> again = old.reorder(<i class="n">205</i>);
+    <i class="k">let</i> <i class="k">mut</i> shared = <i class="k">false</i>;
+    <i class="k">for</i> line <i class="k">in</i> &amp;<i class="k">mut</i> again.lines {
+        <i class="k">match</i> line {
+            <i class="t">Line</i>::<i class="t">Dish</i> { dish, qty, notes } =&gt; {
+                *qty = <i class="n">5</i>;
+                notes.push(<i class="s">&quot;nhiều bún&quot;</i>.into());
+                shared = <i class="t">Rc</i>::ptr_eq(dish, &amp;bun);
+            }
+            <i class="t">Line</i>::<i class="t">Combo</i> { picks, .. } =&gt; picks[<i class="n">1</i>] = <i class="t">Rc</i>::clone(&amp;cam),
+        }
+    }
+
+    println!(<i class="s">&quot;Đơn mới: {again}&quot;</i>);
+    println!(<i class="s">&quot;Đơn cũ, sau: {old}&quot;</i>);
+    println!(<i class="s">&quot;Hai đơn dùng chung món trong thực đơn: {}&quot;</i>, <i class="k">if</i> shared { <i class="s">&quot;có&quot;</i> } <i class="k">else</i> { <i class="s">&quot;không&quot;</i> });
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Đơn cũ, trước: số 101, đã giao, 2 x Bún bò (ít cay), Combo trưa (Cơm gà + Trà đá), tổng 175000đ
+Đơn mới: số 205, mới, 5 x Bún bò (ít cay, nhiều bún), Combo trưa (Cơm gà + Nước cam), tổng 340000đ
+Đơn cũ, sau: số 101, đã giao, 2 x Bún bò (ít cay), Combo trưa (Cơm gà + Trà đá), tổng 175000đ
+Hai đơn dùng chung món trong thực đơn: có</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/13-prototype/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

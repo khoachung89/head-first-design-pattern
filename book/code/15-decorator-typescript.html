@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decorator: Lớp bọc thêm việc, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Decorator design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../15-decorator.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 15</small><h1>Decorator<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/15-decorator-java.html">Java</a><a href="../code/15-decorator-csharp.html">C#</a><a href="../code/15-decorator-python.html">Python</a><a href="../code/15-decorator-typescript.html" aria-current="page">TypeScript</a><a href="../code/15-decorator-go.html">Go</a><a href="../code/15-decorator-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/15-decorator/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: chồng ưu đãi lên giá bằng Decorator. Chạy: node main.ts</i>
+
+<i class="k">interface</i> <i class="t">Price</i> {
+  amount(): <i class="k">number</i> <i class="c">// số tiền phải trả</i>
+  note(): <i class="k">string</i> <i class="c">// giải thích cho khách vì sao ra số đó</i>
+}
+
+<i class="c">// Giá gốc, nằm trong cùng. Không bọc ai cả.</i>
+<i class="k">const</i> menuPrice = (base: <i class="k">number</i>): <i class="t">Price</i> =&gt; ({
+  amount: () =&gt; base,
+  note: () =&gt; <i class="s">'Giá món'</i>,
+})
+
+<i class="c">// Mỗi lớp bọc là một hàm: nhận một Price, trả về một Price khác.</i>
+<i class="k">const</i> percentOff = (inner: <i class="t">Price</i>, percent: <i class="k">number</i>): <i class="t">Price</i> =&gt; ({
+  amount: () =&gt; <i class="t">Math</i>.floor((inner.amount() * (<i class="n">100</i> - percent)) / <i class="n">100</i>),
+  note: () =&gt; <i class="s">`${inner.note()}, giảm ${percent}%`</i>,
+})
+
+<i class="c">// Trừ một số tiền cố định, không bao giờ xuống dưới 0.</i>
+<i class="k">const</i> amountOff = (inner: <i class="t">Price</i>, off: <i class="k">number</i>): <i class="t">Price</i> =&gt; ({
+  amount: () =&gt; <i class="t">Math</i>.max(<i class="n">0</i>, inner.amount() - off),
+  note: () =&gt; <i class="s">`${inner.note()}, trừ ${off}đ`</i>,
+})
+
+<i class="c">// Cộng phí dịch vụ.</i>
+<i class="k">const</i> serviceFee = (inner: <i class="t">Price</i>, fee: <i class="k">number</i>): <i class="t">Price</i> =&gt; ({
+  amount: () =&gt; inner.amount() + fee,
+  note: () =&gt; <i class="s">`${inner.note()}, phí dịch vụ ${fee}đ`</i>,
+})
+
+<i class="k">function</i> print(p: <i class="t">Price</i>): <i class="k">void</i> {
+  console.log(<i class="s">`${p.note()}: ${p.amount()}đ`</i>)
+}
+
+<i class="k">const</i> menu = menuPrice(<i class="n">200_000</i>)
+print(menu)
+
+<i class="c">// Cùng hai ưu đãi, khác thứ tự bọc. Lớp trong cùng được tính trước.</i>
+print(amountOff(percentOff(menu, <i class="n">10</i>), <i class="n">20_000</i>))
+print(percentOff(amountOff(menu, <i class="n">20_000</i>), <i class="n">10</i>))
+
+<i class="c">// Hai phiếu là hai lớp bọc cùng loại, thêm phí dịch vụ ở ngoài cùng.</i>
+<i class="k">const</i> afterVouchers = [<i class="n">20_000</i>, <i class="n">10_000</i>].reduce(amountOff, menu)
+print(serviceFee(afterVouchers, <i class="n">5_000</i>))</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Giá món: 200000đ
+Giá món, giảm 10%, trừ 20000đ: 160000đ
+Giá món, trừ 20000đ, giảm 10%: 162000đ
+Giá món, trừ 20000đ, trừ 10000đ, phí dịch vụ 5000đ: 175000đ</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/15-decorator/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

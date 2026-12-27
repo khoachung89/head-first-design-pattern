@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: Nguyên mẫu, Java · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Prototype design pattern in Java, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../13-prototype.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 13</small><h1>Prototype<span>Java</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/13-prototype-java.html" aria-current="page">Java</a><a href="../code/13-prototype-csharp.html">C#</a><a href="../code/13-prototype-python.html">Python</a><a href="../code/13-prototype-typescript.html">TypeScript</a><a href="../code/13-prototype-go.html">Go</a><a href="../code/13-prototype-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần JDK 21 trở lên. Trong thư mục <code>chapters/13-prototype/java</code>, chạy <code>java Main.java</code>.</p>
+<figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">import</i> java.util.<i class="t">ArrayList</i>;
+<i class="k">import</i> java.util.<i class="t">List</i>;
+
+<i class="c">// Món Tới: đặt lại đơn cũ bằng Prototype. Chạy: java Main.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Main</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">Dish</i> bun = <i class="k">new</i> <i class="t">Dish</i>(<i class="s">&quot;Bún bò&quot;</i>, <i class="n">55_000</i>);
+        <i class="t">Dish</i> com = <i class="k">new</i> <i class="t">Dish</i>(<i class="s">&quot;Cơm gà&quot;</i>, <i class="n">45_000</i>);
+        <i class="t">Dish</i> tra = <i class="k">new</i> <i class="t">Dish</i>(<i class="s">&quot;Trà đá&quot;</i>, <i class="n">5_000</i>);
+        <i class="t">Dish</i> cam = <i class="k">new</i> <i class="t">Dish</i>(<i class="s">&quot;Nước cam&quot;</i>, <i class="n">20_000</i>);
+
+        <i class="t">Order</i> old = <i class="k">new</i> <i class="t">Order</i>(<i class="n">101</i>, <i class="s">&quot;đã giao&quot;</i>, <i class="t">List</i>.of(
+                <i class="k">new</i> <i class="t">DishLine</i>(bun, <i class="n">2</i>, <i class="s">&quot;ít cay&quot;</i>),
+                <i class="k">new</i> <i class="t">ComboLine</i>(<i class="s">&quot;Combo trưa&quot;</i>, <i class="n">65_000</i>, <i class="t">List</i>.of(com, tra))));
+        <i class="t">System</i>.out.println(<i class="s">&quot;Đơn cũ, trước: &quot;</i> + old);
+
+        <i class="t">Order</i> again = old.reorder(<i class="n">205</i>);
+        <i class="t">DishLine</i> first = (<i class="t">DishLine</i>) again.line(<i class="n">0</i>);
+        first.setQty(<i class="n">5</i>);
+        first.addNote(<i class="s">&quot;nhiều bún&quot;</i>);
+        ((<i class="t">ComboLine</i>) again.line(<i class="n">1</i>)).swap(<i class="n">1</i>, cam);
+
+        <i class="t">System</i>.out.println(<i class="s">&quot;Đơn mới: &quot;</i> + again);
+        <i class="t">System</i>.out.println(<i class="s">&quot;Đơn cũ, sau: &quot;</i> + old);
+        <i class="k">boolean</i> shared = first.dish() == ((<i class="t">DishLine</i>) old.line(<i class="n">0</i>)).dish();
+        <i class="t">System</i>.out.println(<i class="s">&quot;Hai đơn dùng chung món trong thực đơn: &quot;</i> + (shared ? <i class="s">&quot;có&quot;</i> : <i class="s">&quot;không&quot;</i>));
+    }
+}
+
+<i class="c">/** Dòng nào cũng phải tự biết chép chính mình. */</i>
+<i class="k">interface</i> <i class="t">Line</i> {
+    <i class="k">int</i> total();
+    <i class="t">Line</i> copy();
+}
+
+<i class="c">/** Món trong thực đơn không bao giờ đổi, nên các đơn cứ dùng chung. */</i>
+<i class="k">record</i> <i class="t">Dish</i>(<i class="t">String</i> name, <i class="k">int</i> price) {}
+
+<i class="k">class</i> <i class="t">DishLine</i> <i class="k">implements</i> <i class="t">Line</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Dish</i> dish;
+    <i class="k">private</i> <i class="k">int</i> qty;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">List</i>&lt;<i class="t">String</i>&gt; notes;
+
+    <i class="t">DishLine</i>(<i class="t">Dish</i> dish, <i class="k">int</i> qty, <i class="t">String</i>... notes) {
+        <i class="k">this</i>.dish = dish;
+        <i class="k">this</i>.qty = qty;
+        <i class="k">this</i>.notes = <i class="k">new</i> <i class="t">ArrayList</i>&lt;&gt;(<i class="t">List</i>.of(notes));
+    }
+
+    <i class="k">private</i> <i class="t">DishLine</i>(<i class="t">DishLine</i> from) {           <i class="c">// constructor sao chép</i>
+        dish = from.dish;                       <i class="c">// không đổi được: dùng chung</i>
+        qty = from.qty;
+        notes = <i class="k">new</i> <i class="t">ArrayList</i>&lt;&gt;(from.notes);    <i class="c">// đổi được: phải có bản riêng</i>
+    }
+
+    <i class="k">public</i> <i class="t">DishLine</i> copy() { <i class="k">return</i> <i class="k">new</i> <i class="t">DishLine</i>(<i class="k">this</i>); }
+
+    <i class="t">Dish</i> dish() { <i class="k">return</i> dish; }
+    <i class="k">void</i> setQty(<i class="k">int</i> qty) { <i class="k">this</i>.qty = qty; }
+    <i class="k">void</i> addNote(<i class="t">String</i> note) { notes.add(note); }
+    <i class="k">public</i> <i class="k">int</i> total() { <i class="k">return</i> dish.price() * qty; }
+    <i class="k">@Override</i> <i class="k">public</i> <i class="t">String</i> toString() {
+        <i class="k">return</i> qty + <i class="s">&quot; x &quot;</i> + dish.name() + <i class="s">&quot; (&quot;</i> + <i class="t">String</i>.join(<i class="s">&quot;, &quot;</i>, notes) + <i class="s">&quot;)&quot;</i>;
+    }
+}
+
+<i class="k">class</i> <i class="t">ComboLine</i> <i class="k">implements</i> <i class="t">Line</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i> name;
+    <i class="k">private</i> <i class="k">final</i> <i class="k">int</i> price;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">List</i>&lt;<i class="t">Dish</i>&gt; picks;             <i class="c">// khách đổi được món trong combo</i>
+
+    <i class="t">ComboLine</i>(<i class="t">String</i> name, <i class="k">int</i> price, <i class="t">List</i>&lt;<i class="t">Dish</i>&gt; picks) {
+        <i class="k">this</i>.name = name;
+        <i class="k">this</i>.price = price;
+        <i class="k">this</i>.picks = <i class="k">new</i> <i class="t">ArrayList</i>&lt;&gt;(picks);
+    }
+
+    <i class="k">public</i> <i class="t">ComboLine</i> copy() { <i class="k">return</i> <i class="k">new</i> <i class="t">ComboLine</i>(name, price, picks); }
+
+    <i class="k">void</i> swap(<i class="k">int</i> i, <i class="t">Dish</i> dish) { picks.set(i, dish); }
+    <i class="k">public</i> <i class="k">int</i> total() { <i class="k">return</i> price; }
+    <i class="k">@Override</i> <i class="k">public</i> <i class="t">String</i> toString() {
+        <i class="k">return</i> name + <i class="s">&quot; (&quot;</i> + <i class="t">String</i>.join(<i class="s">&quot; + &quot;</i>, picks.stream().map(<i class="t">Dish</i>::name).toList()) + <i class="s">&quot;)&quot;</i>;
+    }
+}
+
+<i class="k">class</i> <i class="t">Order</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="k">int</i> id;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i> status;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">List</i>&lt;<i class="t">Line</i>&gt; lines;
+
+    <i class="t">Order</i>(<i class="k">int</i> id, <i class="t">String</i> status, <i class="t">List</i>&lt;<i class="t">Line</i>&gt; lines) {
+        <i class="k">this</i>.id = id;
+        <i class="k">this</i>.status = status;
+        <i class="k">this</i>.lines = lines;
+    }
+
+    <i class="c">/** Chép các dòng, nhưng số đơn và trạng thái là chuyện của đơn mới. */</i>
+    <i class="t">Order</i> reorder(<i class="k">int</i> newId) {
+        <i class="k">return</i> <i class="k">new</i> <i class="t">Order</i>(newId, <i class="s">&quot;mới&quot;</i>, lines.stream().map(<i class="t">Line</i>::copy).toList());
+    }
+
+    <i class="t">Line</i> line(<i class="k">int</i> i) { <i class="k">return</i> lines.get(i); }
+    <i class="k">@Override</i> <i class="k">public</i> <i class="t">String</i> toString() {
+        <i class="k">int</i> total = lines.stream().mapToInt(<i class="t">Line</i>::total).sum();
+        <i class="k">return</i> <i class="s">&quot;số &quot;</i> + id + <i class="s">&quot;, &quot;</i> + status + <i class="s">&quot;, &quot;</i>
+                + <i class="t">String</i>.join(<i class="s">&quot;, &quot;</i>, lines.stream().map(<i class="t">Line</i>::toString).toList())
+                + <i class="s">&quot;, tổng &quot;</i> + total + <i class="s">&quot;đ&quot;</i>;
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Đơn cũ, trước: số 101, đã giao, 2 x Bún bò (ít cay), Combo trưa (Cơm gà + Trà đá), tổng 175000đ
+Đơn mới: số 205, mới, 5 x Bún bò (ít cay, nhiều bún), Combo trưa (Cơm gà + Nước cam), tổng 340000đ
+Đơn cũ, sau: số 101, đã giao, 2 x Bún bò (ít cay), Combo trưa (Cơm gà + Trà đá), tổng 175000đ
+Hai đơn dùng chung món trong thực đơn: có</code></pre></figure>
+<h2>Bản đầu tiên, trước khi dùng mẫu</h2><figure class="code"><figcaption>Before.java</figcaption><pre tabindex="0"><code><i class="k">import</i> java.util.<i class="t">ArrayList</i>;
+<i class="k">import</i> java.util.<i class="t">List</i>;
+
+<i class="c">// Món Tới, bản đầu tiên: &quot;Đặt lại&quot; bằng clone() có sẵn của Java. Chạy: java Before.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Before</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">Order</i> old = <i class="k">new</i> <i class="t">Order</i>(<i class="n">101</i>, <i class="s">&quot;đã giao&quot;</i>);
+        old.lines.add(<i class="k">new</i> <i class="t">Line</i>(<i class="s">&quot;Bún bò&quot;</i>, <i class="n">55_000</i>, <i class="n">2</i>));
+        <i class="t">System</i>.out.println(<i class="s">&quot;Đơn cũ, trước:  &quot;</i> + old);
+
+        <i class="t">Order</i> again = old.clone();              <i class="c">// khách bấm &quot;Đặt lại&quot;</i>
+        again.lines.get(<i class="n">0</i>).qty = <i class="n">5</i>;             <i class="c">// rồi tăng lên 5 phần</i>
+        <i class="t">System</i>.out.println(<i class="s">&quot;Đơn mới:        &quot;</i> + again);
+        <i class="t">System</i>.out.println(<i class="s">&quot;Đơn cũ, sau:    &quot;</i> + old);
+    }
+}
+
+<i class="k">class</i> <i class="t">Line</i> {
+    <i class="t">String</i> dish;
+    <i class="k">int</i> price, qty;
+    <i class="t">Line</i>(<i class="t">String</i> dish, <i class="k">int</i> price, <i class="k">int</i> qty) { <i class="k">this</i>.dish = dish; <i class="k">this</i>.price = price; <i class="k">this</i>.qty = qty; }
+}
+
+<i class="k">class</i> <i class="t">Order</i> <i class="k">implements</i> <i class="t">Cloneable</i> {
+    <i class="k">int</i> id;
+    <i class="t">String</i> status;
+    <i class="t">List</i>&lt;<i class="t">Line</i>&gt; lines = <i class="k">new</i> <i class="t">ArrayList</i>&lt;&gt;();
+
+    <i class="t">Order</i>(<i class="k">int</i> id, <i class="t">String</i> status) { <i class="k">this</i>.id = id; <i class="k">this</i>.status = status; }
+
+    <i class="k">@Override</i> <i class="k">public</i> <i class="t">Order</i> clone() {
+        <i class="k">try</i> {
+            <i class="k">return</i> (<i class="t">Order</i>) <i class="k">super</i>.clone();       <i class="c">// chép từng thuộc tính, y nguyên</i>
+        } <i class="k">catch</i> (<i class="t">CloneNotSupportedException</i> e) {
+            <i class="k">throw</i> <i class="k">new</i> <i class="t">AssertionError</i>(e);
+        }
+    }
+
+    <i class="k">@Override</i> <i class="k">public</i> <i class="t">String</i> toString() {
+        <i class="t">StringBuilder</i> s = <i class="k">new</i> <i class="t">StringBuilder</i>(<i class="s">&quot;số &quot;</i> + id + <i class="s">&quot;, &quot;</i> + status);
+        <i class="k">int</i> total = <i class="n">0</i>;
+        <i class="k">for</i> (<i class="t">Line</i> l : lines) {
+            s.append(<i class="s">&quot;, &quot;</i>).append(l.qty).append(<i class="s">&quot; x &quot;</i>).append(l.dish);
+            total += l.price * l.qty;
+        }
+        <i class="k">return</i> s + <i class="s">&quot;, tổng &quot;</i> + total + <i class="s">&quot;đ&quot;</i>;
+    }
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Đơn cũ, trước:  số 101, đã giao, 2 x Bún bò, tổng 110000đ
+Đơn mới:        số 101, đã giao, 5 x Bún bò, tổng 275000đ
+Đơn cũ, sau:    số 101, đã giao, 5 x Bún bò, tổng 275000đ</code></pre></figure>
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/13-prototype/java">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

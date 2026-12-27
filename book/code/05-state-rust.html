@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State: Trạng thái, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="State design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p1">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../05-state.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 1 · Chương 5</small><h1>State<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/05-state-java.html">Java</a><a href="../code/05-state-csharp.html">C#</a><a href="../code/05-state-python.html">Python</a><a href="../code/05-state-typescript.html">TypeScript</a><a href="../code/05-state-go.html">Go</a><a href="../code/05-state-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/05-state/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: vòng đời đơn hàng bằng State. Chạy: rustc main.rs &amp;&amp; ./main</i>
+<i class="k">use</i> std::fmt;
+
+<i class="c">/// Danh sách trạng thái đã biết trước và cố định, nên enum hợp hơn trait.</i>
+<i class="k">enum</i> <i class="t">State</i> {
+    <i class="t">New</i>,
+    <i class="t">Cooking</i>,
+    <i class="t">Delivering</i> { driver: <i class="t">String</i> }, <i class="c">// chỉ lúc đang giao mới có tài xế</i>
+    <i class="t">Done</i>,
+    <i class="t">Cancelled</i>,
+}
+
+<i class="k">enum</i> <i class="t">Action</i> {
+    <i class="t">Accept</i>,
+    <i class="t">HandOver</i>(<i class="t">String</i>),
+    <i class="t">Complete</i>,
+    <i class="t">Cancel</i>,
+}
+
+<i class="k">struct</i> <i class="t">Order</i> {
+    total: <i class="k">i32</i>,
+    refunded: <i class="k">i32</i>,
+    state: <i class="t">State</i>, <i class="c">// luôn có đúng một trạng thái</i>
+}
+
+<i class="k">impl</i> <i class="t">Order</i> {
+    <i class="c">/// Cả bảng chuyển trạng thái nằm trong một match.</i>
+    <i class="k">fn</i> apply(&amp;<i class="k">mut</i> <i class="k">self</i>, action: <i class="t">Action</i>) -&gt; <i class="t">Result</i>&lt;(), <i class="t">String</i>&gt; {
+        <i class="k">self</i>.state = <i class="k">match</i> (&amp;<i class="k">self</i>.state, action) {
+            (<i class="t">State</i>::<i class="t">New</i>, <i class="t">Action</i>::<i class="t">Accept</i>) =&gt; <i class="t">State</i>::<i class="t">Cooking</i>,
+            (<i class="t">State</i>::<i class="t">New</i>, <i class="t">Action</i>::<i class="t">Cancel</i>) =&gt; {
+                <i class="k">self</i>.refunded += <i class="k">self</i>.total; <i class="c">// chưa nấu gì: trả đủ</i>
+                <i class="t">State</i>::<i class="t">Cancelled</i>
+            }
+            (<i class="t">State</i>::<i class="t">Cooking</i>, <i class="t">Action</i>::<i class="t">HandOver</i>(driver)) =&gt; <i class="t">State</i>::<i class="t">Delivering</i> { driver },
+            (<i class="t">State</i>::<i class="t">Cooking</i>, <i class="t">Action</i>::<i class="t">Cancel</i>) =&gt; {
+                <i class="k">self</i>.refunded += <i class="k">self</i>.total / <i class="n">2</i>; <i class="c">// quán đã tốn nguyên liệu</i>
+                <i class="t">State</i>::<i class="t">Cancelled</i>
+            }
+            (<i class="t">State</i>::<i class="t">Delivering</i> { .. }, <i class="t">Action</i>::<i class="t">Complete</i>) =&gt; <i class="t">State</i>::<i class="t">Done</i>,
+            (now, action) =&gt; <i class="k">return</i> <i class="t">Err</i>(format!(<i class="s">&quot;đơn {now} thì không thể {action}&quot;</i>)),
+        };
+        <i class="t">Ok</i>(())
+    }
+}
+
+<i class="k">impl</i> fmt::<i class="t">Display</i> <i class="k">for</i> <i class="t">State</i> {
+    <i class="k">fn</i> fmt(&amp;<i class="k">self</i>, f: &amp;<i class="k">mut</i> fmt::<i class="t">Formatter</i>) -&gt; fmt::<i class="t">Result</i> {
+        <i class="k">match</i> <i class="k">self</i> {
+            <i class="t">State</i>::<i class="t">New</i> =&gt; write!(f, <i class="s">&quot;mới&quot;</i>),
+            <i class="t">State</i>::<i class="t">Cooking</i> =&gt; write!(f, <i class="s">&quot;đang nấu&quot;</i>),
+            <i class="t">State</i>::<i class="t">Delivering</i> { driver } =&gt; write!(f, <i class="s">&quot;đang giao ({driver})&quot;</i>),
+            <i class="t">State</i>::<i class="t">Done</i> =&gt; write!(f, <i class="s">&quot;hoàn tất&quot;</i>),
+            <i class="t">State</i>::<i class="t">Cancelled</i> =&gt; write!(f, <i class="s">&quot;đã hủy&quot;</i>),
+        }
+    }
+}
+
+<i class="k">impl</i> fmt::<i class="t">Display</i> <i class="k">for</i> <i class="t">Action</i> {
+    <i class="k">fn</i> fmt(&amp;<i class="k">self</i>, f: &amp;<i class="k">mut</i> fmt::<i class="t">Formatter</i>) -&gt; fmt::<i class="t">Result</i> {
+        f.write_str(<i class="k">match</i> <i class="k">self</i> {
+            <i class="t">Action</i>::<i class="t">Accept</i> =&gt; <i class="s">&quot;nhận&quot;</i>,
+            <i class="t">Action</i>::<i class="t">HandOver</i>(_) =&gt; <i class="s">&quot;giao tài xế&quot;</i>,
+            <i class="t">Action</i>::<i class="t">Complete</i> =&gt; <i class="s">&quot;hoàn tất&quot;</i>,
+            <i class="t">Action</i>::<i class="t">Cancel</i> =&gt; <i class="s">&quot;hủy&quot;</i>,
+        })
+    }
+}
+
+<i class="k">impl</i> fmt::<i class="t">Display</i> <i class="k">for</i> <i class="t">Order</i> {
+    <i class="k">fn</i> fmt(&amp;<i class="k">self</i>, f: &amp;<i class="k">mut</i> fmt::<i class="t">Formatter</i>) -&gt; fmt::<i class="t">Result</i> {
+        write!(f, <i class="s">&quot;{}&quot;</i>, <i class="k">self</i>.state)?;
+        <i class="k">if</i> <i class="k">self</i>.refunded &gt; <i class="n">0</i> { write!(f, <i class="s">&quot;, hoàn lại {}đ&quot;</i>, <i class="k">self</i>.refunded) } <i class="k">else</i> { <i class="t">Ok</i>(()) }
+    }
+}
+
+<i class="k">fn</i> new_order(total: <i class="k">i32</i>) -&gt; <i class="t">Order</i> {
+    <i class="t">Order</i> { total, refunded: <i class="n">0</i>, state: <i class="t">State</i>::<i class="t">New</i> }
+}
+
+<i class="k">fn</i> step(label: &amp;<i class="k">str</i>, order: &amp;<i class="k">mut</i> <i class="t">Order</i>, action: <i class="t">Action</i>) {
+    <i class="k">match</i> order.apply(action) {
+        <i class="t">Ok</i>(()) =&gt; println!(<i class="s">&quot;  {label}: {order}&quot;</i>),
+        <i class="t">Err</i>(why) =&gt; println!(<i class="s">&quot;  {label}: từ chối, {why}&quot;</i>),
+    }
+}
+
+<i class="k">fn</i> main() {
+    <i class="k">let</i> <i class="k">mut</i> first = new_order(<i class="n">120_000</i>);
+    println!(<i class="s">&quot;Đơn 1: {first}&quot;</i>);
+    step(<i class="s">&quot;Nhận đơn&quot;</i>, &amp;<i class="k">mut</i> first, <i class="t">Action</i>::<i class="t">Accept</i>);
+    step(<i class="s">&quot;Giao tài xế&quot;</i>, &amp;<i class="k">mut</i> first, <i class="t">Action</i>::<i class="t">HandOver</i>(<i class="s">&quot;Tú&quot;</i>.to_string()));
+    step(<i class="s">&quot;Hủy&quot;</i>, &amp;<i class="k">mut</i> first, <i class="t">Action</i>::<i class="t">Cancel</i>);
+    step(<i class="s">&quot;Hoàn tất&quot;</i>, &amp;<i class="k">mut</i> first, <i class="t">Action</i>::<i class="t">Complete</i>);
+
+    <i class="k">let</i> <i class="k">mut</i> second = new_order(<i class="n">120_000</i>);
+    println!(<i class="s">&quot;Đơn 2: {second}&quot;</i>);
+    step(<i class="s">&quot;Nhận đơn&quot;</i>, &amp;<i class="k">mut</i> second, <i class="t">Action</i>::<i class="t">Accept</i>);
+    step(<i class="s">&quot;Hủy&quot;</i>, &amp;<i class="k">mut</i> second, <i class="t">Action</i>::<i class="t">Cancel</i>);
+    step(<i class="s">&quot;Hoàn tất&quot;</i>, &amp;<i class="k">mut</i> second, <i class="t">Action</i>::<i class="t">Complete</i>);
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Đơn 1: mới
+  Nhận đơn: đang nấu
+  Giao tài xế: đang giao (Tú)
+  Hủy: từ chối, đơn đang giao (Tú) thì không thể hủy
+  Hoàn tất: hoàn tất
+Đơn 2: mới
+  Nhận đơn: đang nấu
+  Hủy: đã hủy, hoàn lại 60000đ
+  Hoàn tất: từ chối, đơn đã hủy thì không thể hoàn tất</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/05-state/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

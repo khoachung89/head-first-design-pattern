@@ -1,0 +1,7 @@
+Số ghim: 10000
+Số biểu tượng: 4
+Điểm màu trong bộ nhớ: 4096
+Quán 1: biểu tượng Phở tại (1, 2)
+Quán 5: biểu tượng Phở tại (5, 10), viền đậm
+Quán 9: biểu tượng Phở tại (9, 18)
+Ghim 1 và ghim 5 chung biểu tượng: có

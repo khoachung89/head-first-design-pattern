@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facade: Mặt tiền, Python · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Facade design pattern in Python, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../17-facade.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 17</small><h1>Facade<span>Python</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/17-facade-java.html">Java</a><a href="../code/17-facade-csharp.html">C#</a><a href="../code/17-facade-python.html" aria-current="page">Python</a><a href="../code/17-facade-typescript.html">TypeScript</a><a href="../code/17-facade-go.html">Go</a><a href="../code/17-facade-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Python 3.12 trở lên. Trong thư mục <code>chapters/17-facade/python</code>, chạy <code>python main.py</code>.</p>
+<figure class="code"><figcaption>main.py</figcaption><pre tabindex="0"><code><i class="c"># Món Tới: đặt hàng qua một Facade. Chạy: python main.py</i>
+
+
+<i class="k">class</i> <i class="t">Kitchen</i>:
+    <i class="k">def</i> is_open(<i class="k">self</i>, shop: str) -&gt; bool:
+        <i class="k">return</i> shop == <i class="s">&quot;Cơm Cô Ba&quot;</i>
+
+    <i class="k">def</i> cook(<i class="k">self</i>, shop: str, portions: int) -&gt; <i class="k">None</i>:
+        print(<i class="s">f&quot;  bếp: {shop} nấu {portions} phần&quot;</i>)
+
+
+<i class="k">class</i> <i class="t">Pricing</i>:
+    <i class="k">def</i> total(<i class="k">self</i>, portions: int) -&gt; int:
+        <i class="k">return</i> portions * <i class="n">50_000</i> + <i class="n">15_000</i>
+
+
+<i class="k">class</i> <i class="t">Payment</i>:
+    <i class="k">def</i> charge(<i class="k">self</i>, amount: int) -&gt; <i class="k">None</i>:
+        print(<i class="s">f&quot;  thanh toán: thu {amount}đ&quot;</i>)
+
+    <i class="k">def</i> refund(<i class="k">self</i>, amount: int) -&gt; <i class="k">None</i>:
+        print(<i class="s">f&quot;  thanh toán: hoàn {amount}đ&quot;</i>)
+
+
+<i class="k">class</i> <i class="t">Delivery</i>:
+    <i class="k">def</i> find_driver(<i class="k">self</i>, area: str) -&gt; bool:
+        found = area == <i class="s">&quot;Q1&quot;</i>
+        print(<i class="s">f&quot;  giao hàng: {'có tài xế' if found else 'không có ai'} ở {area}&quot;</i>)
+        <i class="k">return</i> found
+
+
+<i class="k">class</i> <i class="t">Notice</i>:
+    <i class="k">def</i> send(<i class="k">self</i>, text: str) -&gt; <i class="k">None</i>:
+        print(<i class="s">f&quot;  tin nhắn: {text}&quot;</i>)
+
+
+<i class="k">class</i> <i class="t">OrderDesk</i>:
+    <i class="s">&quot;&quot;&quot;Mặt tiền: một câu &quot;đặt hàng&quot; cho năm bộ phận phía sau.&quot;&quot;&quot;</i>
+
+    <i class="k">def</i> __init__(<i class="k">self</i>, kitchen: <i class="t">Kitchen</i> | <i class="k">None</i> = <i class="k">None</i>) -&gt; <i class="k">None</i>:
+        <i class="c"># Bộ phận nào không được đưa vào thì tự tạo, nơi gọi khỏi phải lắp cả năm.</i>
+        <i class="k">self</i>._kitchen = kitchen <i class="k">or</i> <i class="t">Kitchen</i>()
+        <i class="k">self</i>._pricing = <i class="t">Pricing</i>()
+        <i class="k">self</i>._payment = <i class="t">Payment</i>()
+        <i class="k">self</i>._delivery = <i class="t">Delivery</i>()
+        <i class="k">self</i>._notice = <i class="t">Notice</i>()
+
+    <i class="k">def</i> place(<i class="k">self</i>, shop: str, portions: int, area: str) -&gt; str:
+        <i class="k">if</i> <i class="k">not</i> <i class="k">self</i>._kitchen.is_open(shop):     <i class="c"># hỏi quán trước khi thu tiền</i>
+            <i class="k">return</i> <i class="s">&quot;quán đã đóng cửa&quot;</i>
+        total = <i class="k">self</i>._pricing.total(portions)
+        <i class="k">self</i>._payment.charge(total)
+        <i class="k">if</i> <i class="k">not</i> <i class="k">self</i>._delivery.find_driver(area):
+            <i class="k">self</i>._payment.refund(total)         <i class="c"># hỏng giữa chừng thì trả tiền</i>
+            <i class="k">return</i> <i class="s">&quot;không có tài xế, đã hoàn tiền&quot;</i>
+        <i class="k">self</i>._kitchen.cook(shop, portions)
+        <i class="k">self</i>._notice.send(<i class="s">f&quot;đơn {total}đ đang được nấu&quot;</i>)
+        <i class="k">return</i> <i class="s">f&quot;đã đặt, {total}đ&quot;</i>
+
+
+<i class="k">def</i> show(who: str, answer: str) -&gt; <i class="k">None</i>:
+    print(<i class="s">f&quot;{who} nhận: {answer}&quot;</i>)
+
+
+<i class="k">if</i> __name__ == <i class="s">&quot;__main__&quot;</i>:
+    kitchen = <i class="t">Kitchen</i>()
+    desk = <i class="t">OrderDesk</i>(kitchen)
+
+    <i class="c"># Ứng dụng và web giờ gọi cùng một hàm.</i>
+    show(<i class="s">&quot;Ứng dụng&quot;</i>, desk.place(<i class="s">&quot;Cơm Cô Ba&quot;</i>, <i class="n">2</i>, <i class="s">&quot;Q1&quot;</i>))
+    show(<i class="s">&quot;Web&quot;</i>, desk.place(<i class="s">&quot;Bún Chú Tư&quot;</i>, <i class="n">2</i>, <i class="s">&quot;Q1&quot;</i>))
+    show(<i class="s">&quot;Web&quot;</i>, desk.place(<i class="s">&quot;Cơm Cô Ba&quot;</i>, <i class="n">1</i>, <i class="s">&quot;Q9&quot;</i>))
+
+    <i class="c"># Trang danh sách quán chỉ cần một câu hỏi nhỏ, nên hỏi thẳng bộ phận bếp.</i>
+    print(<i class="s">f&quot;Cơm Cô Ba {'mở cửa' if kitchen.is_open('Cơm Cô Ba') else 'đóng cửa'}&quot;</i>)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>thanh toán: thu 115000đ
+  giao hàng: có tài xế ở Q1
+  bếp: Cơm Cô Ba nấu 2 phần
+  tin nhắn: đơn 115000đ đang được nấu
+Ứng dụng nhận: đã đặt, 115000đ
+Web nhận: quán đã đóng cửa
+  thanh toán: thu 65000đ
+  giao hàng: không có ai ở Q9
+  thanh toán: hoàn 65000đ
+Web nhận: không có tài xế, đã hoàn tiền
+Cơm Cô Ba mở cửa</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/17-facade/python">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

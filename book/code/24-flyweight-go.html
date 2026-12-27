@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flyweight: Đối tượng dùng chung, Go · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Flyweight design pattern in Go, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../24-flyweight.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 24</small><h1>Flyweight<span>Go</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/24-flyweight-java.html">Java</a><a href="../code/24-flyweight-csharp.html">C#</a><a href="../code/24-flyweight-python.html">Python</a><a href="../code/24-flyweight-typescript.html">TypeScript</a><a href="../code/24-flyweight-go.html" aria-current="page">Go</a><a href="../code/24-flyweight-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Go 1.24 trở lên. Trong thư mục <code>chapters/24-flyweight/go</code>, chạy <code>go run main.go</code>.</p>
+<figure class="code"><figcaption>main.go</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: mười nghìn ghim, bốn biểu tượng dùng chung. Chạy: go run main.go</i>
+<i class="k">package</i> main
+
+<i class="k">import</i> <i class="s">&quot;fmt&quot;</i>
+
+<i class="c">// Icon là phần dùng chung. Trường viết thường nên package khác không sửa được.</i>
+<i class="k">type</i> <i class="t">Icon</i> <i class="k">struct</i> {
+	kind <i class="k">string</i>
+	dots [<i class="n">32</i> * <i class="n">32</i>]uint32 <i class="c">// thật ra thì tải hình vào đây</i>
+}
+
+<i class="c">// DrawAt nhận vị trí và viền lúc vẽ, vì đó là chuyện của từng ghim.</i>
+<i class="k">func</i> (i *<i class="t">Icon</i>) <i class="t">DrawAt</i>(x, y <i class="k">int</i>, selected <i class="k">bool</i>) <i class="k">string</i> {
+	border := <i class="s">&quot;&quot;</i>
+	<i class="k">if</i> selected {
+		border = <i class="s">&quot;, viền đậm&quot;</i>
+	}
+	<i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;biểu tượng %s tại (%d, %d)%s&quot;</i>, i.kind, x, y, border)
+}
+
+<i class="c">// IconShelf là nơi duy nhất tạo biểu tượng. Loại nào có rồi thì đưa lại cái cũ.</i>
+<i class="k">type</i> <i class="t">IconShelf</i> <i class="k">map</i>[<i class="k">string</i>]*<i class="t">Icon</i>
+
+<i class="k">func</i> (s <i class="t">IconShelf</i>) <i class="t">Get</i>(kind <i class="k">string</i>) *<i class="t">Icon</i> {
+	icon, ok := s[kind]
+	<i class="k">if</i> !ok {
+		icon = &amp;<i class="t">Icon</i>{kind: kind}
+		s[kind] = icon
+	}
+	<i class="k">return</i> icon
+}
+
+
+<i class="c">// Pin giữ con trỏ. Nếu viết `Icon Icon` không có dấu sao thì mỗi ghim lại có một bản riêng.</i>
+<i class="k">type</i> <i class="t">Pin</i> <i class="k">struct</i> {
+	<i class="t">Name</i> <i class="k">string</i>
+	<i class="t">X</i>, <i class="t">Y</i> <i class="k">int</i>
+	<i class="t">Icon</i> *<i class="t">Icon</i>
+}
+
+
+<i class="k">func</i> (p <i class="t">Pin</i>) <i class="t">Draw</i>(selected <i class="k">bool</i>) <i class="k">string</i> {
+	<i class="k">return</i> p.<i class="t">Name</i> + <i class="s">&quot;: &quot;</i> + p.<i class="t">Icon</i>.<i class="t">DrawAt</i>(p.<i class="t">X</i>, p.<i class="t">Y</i>, selected)
+}
+
+<i class="k">func</i> main() {
+	kinds := []<i class="k">string</i>{<i class="s">&quot;Cơm&quot;</i>, <i class="s">&quot;Phở&quot;</i>, <i class="s">&quot;Bánh mì&quot;</i>, <i class="s">&quot;Chay&quot;</i>}
+	shelf := <i class="t">IconShelf</i>{}
+	pins := make([]<i class="t">Pin</i>, <i class="n">10_000</i>)
+	<i class="k">for</i> i := <i class="k">range</i> pins {
+		pins[i] = <i class="t">Pin</i>{fmt.<i class="t">Sprintf</i>(<i class="s">&quot;Quán %d&quot;</i>, i), i, <i class="n">2</i> * i, shelf.<i class="t">Get</i>(kinds[i%<i class="n">4</i>])}
+	}
+
+	dots := <i class="n">0</i>
+	<i class="k">for</i> _, icon := <i class="k">range</i> shelf {
+		dots += len(icon.dots)
+	}
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Số ghim:&quot;</i>, len(pins))
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Số biểu tượng:&quot;</i>, len(shelf))
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Điểm màu trong bộ nhớ:&quot;</i>, dots)
+
+	fmt.<i class="t">Println</i>(pins[<i class="n">1</i>].<i class="t">Draw</i>(<i class="k">false</i>))
+	fmt.<i class="t">Println</i>(pins[<i class="n">5</i>].<i class="t">Draw</i>(<i class="k">true</i>)) <i class="c">// khách đang chạm vào ghim này</i>
+	fmt.<i class="t">Println</i>(pins[<i class="n">9</i>].<i class="t">Draw</i>(<i class="k">false</i>))
+	shared := <i class="s">&quot;không&quot;</i>
+	<i class="k">if</i> pins[<i class="n">1</i>].<i class="t">Icon</i> == pins[<i class="n">5</i>].<i class="t">Icon</i> { <i class="c">// so hai con trỏ</i>
+		shared = <i class="s">&quot;có&quot;</i>
+	}
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Ghim 1 và ghim 5 chung biểu tượng:&quot;</i>, shared)
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Số ghim: 10000
+Số biểu tượng: 4
+Điểm màu trong bộ nhớ: 4096
+Quán 1: biểu tượng Phở tại (1, 2)
+Quán 5: biểu tượng Phở tại (5, 10), viền đậm
+Quán 9: biểu tượng Phở tại (9, 18)
+Ghim 1 và ghim 5 chung biểu tượng: có</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/24-flyweight/go">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

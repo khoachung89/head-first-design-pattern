@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Builder: Người dựng, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Builder design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../12-builder.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 12</small><h1>Builder<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/12-builder-java.html">Java</a><a href="../code/12-builder-csharp.html">C#</a><a href="../code/12-builder-python.html">Python</a><a href="../code/12-builder-typescript.html" aria-current="page">TypeScript</a><a href="../code/12-builder-go.html">Go</a><a href="../code/12-builder-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/12-builder/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: đơn nhiều phần tùy chọn, TypeScript dùng object literal. Chạy: node main.ts</i>
+
+<i class="k">type</i> <i class="t">Line</i> = { dish: <i class="k">string</i>; price: <i class="k">number</i>; qty: <i class="k">number</i> }
+
+<i class="c">// Dấu ? là phần tùy chọn. Trình soạn thảo gợi ý tên, tsc báo lỗi khi viết sai tên.</i>
+<i class="k">type</i> <i class="t">OrderInput</i> = {
+  address: <i class="k">string</i>
+  lines: <i class="t">Line</i>[]
+  note?: <i class="k">string</i>
+  time?: <i class="k">string</i>
+  voucher?: <i class="k">string</i>
+  utensils?: <i class="k">boolean</i>
+  giftTo?: <i class="k">string</i>
+}
+<i class="k">type</i> <i class="t">Order</i> = <i class="t">Readonly</i>&lt;<i class="t">Omit</i>&lt;<i class="t">OrderInput</i>, <i class="s">'lines'</i>&gt;&gt; &amp; { <i class="k">readonly</i> lines: <i class="k">readonly</i> <i class="t">Line</i>[] }
+
+<i class="c">// Cửa duy nhất để có một Order hợp lệ, giống vai của build().</i>
+<i class="k">function</i> createOrder(input: <i class="t">OrderInput</i>): <i class="t">Order</i> {
+  <i class="k">if</i> (input.lines.length === <i class="n">0</i>) <i class="k">throw</i> <i class="k">new</i> <i class="t">Error</i>(<i class="s">'đơn chưa có món nào'</i>)
+  <i class="k">if</i> (input.voucher &amp;&amp; subtotal(input.lines) &lt; <i class="n">100_000</i>) {
+    <i class="k">throw</i> <i class="k">new</i> <i class="t">Error</i>(<i class="s">`mã ${input.voucher} cần đơn từ 100000đ`</i>)
+  }
+  <i class="k">return</i> <i class="t">Object</i>.freeze({ ...input, lines: <i class="t">Object</i>.freeze([...input.lines]) })
+}
+
+<i class="k">function</i> subtotal(lines: <i class="k">readonly</i> <i class="t">Line</i>[]): <i class="k">number</i> {
+  <i class="k">return</i> lines.reduce((sum, l) =&gt; sum + l.price * l.qty, <i class="n">0</i>)
+}
+
+<i class="k">function</i> describe(o: <i class="t">Order</i>): <i class="k">string</i> {
+  <i class="k">const</i> parts = o.lines.map((l) =&gt; <i class="s">`${l.qty} x ${l.dish}`</i>)
+  <i class="k">if</i> (o.note) parts.push(<i class="s">`ghi chú: ${o.note}`</i>)
+  <i class="k">if</i> (o.time) parts.push(<i class="s">`giao lúc ${o.time}`</i>)
+  <i class="k">if</i> (o.utensils) parts.push(<i class="s">'có dụng cụ'</i>)
+  <i class="k">if</i> (o.giftTo) parts.push(<i class="s">`quà cho ${o.giftTo}`</i>)
+  <i class="k">const</i> toPay = subtotal(o.lines) - (o.voucher ? <i class="n">20_000</i> : <i class="n">0</i>)
+  <i class="k">return</i> <i class="s">`${parts.join(', ')} | giao tới ${o.address} | trả ${toPay}đ`</i>
+}
+
+<i class="c">// Công thức dựng sẵn chỉ là một hàm. Phần thêm bớt đi sau nên thắng phần có sẵn.</i>
+<i class="k">function</i> officeLunch(address: <i class="k">string</i>, people: <i class="k">number</i>, extra: <i class="t">Partial</i>&lt;<i class="t">OrderInput</i>&gt; = {}): <i class="t">Order</i> {
+  <i class="k">const</i> lines = [{ dish: <i class="s">'Cơm gà'</i>, price: <i class="n">45_000</i>, qty: people }]
+  <i class="k">return</i> createOrder({ address, lines, time: <i class="s">'11:30'</i>, utensils: <i class="k">true</i>, ...extra })
+}
+
+<i class="k">function</i> show(name: <i class="k">string</i>, make: () =&gt; <i class="t">Order</i>): <i class="k">void</i> {
+  <i class="k">try</i> {
+    console.log(<i class="s">`${name}: ${describe(make())}`</i>)
+  } <i class="k">catch</i> (e) {
+    console.log(<i class="s">`${name}: không tạo được, ${(e as Error).message}`</i>)
+  }
+}
+
+<i class="k">const</i> pho: <i class="t">Line</i> = { dish: <i class="s">'Phở bò'</i>, price: <i class="n">60_000</i>, qty: <i class="n">2</i> }
+<i class="k">const</i> tra: <i class="t">Line</i> = { dish: <i class="s">'Trà đá'</i>, price: <i class="n">5_000</i>, qty: <i class="n">1</i> }
+
+show(<i class="s">'Đơn gọn'</i>, () =&gt; createOrder({ address: <i class="s">'12 Lê Lợi'</i>, lines: [pho] }))
+
+show(<i class="s">'Đơn đủ thứ'</i>, () =&gt;
+  createOrder({
+    address: <i class="s">'12 Lê Lợi'</i>,
+    lines: [pho, tra],
+    voucher: <i class="s">'GIAM20'</i>,
+    note: <i class="s">'Ít hành'</i>,
+    time: <i class="s">'18:30'</i>,
+    utensils: <i class="k">true</i>,
+    giftTo: <i class="s">'Lan'</i>,
+  }))
+
+show(<i class="s">'Cơm trưa'</i>, () =&gt; officeLunch(<i class="s">'99 Hai Bà Trưng'</i>, <i class="n">10</i>, { note: <i class="s">'Để ở lễ tân'</i> }))
+
+show(<i class="s">'Quên món'</i>, () =&gt; createOrder({ address: <i class="s">'12 Lê Lợi'</i>, lines: [], note: <i class="s">'Ít hành'</i> }))
+show(<i class="s">'Đơn nhỏ'</i>, () =&gt; createOrder({ address: <i class="s">'12 Lê Lợi'</i>, lines: [tra], voucher: <i class="s">'GIAM20'</i> }))</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Đơn gọn: 2 x Phở bò | giao tới 12 Lê Lợi | trả 120000đ
+Đơn đủ thứ: 2 x Phở bò, 1 x Trà đá, ghi chú: Ít hành, giao lúc 18:30, có dụng cụ, quà cho Lan | giao tới 12 Lê Lợi | trả 105000đ
+Cơm trưa: 10 x Cơm gà, ghi chú: Để ở lễ tân, giao lúc 11:30, có dụng cụ | giao tới 99 Hai Bà Trưng | trả 450000đ
+Quên món: không tạo được, đơn chưa có món nào
+Đơn nhỏ: không tạo được, mã GIAM20 cần đơn từ 100000đ</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/12-builder/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

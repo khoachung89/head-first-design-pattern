@@ -1,0 +1,48 @@
+# Sổ tay mẫu thiết kế
+
+23 mẫu thiết kế kinh điển, kể bằng một câu chuyện duy nhất: **Món Tới**, một ứng dụng đặt món lớn dần, và code cũ gãy ở đâu mỗi khi có yêu cầu mới. Mỗi mẫu có code chạy được bằng **Java, C#, Python, TypeScript, Go và Rust**, cả sáu bản in ra cùng một kết quả.
+
+> **Về bản quyền:** repo này không chứa nội dung của sách gốc. Lời giải thích, ví dụ, sơ đồ và mã nguồn đều tự viết, chỉ đi theo các chủ đề của từng chương. Muốn học bài bản, hãy mua sách:
+> [*Head First Design Patterns*, ấn bản 2](https://www.oreilly.com/library/view/head-first-design/9781492077992/) của Eric Freeman, Elisabeth Robson, Kathy Sierra và Bert Bates (O'Reilly, 2020).
+
+## Đọc sách
+
+Tải repo về rồi mở [`book/index.html`](book/index.html) bằng trình duyệt, không cần cài gì. Mỗi chương là một trang riêng, mỗi ngôn ngữ cũng là một trang riêng, mỗi trang chỉ vài chục KB nên máy yếu vẫn đọc tốt.
+
+## Mục lục
+
+| Phần | Chương |
+|---|---|
+| 0. Nền móng | 1 Vì sao cần mẫu thiết kế · 2 Chín nguyên lý thiết kế |
+| 1. Đổi hành vi mà không sửa code cũ | 3 Strategy · 4 Template Method · 5 State · 6 Command |
+| 2. Báo tin và phối hợp | 7 Observer · 8 Mediator · 9 Chain of Responsibility |
+| 3. Tạo đối tượng | 10 Factory Method · 11 Abstract Factory · 12 Builder · 13 Prototype · 14 Singleton |
+| 4. Bọc và nối | 15 Decorator · 16 Adapter · 17 Facade · 18 Proxy · 19 Bridge |
+| 5. Cấu trúc và dữ liệu | 20 Composite · 21 Iterator · 22 Visitor · 23 Interpreter · 24 Flyweight · 25 Memento |
+| 6. Ghép lại | 26 Mẫu kết hợp và MVC · 27 Bản đồ quan hệ · 28 Tra theo triệu chứng |
+
+## Chạy code
+
+Mỗi chương trình là một file, không cần thư viện ngoài:
+
+| Ngôn ngữ | Cần có | Lệnh, trong `chapters/03-strategy/` |
+|---|---|---|
+| Java | JDK 21 | `cd java`, rồi `java Main.java` |
+| C# | .NET 10 | `cd csharp`, rồi `dotnet run main.cs` |
+| Python | Python 3.12 | `cd python`, rồi `python main.py` |
+| TypeScript | Node.js 22.18 | `cd typescript`, rồi `node main.ts` |
+| Go | Go 1.24 | `cd go`, rồi `go run main.go` |
+| Rust | Rust 1.85 | `cd rust`, rồi `rustc --edition 2024 main.rs` và chạy file `main` |
+
+`java/Before.java` là bản đầu tiên, trước khi dùng mẫu. Chạy nó để thấy lỗi.
+
+## Sửa sách
+
+Lời văn nằm ở `chapters/<chương>/chapter.md`. Sửa xong thì sinh lại các trang trong `book/`:
+
+```bash
+node tools/check.js          # chạy mọi chương trình và so kết quả
+node tools/book/build.js     # kiểm tra lời văn và sinh các trang HTML
+```
+
+Cách viết một chương: xem [`tools/book/README.md`](tools/book/README.md).

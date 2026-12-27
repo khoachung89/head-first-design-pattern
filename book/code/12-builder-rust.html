@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Builder: Người dựng, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Builder design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../12-builder.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 12</small><h1>Builder<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/12-builder-java.html">Java</a><a href="../code/12-builder-csharp.html">C#</a><a href="../code/12-builder-python.html">Python</a><a href="../code/12-builder-typescript.html">TypeScript</a><a href="../code/12-builder-go.html">Go</a><a href="../code/12-builder-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/12-builder/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: dựng một đơn có nhiều phần tùy chọn bằng Builder. Chạy: rustc main.rs &amp;&amp; ./main</i>
+<i class="k">use</i> std::fmt;
+
+<i class="k">struct</i> <i class="t">Line</i> {
+    dish: <i class="t">String</i>,
+    price: <i class="k">i32</i>,
+    qty: <i class="k">i32</i>,
+}
+
+<i class="k">struct</i> <i class="t">Order</i> {
+    address: <i class="t">String</i>,
+    lines: <i class="t">Vec</i>&lt;<i class="t">Line</i>&gt;,
+    note: <i class="t">Option</i>&lt;<i class="t">String</i>&gt;,
+    time: <i class="t">Option</i>&lt;<i class="t">String</i>&gt;,
+    voucher: <i class="t">Option</i>&lt;<i class="t">String</i>&gt;,
+    gift_to: <i class="t">Option</i>&lt;<i class="t">String</i>&gt;,
+    utensils: <i class="k">bool</i>,
+}
+
+<i class="c">/// Giữ một đơn còn dở dang. Chỉ `build` mới giao đơn ra ngoài.</i>
+<i class="k">struct</i> <i class="t">OrderBuilder</i>(<i class="t">Order</i>);
+
+<i class="k">impl</i> <i class="t">OrderBuilder</i> {
+    <i class="k">fn</i> to(address: &amp;<i class="k">str</i>) -&gt; <i class="k">Self</i> {
+        <i class="t">OrderBuilder</i>(<i class="t">Order</i> {
+            address: address.into(),
+            lines: vec![],
+            note: <i class="t">None</i>,
+            time: <i class="t">None</i>,
+            voucher: <i class="t">None</i>,
+            gift_to: <i class="t">None</i>,
+            utensils: <i class="k">false</i>,
+        })
+    }
+    <i class="c">// Nhận `self` rồi trả lại: builder cũ đã bị chuyển đi, không ai dùng nhầm được.</i>
+    <i class="k">fn</i> dish(<i class="k">mut</i> <i class="k">self</i>, name: &amp;<i class="k">str</i>, price: <i class="k">i32</i>, qty: <i class="k">i32</i>) -&gt; <i class="k">Self</i> {
+        <i class="k">self</i>.<i class="n">0</i>.lines.push(<i class="t">Line</i> { dish: name.into(), price, qty });
+        <i class="k">self</i>
+    }
+    <i class="k">fn</i> note(<i class="k">mut</i> <i class="k">self</i>, text: &amp;<i class="k">str</i>) -&gt; <i class="k">Self</i> {
+        <i class="k">self</i>.<i class="n">0</i>.note = <i class="t">Some</i>(text.into());
+        <i class="k">self</i>
+    }
+    <i class="k">fn</i> at(<i class="k">mut</i> <i class="k">self</i>, hour: &amp;<i class="k">str</i>) -&gt; <i class="k">Self</i> {
+        <i class="k">self</i>.<i class="n">0</i>.time = <i class="t">Some</i>(hour.into());
+        <i class="k">self</i>
+    }
+    <i class="k">fn</i> voucher(<i class="k">mut</i> <i class="k">self</i>, code: &amp;<i class="k">str</i>) -&gt; <i class="k">Self</i> {
+        <i class="k">self</i>.<i class="n">0</i>.voucher = <i class="t">Some</i>(code.into());
+        <i class="k">self</i>
+    }
+    <i class="k">fn</i> gift_to(<i class="k">mut</i> <i class="k">self</i>, name: &amp;<i class="k">str</i>) -&gt; <i class="k">Self</i> {
+        <i class="k">self</i>.<i class="n">0</i>.gift_to = <i class="t">Some</i>(name.into());
+        <i class="k">self</i>
+    }
+    <i class="k">fn</i> utensils(<i class="k">mut</i> <i class="k">self</i>) -&gt; <i class="k">Self</i> {
+        <i class="k">self</i>.<i class="n">0</i>.utensils = <i class="k">true</i>;
+        <i class="k">self</i>
+    }
+
+    <i class="c">/// Đơn hỏng là chuyện có thể xảy ra, nên trả về Result thay vì panic.</i>
+    <i class="k">fn</i> build(<i class="k">self</i>) -&gt; <i class="t">Result</i>&lt;<i class="t">Order</i>, <i class="t">String</i>&gt; {
+        <i class="k">let</i> order = <i class="k">self</i>.<i class="n">0</i>;
+        <i class="k">if</i> order.lines.is_empty() {
+            <i class="k">return</i> <i class="t">Err</i>(<i class="s">&quot;đơn chưa có món nào&quot;</i>.into());
+        }
+        <i class="k">match</i> &amp;order.voucher {
+            <i class="t">Some</i>(v) <i class="k">if</i> order.subtotal() &lt; <i class="n">100_000</i> =&gt; <i class="t">Err</i>(format!(<i class="s">&quot;mã {v} cần đơn từ 100000đ&quot;</i>)),
+            _ =&gt; <i class="t">Ok</i>(order),
+        }
+    }
+}
+
+<i class="k">impl</i> <i class="t">Order</i> {
+    <i class="k">fn</i> subtotal(&amp;<i class="k">self</i>) -&gt; <i class="k">i32</i> {
+        <i class="k">self</i>.lines.iter().map(|l| l.price * l.qty).sum()
+    }
+    <i class="k">fn</i> to_pay(&amp;<i class="k">self</i>) -&gt; <i class="k">i32</i> {
+        <i class="k">self</i>.subtotal() - <i class="k">if</i> <i class="k">self</i>.voucher.is_some() { <i class="n">20_000</i> } <i class="k">else</i> { <i class="n">0</i> }
+    }
+}
+
+<i class="k">impl</i> fmt::<i class="t">Display</i> <i class="k">for</i> <i class="t">Order</i> {
+    <i class="k">fn</i> fmt(&amp;<i class="k">self</i>, f: &amp;<i class="k">mut</i> fmt::<i class="t">Formatter</i>) -&gt; fmt::<i class="t">Result</i> {
+        <i class="k">let</i> <i class="k">mut</i> parts: <i class="t">Vec</i>&lt;<i class="t">String</i>&gt; =
+            <i class="k">self</i>.lines.iter().map(|l| format!(<i class="s">&quot;{} x {}&quot;</i>, l.qty, l.dish)).collect();
+        parts.extend(<i class="k">self</i>.note.iter().map(|n| format!(<i class="s">&quot;ghi chú: {n}&quot;</i>)));
+        parts.extend(<i class="k">self</i>.time.iter().map(|t| format!(<i class="s">&quot;giao lúc {t}&quot;</i>)));
+        parts.extend(<i class="k">self</i>.utensils.then(|| <i class="s">&quot;có dụng cụ&quot;</i>.to_string()));
+        parts.extend(<i class="k">self</i>.gift_to.iter().map(|g| format!(<i class="s">&quot;quà cho {g}&quot;</i>)));
+        write!(f, <i class="s">&quot;{} | giao tới {} | trả {}đ&quot;</i>, parts.join(<i class="s">&quot;, &quot;</i>), <i class="k">self</i>.address, <i class="k">self</i>.to_pay())
+    }
+}
+
+<i class="c">/// Công thức dựng sẵn. Trả về builder nên nơi gọi vẫn thêm bớt được.</i>
+<i class="k">fn</i> office_lunch(address: &amp;<i class="k">str</i>, people: <i class="k">i32</i>) -&gt; <i class="t">OrderBuilder</i> {
+    <i class="t">OrderBuilder</i>::to(address).dish(<i class="s">&quot;Cơm gà&quot;</i>, <i class="n">45_000</i>, people).at(<i class="s">&quot;11:30&quot;</i>).utensils()
+}
+
+<i class="k">fn</i> show(name: &amp;<i class="k">str</i>, made: <i class="t">Result</i>&lt;<i class="t">Order</i>, <i class="t">String</i>&gt;) {
+    <i class="k">match</i> made {
+        <i class="t">Ok</i>(order) =&gt; println!(<i class="s">&quot;{name}: {order}&quot;</i>),
+        <i class="t">Err</i>(why) =&gt; println!(<i class="s">&quot;{name}: không tạo được, {why}&quot;</i>),
+    }
+}
+
+<i class="k">fn</i> main() {
+    show(<i class="s">&quot;Đơn gọn&quot;</i>, <i class="t">OrderBuilder</i>::to(<i class="s">&quot;12 Lê Lợi&quot;</i>).dish(<i class="s">&quot;Phở bò&quot;</i>, <i class="n">60_000</i>, <i class="n">2</i>).build());
+
+    <i class="k">let</i> full = <i class="t">OrderBuilder</i>::to(<i class="s">&quot;12 Lê Lợi&quot;</i>)
+        .voucher(<i class="s">&quot;GIAM20&quot;</i>)
+        .dish(<i class="s">&quot;Phở bò&quot;</i>, <i class="n">60_000</i>, <i class="n">2</i>)
+        .dish(<i class="s">&quot;Trà đá&quot;</i>, <i class="n">5_000</i>, <i class="n">1</i>)
+        .note(<i class="s">&quot;Ít hành&quot;</i>)
+        .at(<i class="s">&quot;18:30&quot;</i>)
+        .utensils()
+        .gift_to(<i class="s">&quot;Lan&quot;</i>);
+    show(<i class="s">&quot;Đơn đủ thứ&quot;</i>, full.build());
+
+    show(<i class="s">&quot;Cơm trưa&quot;</i>, office_lunch(<i class="s">&quot;99 Hai Bà Trưng&quot;</i>, <i class="n">10</i>).note(<i class="s">&quot;Để ở lễ tân&quot;</i>).build());
+
+    show(<i class="s">&quot;Quên món&quot;</i>, <i class="t">OrderBuilder</i>::to(<i class="s">&quot;12 Lê Lợi&quot;</i>).note(<i class="s">&quot;Ít hành&quot;</i>).build());
+    <i class="k">let</i> small = <i class="t">OrderBuilder</i>::to(<i class="s">&quot;12 Lê Lợi&quot;</i>).voucher(<i class="s">&quot;GIAM20&quot;</i>).dish(<i class="s">&quot;Trà đá&quot;</i>, <i class="n">5_000</i>, <i class="n">1</i>);
+    show(<i class="s">&quot;Đơn nhỏ&quot;</i>, small.build());
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Đơn gọn: 2 x Phở bò | giao tới 12 Lê Lợi | trả 120000đ
+Đơn đủ thứ: 2 x Phở bò, 1 x Trà đá, ghi chú: Ít hành, giao lúc 18:30, có dụng cụ, quà cho Lan | giao tới 12 Lê Lợi | trả 105000đ
+Cơm trưa: 10 x Cơm gà, ghi chú: Để ở lễ tân, giao lúc 11:30, có dụng cụ | giao tới 99 Hai Bà Trưng | trả 450000đ
+Quên món: không tạo được, đơn chưa có món nào
+Đơn nhỏ: không tạo được, mã GIAM20 cần đơn từ 100000đ</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/12-builder/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

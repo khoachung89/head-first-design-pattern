@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abstract Factory: Nhà máy trừu tượng, Python · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Abstract Factory design pattern in Python, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../11-abstract-factory.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 11</small><h1>Abstract Factory<span>Python</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/11-abstract-factory-java.html">Java</a><a href="../code/11-abstract-factory-csharp.html">C#</a><a href="../code/11-abstract-factory-python.html" aria-current="page">Python</a><a href="../code/11-abstract-factory-typescript.html">TypeScript</a><a href="../code/11-abstract-factory-go.html">Go</a><a href="../code/11-abstract-factory-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Python 3.12 trở lên. Trong thư mục <code>chapters/11-abstract-factory/python</code>, chạy <code>python main.py</code>.</p>
+<figure class="code"><figcaption>main.py</figcaption><pre tabindex="0"><code><i class="c"># Món Tới ở hai nước: mỗi nước một bộ đồ đi cùng nhau. Chạy: python main.py</i>
+<i class="k">from</i> abc <i class="k">import</i> <i class="t">ABC</i>, abstractmethod
+<i class="k">from</i> collections.abc <i class="k">import</i> <i class="t">Callable</i>
+<i class="k">from</i> dataclasses <i class="k">import</i> dataclass
+
+
+<i class="k">@dataclass</i>(frozen=<i class="k">True</i>)
+<i class="k">class</i> <i class="t">Address</i>:
+    street: str
+    area: str
+    city: str
+    postcode: str = <i class="s">&quot;&quot;</i>
+
+
+<i class="k">class</i> <i class="t">Invoice</i>(<i class="t">ABC</i>):
+    <i class="k">def</i> __init__(<i class="k">self</i>, code: str) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.code = code
+        <i class="k">self</i>.items = <i class="n">0</i>
+        <i class="k">self</i>.total = <i class="n">0</i>
+
+    <i class="k">def</i> add(<i class="k">self</i>, price: int) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.items += <i class="n">1</i>
+        <i class="k">self</i>.total += price
+
+    <i class="k">@abstractmethod</i>
+    <i class="k">def</i> text(<i class="k">self</i>) -&gt; str: ...
+
+
+<i class="k">class</i> <i class="t">VietnamInvoice</i>(<i class="t">Invoice</i>):
+    <i class="k">def</i> text(<i class="k">self</i>) -&gt; str:
+        <i class="k">return</i> <i class="s">f&quot;Hóa đơn {self.code}: {self.items} món, tổng {self.total}đ&quot;</i>
+
+
+<i class="k">class</i> <i class="t">ThaiInvoice</i>(<i class="t">Invoice</i>):
+    <i class="k">def</i> text(<i class="k">self</i>) -&gt; str:
+        <i class="k">return</i> <i class="s">f&quot;Receipt {self.code}: {self.items} items, total {self.total} THB&quot;</i>
+
+
+<i class="k">@dataclass</i>(frozen=<i class="k">True</i>)
+<i class="k">class</i> <i class="t">CountryKit</i>:
+    <i class="s">&quot;&quot;&quot;Nhà máy là một bộ thứ gọi được. Thiếu một thứ thì báo lỗi ngay khi tạo.&quot;&quot;&quot;</i>
+
+    ask_payment: <i class="t">Callable</i>[[int], str]
+    format_address: <i class="t">Callable</i>[[<i class="t">Address</i>], str]
+    new_invoice: <i class="t">Callable</i>[[str], <i class="t">Invoice</i>]
+
+
+<i class="t">VIETNAM</i> = <i class="t">CountryKit</i>(
+    ask_payment=<i class="k">lambda</i> amount: <i class="s">f&quot;Quét VietQR {amount}đ&quot;</i>,
+    format_address=<i class="k">lambda</i> a: <i class="s">f&quot;{a.street}, {a.area}, {a.city}&quot;</i>,
+    new_invoice=<i class="t">VietnamInvoice</i>,             <i class="c"># chính lớp đó, vì gọi lớp là tạo đối tượng</i>
+)
+
+<i class="t">THAILAND</i> = <i class="t">CountryKit</i>(
+    ask_payment=<i class="k">lambda</i> amount: <i class="s">f&quot;Quét PromptPay {amount} THB&quot;</i>,
+    format_address=<i class="k">lambda</i> a: <i class="s">f&quot;{a.street}, {a.area}, {a.city} {a.postcode}&quot;</i>,
+    new_invoice=<i class="t">ThaiInvoice</i>,
+)
+
+<i class="t">KITS</i> = {<i class="s">&quot;VN&quot;</i>: <i class="t">VIETNAM</i>, <i class="s">&quot;TH&quot;</i>: <i class="t">THAILAND</i>}      <i class="c"># nơi duy nhất gắn tên nước với bộ của nó</i>
+
+
+<i class="k">def</i> place(kit: <i class="t">CountryKit</i>, code: str, to: <i class="t">Address</i>, *prices: int) -&gt; <i class="k">None</i>:
+    <i class="s">&quot;&quot;&quot;Không biết đây là nước nào, chỉ dùng đồ trong bộ.&quot;&quot;&quot;</i>
+    invoice = kit.new_invoice(code)
+    <i class="k">for</i> price <i class="k">in</i> prices:
+        invoice.add(price)
+
+    print(<i class="s">&quot;Giao tới&quot;</i>, kit.format_address(to))
+    print(<i class="s">&quot; &quot;</i>, kit.ask_payment(invoice.total))
+    print(<i class="s">&quot; &quot;</i>, invoice.text())
+
+
+<i class="k">if</i> __name__ == <i class="s">&quot;__main__&quot;</i>:
+    lan = <i class="t">Address</i>(<i class="s">&quot;12 Lê Lợi&quot;</i>, <i class="s">&quot;phường Bến Thành&quot;</i>, <i class="s">&quot;TP.HCM&quot;</i>)
+    place(<i class="t">KITS</i>[<i class="s">&quot;VN&quot;</i>], <i class="s">&quot;D-41&quot;</i>, lan, <i class="n">65_000</i>, <i class="n">55_000</i>)
+
+    somchai = <i class="t">Address</i>(<i class="s">&quot;99 Sukhumvit Rd&quot;</i>, <i class="s">&quot;Khlong Toei&quot;</i>, <i class="s">&quot;Bangkok&quot;</i>, <i class="s">&quot;10110&quot;</i>)
+    place(<i class="t">KITS</i>[<i class="s">&quot;TH&quot;</i>], <i class="s">&quot;D-42&quot;</i>, somchai, <i class="n">120</i>, <i class="n">60</i>)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Giao tới 12 Lê Lợi, phường Bến Thành, TP.HCM
+  Quét VietQR 120000đ
+  Hóa đơn D-41: 2 món, tổng 120000đ
+Giao tới 99 Sukhumvit Rd, Khlong Toei, Bangkok 10110
+  Quét PromptPay 180 THB
+  Receipt D-42: 2 items, total 180 THB</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/11-abstract-factory/python">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

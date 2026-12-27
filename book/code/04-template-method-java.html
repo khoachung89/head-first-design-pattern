@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Template Method: Phương thức khuôn mẫu, Java · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Template Method design pattern in Java, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p1">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../04-template-method.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 1 · Chương 4</small><h1>Template Method<span>Java</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/04-template-method-java.html" aria-current="page">Java</a><a href="../code/04-template-method-csharp.html">C#</a><a href="../code/04-template-method-python.html">Python</a><a href="../code/04-template-method-typescript.html">TypeScript</a><a href="../code/04-template-method-go.html">Go</a><a href="../code/04-template-method-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần JDK 21 trở lên. Trong thư mục <code>chapters/04-template-method/java</code>, chạy <code>java Main.java</code>.</p>
+<figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">import</i> java.util.<i class="t">ArrayList</i>;
+<i class="k">import</i> java.util.<i class="t">List</i>;
+
+<i class="c">// Món Tới: báo cáo cuối ngày bằng Template Method. Chạy: java Main.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Main</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">List</i>&lt;<i class="t">Order</i>&gt; orders = <i class="t">List</i>.of(
+            <i class="k">new</i> <i class="t">Order</i>(<i class="s">&quot;DH01&quot;</i>, <i class="n">120_000</i>, <i class="k">false</i>),
+            <i class="k">new</i> <i class="t">Order</i>(<i class="s">&quot;DH02&quot;</i>, <i class="n">85_000</i>, <i class="k">true</i>),        <i class="c">// khách đã hủy</i>
+            <i class="k">new</i> <i class="t">Order</i>(<i class="s">&quot;DH03&quot;</i>, <i class="n">64_000</i>, <i class="k">false</i>));
+
+        <i class="t">List</i>&lt;<i class="t">DailyReport</i>&gt; reports = <i class="t">List</i>.of(<i class="k">new</i> <i class="t">TextReport</i>(), <i class="k">new</i> <i class="t">CsvReport</i>(), <i class="k">new</i> <i class="t">HtmlReport</i>());
+        <i class="k">for</i> (<i class="t">DailyReport</i> report : reports) {
+            <i class="t">System</i>.out.println(report.export(orders));
+            <i class="t">System</i>.out.println(<i class="s">&quot;---&quot;</i>);
+        }
+    }
+}
+
+<i class="k">record</i> <i class="t">Order</i>(<i class="t">String</i> code, <i class="k">int</i> total, <i class="k">boolean</i> cancelled) {}
+
+<i class="k">abstract</i> <i class="k">class</i> <i class="t">DailyReport</i> {
+    <i class="c">/** Trình tự chung. final: lớp con không được đổi thứ tự hay bỏ bước. */</i>
+    <i class="k">final</i> <i class="t">String</i> export(<i class="t">List</i>&lt;<i class="t">Order</i>&gt; orders) {
+        <i class="t">List</i>&lt;<i class="t">Order</i>&gt; sold = orders.stream().filter(o -&gt; !o.cancelled()).toList();
+        <i class="t">List</i>&lt;<i class="t">String</i>&gt; lines = <i class="k">new</i> <i class="t">ArrayList</i>&lt;&gt;();
+        <i class="k">int</i> sum = <i class="n">0</i>;
+
+        lines.add(header());
+        <i class="k">for</i> (<i class="t">Order</i> o : sold) {
+            lines.add(row(o));
+            sum += o.total();
+        }
+        lines.add(total(sum));
+
+        <i class="t">String</i> note = note(orders.size() - sold.size());
+        <i class="k">if</i> (!note.isEmpty()) lines.add(note);
+        <i class="k">return</i> <i class="t">String</i>.join(<i class="s">&quot;\n&quot;</i>, lines);
+    }
+
+    <i class="c">// Ba bước bắt buộc: thiếu một bước là không biên dịch được.</i>
+    <i class="k">protected</i> <i class="k">abstract</i> <i class="t">String</i> header();
+    <i class="k">protected</i> <i class="k">abstract</i> <i class="t">String</i> row(<i class="t">Order</i> o);
+    <i class="k">protected</i> <i class="k">abstract</i> <i class="t">String</i> total(<i class="k">int</i> sum);
+
+    <i class="c">/** Bước tùy chọn: mặc định không ghi chú gì. */</i>
+    <i class="k">protected</i> <i class="t">String</i> note(<i class="k">int</i> cancelled) { <i class="k">return</i> <i class="s">&quot;&quot;</i>; }
+}
+
+<i class="c">/** Tin nhắn cho chủ quán đọc, nên nói rõ có đơn hủy. */</i>
+<i class="k">class</i> <i class="t">TextReport</i> <i class="k">extends</i> <i class="t">DailyReport</i> {
+    <i class="k">protected</i> <i class="t">String</i> header() { <i class="k">return</i> <i class="s">&quot;Báo cáo cuối ngày&quot;</i>; }
+    <i class="k">protected</i> <i class="t">String</i> row(<i class="t">Order</i> o) { <i class="k">return</i> o.code() + <i class="s">&quot;  &quot;</i> + o.total() + <i class="s">&quot;đ&quot;</i>; }
+    <i class="k">protected</i> <i class="t">String</i> total(<i class="k">int</i> sum) { <i class="k">return</i> <i class="s">&quot;Tổng: &quot;</i> + sum + <i class="s">&quot;đ&quot;</i>; }
+
+    <i class="k">@Override</i>
+    <i class="k">protected</i> <i class="t">String</i> note(<i class="k">int</i> cancelled) {
+        <i class="k">return</i> cancelled == <i class="n">0</i> ? <i class="s">&quot;&quot;</i> : <i class="s">&quot;Không tính &quot;</i> + cancelled + <i class="s">&quot; đơn hủy&quot;</i>;
+    }
+}
+
+<i class="c">/** File cho phần mềm kế toán, thêm một dòng lạ là đọc lỗi, nên không ghi chú. */</i>
+<i class="k">class</i> <i class="t">CsvReport</i> <i class="k">extends</i> <i class="t">DailyReport</i> {
+    <i class="k">protected</i> <i class="t">String</i> header() { <i class="k">return</i> <i class="s">&quot;ma,tien&quot;</i>; }
+    <i class="k">protected</i> <i class="t">String</i> row(<i class="t">Order</i> o) { <i class="k">return</i> o.code() + <i class="s">&quot;,&quot;</i> + o.total(); }
+    <i class="k">protected</i> <i class="t">String</i> total(<i class="k">int</i> sum) { <i class="k">return</i> <i class="s">&quot;tong,&quot;</i> + sum; }
+}
+
+<i class="c">/** Bảng trên trang quản lý, thêm sau cùng. */</i>
+<i class="k">class</i> <i class="t">HtmlReport</i> <i class="k">extends</i> <i class="t">DailyReport</i> {
+    <i class="k">protected</i> <i class="t">String</i> header() { <i class="k">return</i> <i class="s">&quot;&lt;table&gt;&quot;</i>; }
+    <i class="k">protected</i> <i class="t">String</i> row(<i class="t">Order</i> o) {
+        <i class="k">return</i> <i class="s">&quot;&lt;tr&gt;&lt;td&gt;&quot;</i> + o.code() + <i class="s">&quot;&lt;/td&gt;&lt;td&gt;&quot;</i> + o.total() + <i class="s">&quot;đ&lt;/td&gt;&lt;/tr&gt;&quot;</i>;
+    }
+    <i class="k">protected</i> <i class="t">String</i> total(<i class="k">int</i> sum) {
+        <i class="k">return</i> <i class="s">&quot;&lt;tr&gt;&lt;th&gt;Tổng&lt;/th&gt;&lt;th&gt;&quot;</i> + sum + <i class="s">&quot;đ&lt;/th&gt;&lt;/tr&gt;&lt;/table&gt;&quot;</i>;
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Báo cáo cuối ngày
+DH01  120000đ
+DH03  64000đ
+Tổng: 184000đ
+Không tính 1 đơn hủy
+---
+ma,tien
+DH01,120000
+DH03,64000
+tong,184000
+---
+&lt;table&gt;
+&lt;tr&gt;&lt;td&gt;DH01&lt;/td&gt;&lt;td&gt;120000đ&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;DH03&lt;/td&gt;&lt;td&gt;64000đ&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;th&gt;Tổng&lt;/th&gt;&lt;th&gt;184000đ&lt;/th&gt;&lt;/tr&gt;&lt;/table&gt;
+---</code></pre></figure>
+<h2>Bản đầu tiên, trước khi dùng mẫu</h2><figure class="code"><figcaption>Before.java</figcaption><pre tabindex="0"><code><i class="k">import</i> java.util.<i class="t">List</i>;
+
+<i class="c">// Món Tới, bản đầu tiên: mỗi định dạng một lớp chép từ lớp trước. Chạy: java Before.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Before</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">List</i>&lt;<i class="t">Order</i>&gt; orders = <i class="t">List</i>.of(
+            <i class="k">new</i> <i class="t">Order</i>(<i class="s">&quot;DH01&quot;</i>, <i class="n">120_000</i>, <i class="k">false</i>),
+            <i class="k">new</i> <i class="t">Order</i>(<i class="s">&quot;DH02&quot;</i>, <i class="n">85_000</i>, <i class="k">true</i>),        <i class="c">// khách đã hủy</i>
+            <i class="k">new</i> <i class="t">Order</i>(<i class="s">&quot;DH03&quot;</i>, <i class="n">64_000</i>, <i class="k">false</i>));
+
+        <i class="t">System</i>.out.println(<i class="k">new</i> <i class="t">TextReport</i>().export(orders));
+        <i class="t">System</i>.out.println();
+        <i class="t">System</i>.out.println(<i class="k">new</i> <i class="t">CsvReport</i>().export(orders));
+    }
+}
+
+<i class="k">record</i> <i class="t">Order</i>(<i class="t">String</i> code, <i class="k">int</i> total, <i class="k">boolean</i> cancelled) {}
+
+<i class="k">class</i> <i class="t">TextReport</i> {
+    <i class="t">String</i> export(<i class="t">List</i>&lt;<i class="t">Order</i>&gt; orders) {
+        <i class="t">String</i> out = <i class="s">&quot;Báo cáo cuối ngày\n&quot;</i>;
+        <i class="k">int</i> sum = <i class="n">0</i>;
+        <i class="k">for</i> (<i class="t">Order</i> o : orders) {
+            <i class="k">if</i> (o.cancelled()) <i class="k">continue</i>;            <i class="c">// thêm tháng trước</i>
+            out += o.code() + <i class="s">&quot;  &quot;</i> + o.total() + <i class="s">&quot;đ\n&quot;</i>;
+            sum += o.total();
+        }
+        <i class="k">return</i> out + <i class="s">&quot;Tổng: &quot;</i> + sum + <i class="s">&quot;đ&quot;</i>;
+    }
+}
+
+<i class="k">class</i> <i class="t">CsvReport</i> {
+    <i class="t">String</i> export(<i class="t">List</i>&lt;<i class="t">Order</i>&gt; orders) {
+        <i class="t">String</i> out = <i class="s">&quot;ma,tien\n&quot;</i>;
+        <i class="k">int</i> sum = <i class="n">0</i>;
+        <i class="k">for</i> (<i class="t">Order</i> o : orders) {                    <i class="c">// chép từ trước khi có luật bỏ đơn hủy</i>
+            out += o.code() + <i class="s">&quot;,&quot;</i> + o.total() + <i class="s">&quot;\n&quot;</i>;
+            sum += o.total();
+        }
+        <i class="k">return</i> out + <i class="s">&quot;tong,&quot;</i> + sum;
+    }
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Báo cáo cuối ngày
+DH01  120000đ
+DH03  64000đ
+Tổng: 184000đ
+
+ma,tien
+DH01,120000
+DH02,85000
+DH03,64000
+tong,269000</code></pre></figure>
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/04-template-method/java">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

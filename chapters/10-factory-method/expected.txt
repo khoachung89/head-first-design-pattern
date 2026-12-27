@@ -1,0 +1,7 @@
+Khách chọn sms
+  SMS đường 1: bận
+  SMS từ MONTOI: Đơn D-31 còn khoảng 5 phút nữa tới. Tài xế Nam sẽ chờ ở sảnh tòa B,...
+Khách chọn email
+  Email từ donhang@montoi.example: Đơn D-31 còn khoảng 5 phút nữa tới. Tài xế Nam sẽ chờ ở sảnh tòa B, bạn xuống nhận giúp nhé.
+Khách chọn app
+  Thông báo trên app: Đơn D-31 còn khoảng 5 phút nữa tới. Tài xế...

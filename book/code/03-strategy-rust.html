@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strategy: Chiến lược, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Strategy design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p1">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../03-strategy.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 1 · Chương 3</small><h1>Strategy<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/03-strategy-java.html">Java</a><a href="../code/03-strategy-csharp.html">C#</a><a href="../code/03-strategy-python.html">Python</a><a href="../code/03-strategy-typescript.html">TypeScript</a><a href="../code/03-strategy-go.html">Go</a><a href="../code/03-strategy-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/03-strategy/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: tính phí giao bằng Strategy. Chạy: rustc main.rs &amp;&amp; ./main</i>
+
+<i class="c">/// Hợp đồng: nhận một đơn, trả về phí.</i>
+<i class="k">trait</i> <i class="t">ShippingFee</i> {
+    <i class="k">fn</i> of(&amp;<i class="k">self</i>, order: &amp;<i class="t">Order</i>) -&gt; <i class="k">i32</i>;
+}
+
+<i class="c">/// Mọi hàm hoặc closure có dạng này cũng là một ShippingFee.</i>
+<i class="k">impl</i>&lt;<i class="t">F</i>: <i class="t">Fn</i>(&amp;<i class="t">Order</i>) -&gt; <i class="k">i32</i>&gt; <i class="t">ShippingFee</i> <i class="k">for</i> <i class="t">F</i> {
+    <i class="k">fn</i> of(&amp;<i class="k">self</i>, order: &amp;<i class="t">Order</i>) -&gt; <i class="k">i32</i> {
+        <i class="k">self</i>(order)
+    }
+}
+
+<i class="k">struct</i> <i class="t">Order</i> {
+    total: <i class="k">i32</i>,
+    km: <i class="k">i32</i>,
+    rule: <i class="t">Box</i>&lt;<i class="k">dyn</i> <i class="t">ShippingFee</i>&gt;, <i class="c">// đơn sở hữu chiến lược, chọn lúc chạy</i>
+}
+
+<i class="k">impl</i> <i class="t">Order</i> {
+    <i class="k">fn</i> fee(&amp;<i class="k">self</i>) -&gt; <i class="k">i32</i> {
+        <i class="k">self</i>.rule.of(<i class="k">self</i>) <i class="c">// giao việc tính cho chiến lược</i>
+    }
+    <i class="k">fn</i> to_pay(&amp;<i class="k">self</i>) -&gt; <i class="k">i32</i> {
+        <i class="k">self</i>.total + <i class="k">self</i>.fee()
+    }
+}
+
+<i class="c">/// 12.000đ cho 2 km đầu, mỗi km sau đó thêm 5.000đ.</i>
+<i class="k">struct</i> <i class="t">ByDistance</i>;
+<i class="k">impl</i> <i class="t">ShippingFee</i> <i class="k">for</i> <i class="t">ByDistance</i> {
+    <i class="k">fn</i> of(&amp;<i class="k">self</i>, order: &amp;<i class="t">Order</i>) -&gt; <i class="k">i32</i> {
+        <i class="n">12_000</i> + <i class="n">5_000</i> * (order.km - <i class="n">2</i>).max(<i class="n">0</i>)
+    }
+}
+
+<i class="c">/// Một giá cho mọi quãng đường.</i>
+<i class="k">struct</i> <i class="t">FlatFee</i>(<i class="k">i32</i>);
+<i class="k">impl</i> <i class="t">ShippingFee</i> <i class="k">for</i> <i class="t">FlatFee</i> {
+    <i class="k">fn</i> of(&amp;<i class="k">self</i>, _: &amp;<i class="t">Order</i>) -&gt; <i class="k">i32</i> {
+        <i class="k">self</i>.<i class="n">0</i>
+    }
+}
+
+<i class="c">/// Miễn phí khi đơn từ 100.000đ, còn lại 10.000đ.</i>
+<i class="k">struct</i> <i class="t">MemberFee</i>;
+<i class="k">impl</i> <i class="t">ShippingFee</i> <i class="k">for</i> <i class="t">MemberFee</i> {
+    <i class="k">fn</i> of(&amp;<i class="k">self</i>, order: &amp;<i class="t">Order</i>) -&gt; <i class="k">i32</i> {
+        <i class="k">if</i> order.total &gt;= <i class="n">100_000</i> { <i class="n">0</i> } <i class="k">else</i> { <i class="n">10_000</i> }
+    }
+}
+
+<i class="k">fn</i> show(name: &amp;<i class="k">str</i>, o: &amp;<i class="t">Order</i>) {
+    println!(<i class="s">&quot;{name}: phí {}đ, khách trả {}đ&quot;</i>, o.fee(), o.to_pay());
+}
+
+<i class="k">fn</i> main() {
+    <i class="k">let</i> <i class="k">mut</i> order = <i class="t">Order</i> { total: <i class="n">120_000</i>, km: <i class="n">4</i>, rule: <i class="t">Box</i>::new(<i class="t">ByDistance</i>) };
+    show(<i class="s">&quot;Theo quãng đường&quot;</i>, &amp;order);
+
+    order.rule = <i class="t">Box</i>::new(<i class="t">FlatFee</i>(<i class="n">15_000</i>)); <i class="c">// khu mới mở: đồng giá</i>
+    show(<i class="s">&quot;Đồng giá&quot;</i>, &amp;order);
+
+    order.rule = <i class="t">Box</i>::new(<i class="t">MemberFee</i>); <i class="c">// khách là hội viên</i>
+    show(<i class="s">&quot;Hội viên&quot;</i>, &amp;order);
+
+    order.rule = <i class="t">Box</i>::new(|o: &amp;<i class="t">Order</i>| <i class="n">8_000</i> * o.km); <i class="c">// trời mưa</i>
+    show(<i class="s">&quot;Trời mưa&quot;</i>, &amp;order);
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Theo quãng đường: phí 22000đ, khách trả 142000đ
+Đồng giá: phí 15000đ, khách trả 135000đ
+Hội viên: phí 0đ, khách trả 120000đ
+Trời mưa: phí 32000đ, khách trả 152000đ</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/03-strategy/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

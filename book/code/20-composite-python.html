@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Composite: Cấu trúc cây, Python · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Composite design pattern in Python, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../20-composite.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 20</small><h1>Composite<span>Python</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/20-composite-java.html">Java</a><a href="../code/20-composite-csharp.html">C#</a><a href="../code/20-composite-python.html" aria-current="page">Python</a><a href="../code/20-composite-typescript.html">TypeScript</a><a href="../code/20-composite-go.html">Go</a><a href="../code/20-composite-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Python 3.12 trở lên. Trong thư mục <code>chapters/20-composite/python</code>, chạy <code>python main.py</code>.</p>
+<figure class="code"><figcaption>main.py</figcaption><pre tabindex="0"><code><i class="c"># Món Tới: doanh thu theo khu vực bằng Composite. Chạy: python main.py</i>
+<i class="k">from</i> dataclasses <i class="k">import</i> dataclass, field
+<i class="k">from</i> typing <i class="k">import</i> <i class="t">Protocol</i>
+
+
+<i class="k">class</i> <i class="t">Area</i>(<i class="t">Protocol</i>):
+    <i class="s">&quot;&quot;&quot;Hợp đồng chung. Lớp nào có đủ các hàm này thì tự khớp.&quot;&quot;&quot;</i>
+
+    name: str
+
+    <i class="k">def</i> revenue(<i class="k">self</i>) -&gt; int: ...
+    <i class="k">def</i> shop_count(<i class="k">self</i>) -&gt; int: ...
+    <i class="k">def</i> show(<i class="k">self</i>, indent: str = <i class="s">&quot;&quot;</i>) -&gt; <i class="k">None</i>: ...
+
+
+<i class="k">@dataclass</i>
+<i class="k">class</i> <i class="t">Shop</i>:
+    <i class="s">&quot;&quot;&quot;Lá: không chứa ai, tự trả lời bằng số liệu của mình.&quot;&quot;&quot;</i>
+
+    name: str
+    sold: int
+
+    <i class="k">def</i> revenue(<i class="k">self</i>) -&gt; int:
+        <i class="k">return</i> <i class="k">self</i>.sold
+
+    <i class="k">def</i> shop_count(<i class="k">self</i>) -&gt; int:
+        <i class="k">return</i> <i class="n">1</i>
+
+    <i class="k">def</i> show(<i class="k">self</i>, indent: str = <i class="s">&quot;&quot;</i>) -&gt; <i class="k">None</i>:
+        print(<i class="s">f&quot;{indent}{self.name}: {self.sold}đ&quot;</i>)
+
+
+<i class="k">@dataclass</i>
+<i class="k">class</i> <i class="t">Group</i>:
+    <i class="s">&quot;&quot;&quot;Nhóm: chứa quán hoặc nhóm khác, và không cần biết là loại nào.&quot;&quot;&quot;</i>
+
+    name: str
+    children: list[<i class="t">Area</i>] = field(default_factory=list)
+
+    <i class="k">def</i> revenue(<i class="k">self</i>) -&gt; int:
+        <i class="k">return</i> sum(c.revenue() <i class="k">for</i> c <i class="k">in</i> <i class="k">self</i>.children)      <i class="c"># hỏi lại đúng câu đó</i>
+
+    <i class="k">def</i> shop_count(<i class="k">self</i>) -&gt; int:
+        <i class="k">return</i> sum(c.shop_count() <i class="k">for</i> c <i class="k">in</i> <i class="k">self</i>.children)
+
+    <i class="k">def</i> show(<i class="k">self</i>, indent: str = <i class="s">&quot;&quot;</i>) -&gt; <i class="k">None</i>:
+        print(<i class="s">f&quot;{indent}{self.name}: {self.revenue()}đ&quot;</i>)
+        <i class="k">for</i> child <i class="k">in</i> <i class="k">self</i>.children:
+            child.show(indent + <i class="s">&quot;  &quot;</i>)
+
+
+<i class="k">def</i> report(a: <i class="t">Area</i>) -&gt; <i class="k">None</i>:
+    <i class="s">&quot;&quot;&quot;Nhận quán hay nhóm đều được, vì chỉ dùng hợp đồng chung.&quot;&quot;&quot;</i>
+    print(<i class="s">f&quot;Báo cáo {a.name}: {a.revenue()}đ, {a.shop_count()} quán&quot;</i>)
+
+
+<i class="k">if</i> __name__ == <i class="s">&quot;__main__&quot;</i>:
+    market = <i class="t">Group</i>(<i class="s">&quot;Chợ đêm&quot;</i>, [
+        <i class="t">Shop</i>(<i class="s">&quot;Chè Bà Tư&quot;</i>, <i class="n">1_500_000</i>),
+        <i class="t">Shop</i>(<i class="s">&quot;Bánh tráng Chị Năm&quot;</i>, <i class="n">2_500_000</i>),
+    ])
+    bun_cha = <i class="t">Shop</i>(<i class="s">&quot;Bún chả Anh Ba&quot;</i>, <i class="n">3_000_000</i>)
+    city = <i class="t">Group</i>(<i class="s">&quot;TP.HCM&quot;</i>, [
+        <i class="t">Group</i>(<i class="s">&quot;Quận 1&quot;</i>, [
+            <i class="t">Shop</i>(<i class="s">&quot;Cơm tấm Dì Sáu&quot;</i>, <i class="n">4_000_000</i>),
+            <i class="t">Shop</i>(<i class="s">&quot;Phở Cô Hạnh&quot;</i>, <i class="n">2_500_000</i>),
+            market,                         <i class="c"># nhóm nằm trong nhóm</i>
+        ]),
+        <i class="t">Group</i>(<i class="s">&quot;Quận 3&quot;</i>, [bun_cha]),
+    ])
+
+    city.show()
+
+    report(bun_cha)                         <i class="c"># một quán</i>
+    report(market)                          <i class="c"># một khu chợ</i>
+    report(<i class="t">Group</i>(<i class="s">&quot;Cả nước&quot;</i>, [               <i class="c"># thêm hẳn một cấp ở trên</i>
+        city,
+        <i class="t">Group</i>(<i class="s">&quot;Đà Nẵng&quot;</i>, [<i class="t">Shop</i>(<i class="s">&quot;Mì Quảng Cô Ba&quot;</i>, <i class="n">2_000_000</i>)]),
+    ]))</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>TP.HCM: 13500000đ
+  Quận 1: 10500000đ
+    Cơm tấm Dì Sáu: 4000000đ
+    Phở Cô Hạnh: 2500000đ
+    Chợ đêm: 4000000đ
+      Chè Bà Tư: 1500000đ
+      Bánh tráng Chị Năm: 2500000đ
+  Quận 3: 3000000đ
+    Bún chả Anh Ba: 3000000đ
+Báo cáo Bún chả Anh Ba: 3000000đ, 1 quán
+Báo cáo Chợ đêm: 4000000đ, 2 quán
+Báo cáo Cả nước: 15500000đ, 6 quán</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/20-composite/python">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

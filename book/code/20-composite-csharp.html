@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Composite: Cấu trúc cây, C# · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Composite design pattern in C#, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../20-composite.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 20</small><h1>Composite<span>C#</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/20-composite-java.html">Java</a><a href="../code/20-composite-csharp.html" aria-current="page">C#</a><a href="../code/20-composite-python.html">Python</a><a href="../code/20-composite-typescript.html">TypeScript</a><a href="../code/20-composite-go.html">Go</a><a href="../code/20-composite-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần .NET 10 trở lên. Trong thư mục <code>chapters/20-composite/csharp</code>, chạy <code>dotnet run main.cs</code>.</p>
+<figure class="code"><figcaption>main.cs</figcaption><pre tabindex="0"><code>#:property <i class="t">PublishAot</i>=<i class="k">false</i>
+<i class="c">// Món Tới: doanh thu theo khu vực bằng Composite. Chạy: dotnet run main.cs</i>
+<i class="t">Console</i>.<i class="t">OutputEncoding</i> = <i class="t">System</i>.<i class="t">Text</i>.<i class="t">Encoding</i>.<i class="t">UTF8</i>;
+
+<i class="k">var</i> market = <i class="k">new</i> <i class="t">Group</i>(<i class="s">&quot;Chợ đêm&quot;</i>)
+{
+    <i class="k">new</i> <i class="t">Shop</i>(<i class="s">&quot;Chè Bà Tư&quot;</i>, <i class="n">1_500_000</i>),
+    <i class="k">new</i> <i class="t">Shop</i>(<i class="s">&quot;Bánh tráng Chị Năm&quot;</i>, <i class="n">2_500_000</i>),
+};
+<i class="k">var</i> bunCha = <i class="k">new</i> <i class="t">Shop</i>(<i class="s">&quot;Bún chả Anh Ba&quot;</i>, <i class="n">3_000_000</i>);
+<i class="k">var</i> city = <i class="k">new</i> <i class="t">Group</i>(<i class="s">&quot;TP.HCM&quot;</i>)
+{
+    <i class="k">new</i> <i class="t">Group</i>(<i class="s">&quot;Quận 1&quot;</i>)
+    {
+        <i class="k">new</i> <i class="t">Shop</i>(<i class="s">&quot;Cơm tấm Dì Sáu&quot;</i>, <i class="n">4_000_000</i>),
+        <i class="k">new</i> <i class="t">Shop</i>(<i class="s">&quot;Phở Cô Hạnh&quot;</i>, <i class="n">2_500_000</i>),
+        market,                             <i class="c">// nhóm nằm trong nhóm</i>
+    },
+    <i class="k">new</i> <i class="t">Group</i>(<i class="s">&quot;Quận 3&quot;</i>) { bunCha },
+};
+
+city.<i class="t">Print</i>(<i class="s">&quot;&quot;</i>);
+
+<i class="t">Report</i>(bunCha);                             <i class="c">// một quán</i>
+<i class="t">Report</i>(market);                             <i class="c">// một khu chợ</i>
+<i class="t">Report</i>(<i class="k">new</i> <i class="t">Group</i>(<i class="s">&quot;Cả nước&quot;</i>)                 <i class="c">// thêm hẳn một cấp ở trên</i>
+{
+    city,
+    <i class="k">new</i> <i class="t">Group</i>(<i class="s">&quot;Đà Nẵng&quot;</i>) { <i class="k">new</i> <i class="t">Shop</i>(<i class="s">&quot;Mì Quảng Cô Ba&quot;</i>, <i class="n">2_000_000</i>) },
+});
+
+<i class="c">// Nhận quán hay nhóm đều được, vì chỉ dùng hợp đồng chung.</i>
+<i class="k">static</i> <i class="k">void</i> <i class="t">Report</i>(<i class="t">IArea</i> a) =&gt;
+    <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;Báo cáo {a.Name}: {a.Revenue}đ, {a.ShopCount} quán&quot;</i>);
+
+<i class="k">interface</i> <i class="t">IArea</i>
+{
+    <i class="k">string</i> <i class="t">Name</i> { <i class="k">get</i>; }
+    <i class="k">long</i> <i class="t">Revenue</i> { <i class="k">get</i>; }
+    <i class="k">int</i> <i class="t">ShopCount</i> { <i class="k">get</i>; }
+    <i class="k">void</i> <i class="t">Print</i>(<i class="k">string</i> indent);
+}
+
+<i class="c">// Lá: không chứa ai, tự trả lời bằng số liệu của mình.</i>
+<i class="k">record</i> <i class="t">Shop</i>(<i class="k">string</i> <i class="t">Name</i>, <i class="k">long</i> <i class="t">Revenue</i>) : <i class="t">IArea</i>
+{
+    <i class="k">public</i> <i class="k">int</i> <i class="t">ShopCount</i> =&gt; <i class="n">1</i>;
+    <i class="k">public</i> <i class="k">void</i> <i class="t">Print</i>(<i class="k">string</i> indent) =&gt; <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;{indent}{Name}: {Revenue}đ&quot;</i>);
+}
+
+<i class="c">// Có Add và IEnumerable nên dùng được cú pháp { ... } để dựng cây.</i>
+<i class="k">class</i> <i class="t">Group</i>(<i class="k">string</i> name) : <i class="t">IArea</i>, <i class="t">IEnumerable</i>&lt;<i class="t">IArea</i>&gt;
+{
+    <i class="k">private</i> <i class="k">readonly</i> <i class="t">List</i>&lt;<i class="t">IArea</i>&gt; children = [];
+
+    <i class="k">public</i> <i class="k">void</i> <i class="t">Add</i>(<i class="t">IArea</i> child) =&gt; children.<i class="t">Add</i>(child);
+
+    <i class="k">public</i> <i class="k">string</i> <i class="t">Name</i> =&gt; name;
+    <i class="k">public</i> <i class="k">long</i> <i class="t">Revenue</i> =&gt; children.<i class="t">Sum</i>(c =&gt; c.<i class="t">Revenue</i>);        <i class="c">// hỏi lại đúng câu đó</i>
+    <i class="k">public</i> <i class="k">int</i> <i class="t">ShopCount</i> =&gt; children.<i class="t">Sum</i>(c =&gt; c.<i class="t">ShopCount</i>);
+
+    <i class="k">public</i> <i class="k">void</i> <i class="t">Print</i>(<i class="k">string</i> indent)
+    {
+        <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;{indent}{Name}: {Revenue}đ&quot;</i>);
+        <i class="k">foreach</i> (<i class="k">var</i> child <i class="k">in</i> children) child.<i class="t">Print</i>(indent + <i class="s">&quot;  &quot;</i>);
+    }
+
+    <i class="k">public</i> <i class="t">IEnumerator</i>&lt;<i class="t">IArea</i>&gt; <i class="t">GetEnumerator</i>() =&gt; children.<i class="t">GetEnumerator</i>();
+    <i class="t">System</i>.<i class="t">Collections</i>.<i class="t">IEnumerator</i> <i class="t">System</i>.<i class="t">Collections</i>.<i class="t">IEnumerable</i>.<i class="t">GetEnumerator</i>() =&gt;
+        <i class="t">GetEnumerator</i>();
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>TP.HCM: 13500000đ
+  Quận 1: 10500000đ
+    Cơm tấm Dì Sáu: 4000000đ
+    Phở Cô Hạnh: 2500000đ
+    Chợ đêm: 4000000đ
+      Chè Bà Tư: 1500000đ
+      Bánh tráng Chị Năm: 2500000đ
+  Quận 3: 3000000đ
+    Bún chả Anh Ba: 3000000đ
+Báo cáo Bún chả Anh Ba: 3000000đ, 1 quán
+Báo cáo Chợ đêm: 4000000đ, 2 quán
+Báo cáo Cả nước: 15500000đ, 6 quán</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/20-composite/csharp">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

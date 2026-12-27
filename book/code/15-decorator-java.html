@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decorator: Lớp bọc thêm việc, Java · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Decorator design pattern in Java, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../15-decorator.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 15</small><h1>Decorator<span>Java</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/15-decorator-java.html" aria-current="page">Java</a><a href="../code/15-decorator-csharp.html">C#</a><a href="../code/15-decorator-python.html">Python</a><a href="../code/15-decorator-typescript.html">TypeScript</a><a href="../code/15-decorator-go.html">Go</a><a href="../code/15-decorator-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần JDK 21 trở lên. Trong thư mục <code>chapters/15-decorator/java</code>, chạy <code>java Main.java</code>.</p>
+<figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: chồng ưu đãi lên giá bằng Decorator. Chạy: java Main.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Main</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">Price</i> menu = <i class="k">new</i> <i class="t">MenuPrice</i>(<i class="n">200_000</i>);
+        print(menu);
+
+        <i class="c">// Cùng hai ưu đãi, khác thứ tự bọc. Lớp trong cùng được tính trước.</i>
+        print(<i class="k">new</i> <i class="t">AmountOff</i>(<i class="k">new</i> <i class="t">PercentOff</i>(menu, <i class="n">10</i>), <i class="n">20_000</i>));
+        print(<i class="k">new</i> <i class="t">PercentOff</i>(<i class="k">new</i> <i class="t">AmountOff</i>(menu, <i class="n">20_000</i>), <i class="n">10</i>));
+
+        <i class="c">// Hai phiếu là hai lớp bọc cùng loại, thêm phí dịch vụ ở ngoài cùng.</i>
+        <i class="t">Price</i> price = menu;
+        <i class="k">for</i> (<i class="k">int</i> voucher : <i class="k">new</i> <i class="k">int</i>[] {<i class="n">20_000</i>, <i class="n">10_000</i>}) price = <i class="k">new</i> <i class="t">AmountOff</i>(price, voucher);
+        print(<i class="k">new</i> <i class="t">ServiceFee</i>(price, <i class="n">5_000</i>));
+    }
+
+    <i class="k">static</i> <i class="k">void</i> print(<i class="t">Price</i> p) {
+        <i class="t">System</i>.out.println(p.note() + <i class="s">&quot;: &quot;</i> + p.amount() + <i class="s">&quot;đ&quot;</i>);
+    }
+}
+
+<i class="k">interface</i> <i class="t">Price</i> {
+    <i class="k">int</i> amount();       <i class="c">// số tiền phải trả</i>
+    <i class="t">String</i> note();      <i class="c">// giải thích cho khách vì sao ra số đó</i>
+}
+
+<i class="c">/** Giá gốc, nằm trong cùng. Không bọc ai cả. */</i>
+<i class="k">record</i> <i class="t">MenuPrice</i>(<i class="k">int</i> amount) <i class="k">implements</i> <i class="t">Price</i> {
+    <i class="k">public</i> <i class="t">String</i> note() { <i class="k">return</i> <i class="s">&quot;Giá món&quot;</i>; }
+}
+
+<i class="c">/** Giảm theo phần trăm của số tiền bên trong. */</i>
+<i class="k">record</i> <i class="t">PercentOff</i>(<i class="t">Price</i> inner, <i class="k">int</i> percent) <i class="k">implements</i> <i class="t">Price</i> {
+    <i class="k">public</i> <i class="k">int</i> amount() { <i class="k">return</i> inner.amount() * (<i class="n">100</i> - percent) / <i class="n">100</i>; }
+    <i class="k">public</i> <i class="t">String</i> note() { <i class="k">return</i> inner.note() + <i class="s">&quot;, giảm &quot;</i> + percent + <i class="s">&quot;%&quot;</i>; }
+}
+
+<i class="c">/** Trừ một số tiền cố định, không bao giờ xuống dưới 0. */</i>
+<i class="k">record</i> <i class="t">AmountOff</i>(<i class="t">Price</i> inner, <i class="k">int</i> off) <i class="k">implements</i> <i class="t">Price</i> {
+    <i class="k">public</i> <i class="k">int</i> amount() { <i class="k">return</i> <i class="t">Math</i>.max(<i class="n">0</i>, inner.amount() - off); }
+    <i class="k">public</i> <i class="t">String</i> note() { <i class="k">return</i> inner.note() + <i class="s">&quot;, trừ &quot;</i> + off + <i class="s">&quot;đ&quot;</i>; }
+}
+
+<i class="c">/** Cộng phí dịch vụ. */</i>
+<i class="k">record</i> <i class="t">ServiceFee</i>(<i class="t">Price</i> inner, <i class="k">int</i> fee) <i class="k">implements</i> <i class="t">Price</i> {
+    <i class="k">public</i> <i class="k">int</i> amount() { <i class="k">return</i> inner.amount() + fee; }
+    <i class="k">public</i> <i class="t">String</i> note() { <i class="k">return</i> inner.note() + <i class="s">&quot;, phí dịch vụ &quot;</i> + fee + <i class="s">&quot;đ&quot;</i>; }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Giá món: 200000đ
+Giá món, giảm 10%, trừ 20000đ: 160000đ
+Giá món, trừ 20000đ, giảm 10%: 162000đ
+Giá món, trừ 20000đ, trừ 10000đ, phí dịch vụ 5000đ: 175000đ</code></pre></figure>
+<h2>Bản đầu tiên, trước khi dùng mẫu</h2><figure class="code"><figcaption>Before.java</figcaption><pre tabindex="0"><code><i class="c">// Món Tới, bản đầu tiên: mỗi ưu đãi là một ô trong cùng một lớp. Chạy: java Before.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Before</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="c">// Khách có hai phiếu: 20.000đ mừng khu mới, 10.000đ xin lỗi vì lần trước giao trễ.</i>
+        <i class="t">OrderPrice</i> price = <i class="k">new</i> <i class="t">OrderPrice</i>(<i class="n">200_000</i>);
+        price.setVoucher(<i class="n">20_000</i>);
+        price.setVoucher(<i class="n">10_000</i>);
+        <i class="t">System</i>.out.println(<i class="s">&quot;Khách có hai phiếu, phải trả: &quot;</i> + price.amount() + <i class="s">&quot;đ&quot;</i>);
+
+        <i class="c">// Chiến dịch mới ghi rõ: trừ phiếu 20.000đ trước, rồi mới giảm 10%.</i>
+        <i class="t">OrderPrice</i> campaign = <i class="k">new</i> <i class="t">OrderPrice</i>(<i class="n">200_000</i>);
+        campaign.setVoucher(<i class="n">20_000</i>);
+        campaign.setPercentOff(<i class="n">10</i>);
+        <i class="t">System</i>.out.println(<i class="s">&quot;Trừ phiếu trước, giảm 10% sau: &quot;</i> + campaign.amount() + <i class="s">&quot;đ&quot;</i>);
+    }
+}
+
+<i class="k">class</i> <i class="t">OrderPrice</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="k">int</i> base;
+    <i class="k">private</i> <i class="k">int</i> percentOff, voucher, serviceFee;
+
+    <i class="t">OrderPrice</i>(<i class="k">int</i> base) { <i class="k">this</i>.base = base; }
+
+    <i class="k">void</i> setPercentOff(<i class="k">int</i> percent) { percentOff = percent; }
+    <i class="k">void</i> setVoucher(<i class="k">int</i> amount) { voucher = amount; }
+    <i class="k">void</i> setServiceFee(<i class="k">int</i> amount) { serviceFee = amount; }
+
+    <i class="k">int</i> amount() {
+        <i class="k">int</i> result = base * (<i class="n">100</i> - percentOff) / <i class="n">100</i>;   <i class="c">// luôn giảm phần trăm trước</i>
+        result = <i class="t">Math</i>.max(<i class="n">0</i>, result - voucher);         <i class="c">// rồi mới trừ phiếu</i>
+        <i class="k">return</i> result + serviceFee;
+    }
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách có hai phiếu, phải trả: 190000đ
+Trừ phiếu trước, giảm 10% sau: 160000đ</code></pre></figure>
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/15-decorator/java">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

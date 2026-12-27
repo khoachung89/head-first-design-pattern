@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interpreter: Bộ thông dịch, C# · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Interpreter design pattern in C#, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../23-interpreter.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 23</small><h1>Interpreter<span>C#</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/23-interpreter-java.html">Java</a><a href="../code/23-interpreter-csharp.html" aria-current="page">C#</a><a href="../code/23-interpreter-python.html">Python</a><a href="../code/23-interpreter-typescript.html">TypeScript</a><a href="../code/23-interpreter-go.html">Go</a><a href="../code/23-interpreter-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần .NET 10 trở lên. Trong thư mục <code>chapters/23-interpreter/csharp</code>, chạy <code>dotnet run main.cs</code>.</p>
+<figure class="code"><figcaption>main.cs</figcaption><pre tabindex="0"><code>#:property <i class="t">PublishAot</i>=<i class="k">false</i>
+<i class="c">// Món Tới: luật khuyến mãi viết bằng câu ngắn, dùng Interpreter. Chạy: dotnet run main.cs</i>
+<i class="t">Console</i>.<i class="t">OutputEncoding</i> = <i class="t">System</i>.<i class="t">Text</i>.<i class="t">Encoding</i>.<i class="t">UTF8</i>;
+
+<i class="k">var</i> a = <i class="k">new</i> <i class="t">Order</i>(<i class="n">180_000</i>, <i class="n">2</i>, <i class="s">&quot;Q1&quot;</i>, <i class="s">&quot;thường&quot;</i>);
+<i class="k">var</i> b = <i class="k">new</i> <i class="t">Order</i>(<i class="n">120_000</i>, <i class="n">3</i>, <i class="s">&quot;Q3&quot;</i>, <i class="s">&quot;vàng&quot;</i>);
+
+<i class="k">string</i>[] sentences =                            <i class="c">// thật ra đọc từ cơ sở dữ liệu</i>
+[
+    <i class="s">&quot;tổng &gt;= 150000 và khu = Q1&quot;</i>,
+    <i class="s">&quot;hạng = vàng hoặc tổng &gt;= 150000 và khu = Q1&quot;</i>,
+    <i class="s">&quot;(hạng = vàng hoặc tổng &gt;= 150000) và khu = Q1&quot;</i>,
+    <i class="s">&quot;tuổi &gt;= 18&quot;</i>,
+];
+
+<i class="k">foreach</i> (<i class="k">var</i> s <i class="k">in</i> sentences)
+{
+    <i class="t">Console</i>.<i class="t">WriteLine</i>(s);
+    <i class="k">try</i>
+    {
+        <i class="k">var</i> rule = <i class="t">Parser</i>.<i class="t">Parse</i>(s);             <i class="c">// đọc một lần, dùng cho mọi đơn</i>
+        <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;  đơn A: {(rule.Matches(a) ? &quot;</i>được giảm<i class="s">&quot; : &quot;</i>không<i class="s">&quot;)}&quot;</i>);
+        <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;  đơn B: {(rule.Matches(b) ? &quot;</i>được giảm<i class="s">&quot; : &quot;</i>không<i class="s">&quot;)}&quot;</i>);
+    }
+    <i class="k">catch</i> (<i class="t">FormatException</i> e)
+    {
+        <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;  luật sai: {e.Message}&quot;</i>);
+    }
+}
+
+<i class="k">record</i> <i class="t">Order</i>(<i class="k">int</i> <i class="t">Total</i>, <i class="k">int</i> <i class="t">Km</i>, <i class="k">string</i> <i class="t">Area</i>, <i class="k">string</i> <i class="t">Rank</i>);
+
+<i class="c">// Một luật, hoặc một mẩu của luật. Tất cả trả lời cùng một câu hỏi.</i>
+<i class="k">abstract</i> <i class="k">record</i> <i class="t">Rule</i>
+{
+    <i class="k">public</i> <i class="k">abstract</i> <i class="k">bool</i> <i class="t">Matches</i>(<i class="t">Order</i> o);
+}
+
+<i class="c">// Lá: giữ luôn cách lấy số từ đơn, nên lúc chạy không phải tra tên trường nữa.</i>
+<i class="k">record</i> <i class="t">AtLeast</i>(<i class="t">Func</i>&lt;<i class="t">Order</i>, <i class="k">int</i>&gt; <i class="t">Read</i>, <i class="k">int</i> <i class="t">Min</i>) : <i class="t">Rule</i>
+{
+    <i class="k">public</i> <i class="k">override</i> <i class="k">bool</i> <i class="t">Matches</i>(<i class="t">Order</i> o) =&gt; <i class="t">Read</i>(o) &gt;= <i class="t">Min</i>;
+}
+
+<i class="k">record</i> <i class="t">Is</i>(<i class="t">Func</i>&lt;<i class="t">Order</i>, <i class="k">string</i>&gt; <i class="t">Read</i>, <i class="k">string</i> <i class="t">Text</i>) : <i class="t">Rule</i>
+{
+    <i class="k">public</i> <i class="k">override</i> <i class="k">bool</i> <i class="t">Matches</i>(<i class="t">Order</i> o) =&gt; <i class="t">Read</i>(o) == <i class="t">Text</i>;
+}
+
+<i class="k">record</i> <i class="t">And</i>(<i class="t">Rule</i> <i class="t">Left</i>, <i class="t">Rule</i> <i class="t">Right</i>) : <i class="t">Rule</i>
+{
+    <i class="k">public</i> <i class="k">override</i> <i class="k">bool</i> <i class="t">Matches</i>(<i class="t">Order</i> o) =&gt; <i class="t">Left</i>.<i class="t">Matches</i>(o) &amp;&amp; <i class="t">Right</i>.<i class="t">Matches</i>(o);
+}
+
+<i class="k">record</i> <i class="t">Or</i>(<i class="t">Rule</i> <i class="t">Left</i>, <i class="t">Rule</i> <i class="t">Right</i>) : <i class="t">Rule</i>
+{
+    <i class="k">public</i> <i class="k">override</i> <i class="k">bool</i> <i class="t">Matches</i>(<i class="t">Order</i> o) =&gt; <i class="t">Left</i>.<i class="t">Matches</i>(o) || <i class="t">Right</i>.<i class="t">Matches</i>(o);
+}
+
+<i class="c">// luật      = nhóm { &quot;hoặc&quot; nhóm }</i>
+<i class="c">// nhóm      = điều kiện { &quot;và&quot; điều kiện }</i>
+<i class="c">// điều kiện = &quot;(&quot; luật &quot;)&quot; | trường &quot;&gt;=&quot; số | trường &quot;=&quot; chữ</i>
+<i class="k">class</i> <i class="t">Parser</i>
+{
+    <i class="k">private</i> <i class="k">static</i> <i class="k">readonly</i> <i class="t">Dictionary</i>&lt;<i class="k">string</i>, <i class="t">Func</i>&lt;<i class="t">Order</i>, <i class="k">int</i>&gt;&gt; <i class="t">Numbers</i> = <i class="k">new</i>()
+    {
+        [<i class="s">&quot;tổng&quot;</i>] = o =&gt; o.<i class="t">Total</i>,
+        [<i class="s">&quot;km&quot;</i>] = o =&gt; o.<i class="t">Km</i>,
+    };
+    <i class="k">private</i> <i class="k">static</i> <i class="k">readonly</i> <i class="t">Dictionary</i>&lt;<i class="k">string</i>, <i class="t">Func</i>&lt;<i class="t">Order</i>, <i class="k">string</i>&gt;&gt; <i class="t">Texts</i> = <i class="k">new</i>()
+    {
+        [<i class="s">&quot;khu&quot;</i>] = o =&gt; o.<i class="t">Area</i>,
+        [<i class="s">&quot;hạng&quot;</i>] = o =&gt; o.<i class="t">Rank</i>,
+    };
+
+    <i class="k">private</i> <i class="k">readonly</i> <i class="k">string</i>[] words;
+    <i class="k">private</i> <i class="k">int</i> at;                             <i class="c">// chữ sắp đọc</i>
+
+    <i class="k">private</i> <i class="t">Parser</i>(<i class="k">string</i> s) =&gt;
+        words = s.<i class="t">Replace</i>(<i class="s">&quot;(&quot;</i>, <i class="s">&quot; ( &quot;</i>).<i class="t">Replace</i>(<i class="s">&quot;)&quot;</i>, <i class="s">&quot; ) &quot;</i>)
+            .<i class="t">Split</i>(<i class="s">' '</i>, <i class="t">StringSplitOptions</i>.<i class="t">RemoveEmptyEntries</i>);
+
+    <i class="k">public</i> <i class="k">static</i> <i class="t">Rule</i> <i class="t">Parse</i>(<i class="k">string</i> sentence)
+    {
+        <i class="k">var</i> p = <i class="k">new</i> <i class="t">Parser</i>(sentence);
+        <i class="k">var</i> rule = p.<i class="t">WholeRule</i>();
+        <i class="k">if</i> (p.at &lt; p.words.<i class="t">Length</i>) <i class="k">throw</i> <i class="k">new</i> <i class="t">FormatException</i>(<i class="s">$&quot;thừa \&quot;{p.words[p.at]}\&quot;&quot;</i>);
+        <i class="k">return</i> rule;
+    }
+
+    <i class="k">private</i> <i class="t">Rule</i> <i class="t">WholeRule</i>()
+    {
+        <i class="k">var</i> left = <i class="t">Group</i>();
+        <i class="k">while</i> (<i class="t">Take</i>(<i class="s">&quot;hoặc&quot;</i>)) left = <i class="k">new</i> <i class="t">Or</i>(left, <i class="t">Group</i>());
+        <i class="k">return</i> left;
+    }
+
+    <i class="k">private</i> <i class="t">Rule</i> <i class="t">Group</i>()
+    {
+        <i class="k">var</i> left = <i class="t">Condition</i>();
+        <i class="k">while</i> (<i class="t">Take</i>(<i class="s">&quot;và&quot;</i>)) left = <i class="k">new</i> <i class="t">And</i>(left, <i class="t">Condition</i>());
+        <i class="k">return</i> left;
+    }
+
+    <i class="k">private</i> <i class="t">Rule</i> <i class="t">Condition</i>()
+    {
+        <i class="k">if</i> (<i class="t">Take</i>(<i class="s">&quot;(&quot;</i>))
+        {
+            <i class="k">var</i> inside = <i class="t">WholeRule</i>();
+            <i class="k">return</i> <i class="t">Take</i>(<i class="s">&quot;)&quot;</i>) ? inside : <i class="k">throw</i> <i class="k">new</i> <i class="t">FormatException</i>(<i class="s">&quot;thiếu dấu )&quot;</i>);
+        }
+        <i class="k">string</i> field = <i class="t">Next</i>(), op = <i class="t">Next</i>(), <i class="k">value</i> = <i class="t">Next</i>();
+        <i class="k">if</i> (op == <i class="s">&quot;&gt;=&quot;</i> &amp;&amp; <i class="t">Numbers</i>.<i class="t">TryGetValue</i>(field, <i class="k">out</i> <i class="k">var</i> number))
+            <i class="k">return</i> <i class="k">int</i>.<i class="t">TryParse</i>(<i class="k">value</i>, <i class="k">out</i> <i class="k">var</i> min)
+                ? <i class="k">new</i> <i class="t">AtLeast</i>(number, min)
+                : <i class="k">throw</i> <i class="k">new</i> <i class="t">FormatException</i>(<i class="s">$&quot;\&quot;{value}\&quot; không phải là số&quot;</i>);
+        <i class="k">if</i> (op == <i class="s">&quot;=&quot;</i> &amp;&amp; <i class="t">Texts</i>.<i class="t">TryGetValue</i>(field, <i class="k">out</i> <i class="k">var</i> text)) <i class="k">return</i> <i class="k">new</i> <i class="t">Is</i>(text, <i class="k">value</i>);
+        <i class="k">throw</i> <i class="k">new</i> <i class="t">FormatException</i>(<i class="s">$&quot;không hiểu \&quot;{field} {op}\&quot;&quot;</i>);
+    }
+
+    <i class="k">private</i> <i class="k">bool</i> <i class="t">Take</i>(<i class="k">string</i> word)              <i class="c">// đúng chữ đang chờ thì đi tiếp</i>
+    {
+        <i class="k">if</i> (at == words.<i class="t">Length</i> || words[at] != word) <i class="k">return</i> <i class="k">false</i>;
+        at++;
+        <i class="k">return</i> <i class="k">true</i>;
+    }
+
+    <i class="k">private</i> <i class="k">string</i> <i class="t">Next</i>() =&gt;
+        at &lt; words.<i class="t">Length</i> ? words[at++] : <i class="k">throw</i> <i class="k">new</i> <i class="t">FormatException</i>(<i class="s">&quot;câu chưa viết hết&quot;</i>);
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>tổng &gt;= 150000 và khu = Q1
+  đơn A: được giảm
+  đơn B: không
+hạng = vàng hoặc tổng &gt;= 150000 và khu = Q1
+  đơn A: được giảm
+  đơn B: được giảm
+(hạng = vàng hoặc tổng &gt;= 150000) và khu = Q1
+  đơn A: được giảm
+  đơn B: không
+tuổi &gt;= 18
+  luật sai: không hiểu &quot;tuổi &gt;=&quot;</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/23-interpreter/csharp">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

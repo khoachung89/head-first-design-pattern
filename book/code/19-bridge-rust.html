@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bridge: Cầu nối, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Bridge design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../19-bridge.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 19</small><h1>Bridge<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/19-bridge-java.html">Java</a><a href="../code/19-bridge-csharp.html">C#</a><a href="../code/19-bridge-python.html">Python</a><a href="../code/19-bridge-typescript.html">TypeScript</a><a href="../code/19-bridge-go.html">Go</a><a href="../code/19-bridge-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/19-bridge/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: loại tin và kênh gửi nối nhau bằng Bridge. Chạy: rustc main.rs &amp;&amp; ./main</i>
+<i class="k">use</i> std::cell::<i class="t">Cell</i>;
+
+<i class="c">/// Phía kênh: đưa một dòng chữ đi, và báo lại đã tới hay chưa.</i>
+<i class="k">trait</i> <i class="t">Channel</i> {
+    <i class="k">fn</i> deliver(&amp;<i class="k">self</i>, line: &amp;<i class="k">str</i>) -&gt; <i class="k">bool</i>;
+}
+
+<i class="k">struct</i> <i class="t">Sms</i>;
+<i class="k">impl</i> <i class="t">Channel</i> <i class="k">for</i> <i class="t">Sms</i> {
+    <i class="k">fn</i> deliver(&amp;<i class="k">self</i>, line: &amp;<i class="k">str</i>) -&gt; <i class="k">bool</i> {
+        println!(<i class="s">&quot;  SMS: {line}&quot;</i>);
+        <i class="k">true</i>
+    }
+}
+
+<i class="k">struct</i> <i class="t">Email</i>;
+<i class="k">impl</i> <i class="t">Channel</i> <i class="k">for</i> <i class="t">Email</i> {
+    <i class="k">fn</i> deliver(&amp;<i class="k">self</i>, line: &amp;<i class="k">str</i>) -&gt; <i class="k">bool</i> {
+        println!(<i class="s">&quot;  Email: {line}&quot;</i>);
+        <i class="k">true</i>
+    }
+}
+
+<i class="c">/// Giả lập máy khách hay ngủ: ba lần gửi mới tới một lần.</i>
+<i class="k">struct</i> <i class="t">App</i> {
+    count: <i class="t">Cell</i>&lt;<i class="k">u32</i>&gt;,
+}
+<i class="k">impl</i> <i class="t">Channel</i> <i class="k">for</i> <i class="t">App</i> {
+    <i class="k">fn</i> deliver(&amp;<i class="k">self</i>, line: &amp;<i class="k">str</i>) -&gt; <i class="k">bool</i> {
+        <i class="k">self</i>.count.set(<i class="k">self</i>.count.get() + <i class="n">1</i>);
+        <i class="k">let</i> arrived = <i class="k">self</i>.count.get() % <i class="n">3</i> == <i class="n">0</i>;
+        println!(<i class="s">&quot;  Ứng dụng: {line}{}&quot;</i>, <i class="k">if</i> arrived { <i class="s">&quot;&quot;</i> } <i class="k">else</i> { <i class="s">&quot; (chưa tới)&quot;</i> });
+        arrived
+    }
+}
+
+<i class="c">/// Phía loại tin: quyết định nói gì và gửi thế nào.</i>
+<i class="k">trait</i> <i class="t">Notice</i> {
+    <i class="k">fn</i> send(&amp;<i class="k">self</i>, text: &amp;<i class="k">str</i>);
+}
+
+<i class="c">/// Gửi một lần, trượt thì thôi.</i>
+<i class="k">struct</i> <i class="t">PlainNotice</i>&lt;'a&gt;(&amp;'a <i class="k">dyn</i> <i class="t">Channel</i>);
+<i class="k">impl</i> <i class="t">Notice</i> <i class="k">for</i> <i class="t">PlainNotice</i>&lt;'_&gt; {
+    <i class="k">fn</i> send(&amp;<i class="k">self</i>, text: &amp;<i class="k">str</i>) {
+        <i class="k">self</i>.<i class="n">0</i>.deliver(text);
+    }
+}
+
+<i class="c">/// Ghi chữ KHẨN, và gửi lại tới khi khách nhận được, tối đa ba lần.</i>
+<i class="k">struct</i> <i class="t">UrgentNotice</i>&lt;'a&gt;(&amp;'a <i class="k">dyn</i> <i class="t">Channel</i>);
+<i class="k">impl</i> <i class="t">Notice</i> <i class="k">for</i> <i class="t">UrgentNotice</i>&lt;'_&gt; {
+    <i class="k">fn</i> send(&amp;<i class="k">self</i>, text: &amp;<i class="k">str</i>) {
+        <i class="k">for</i> _ <i class="k">in</i> <i class="n">0</i>..<i class="n">3</i> {
+            <i class="k">if</i> <i class="k">self</i>.<i class="n">0</i>.deliver(&amp;format!(<i class="s">&quot;KHẨN, {text}&quot;</i>)) {
+                <i class="k">return</i>;
+            }
+        }
+    }
+}
+
+<i class="k">fn</i> main() {
+    <i class="k">let</i> app = <i class="t">App</i> { count: <i class="t">Cell</i>::new(<i class="n">0</i>) };
+    <i class="k">let</i> channels: [&amp;<i class="k">dyn</i> <i class="t">Channel</i>; <i class="n">3</i>] = [&amp;<i class="t">Sms</i>, &amp;<i class="t">Email</i>, &amp;app];
+
+    println!(<i class="s">&quot;Tin thường qua ba kênh&quot;</i>);
+    <i class="k">for</i> c <i class="k">in</i> channels {
+        <i class="t">PlainNotice</i>(c).send(<i class="s">&quot;tài xế đang tới&quot;</i>);
+    }
+
+    println!(<i class="s">&quot;Tin khẩn qua ba kênh&quot;</i>);
+    <i class="k">for</i> c <i class="k">in</i> channels {
+        <i class="t">UrgentNotice</i>(c).send(<i class="s">&quot;quán hết món&quot;</i>);
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Tin thường qua ba kênh
+  SMS: tài xế đang tới
+  Email: tài xế đang tới
+  Ứng dụng: tài xế đang tới (chưa tới)
+Tin khẩn qua ba kênh
+  SMS: KHẨN, quán hết món
+  Email: KHẨN, quán hết món
+  Ứng dụng: KHẨN, quán hết món (chưa tới)
+  Ứng dụng: KHẨN, quán hết món</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/19-bridge/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

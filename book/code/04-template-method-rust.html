@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Template Method: Phương thức khuôn mẫu, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Template Method design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p1">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../04-template-method.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 1 · Chương 4</small><h1>Template Method<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/04-template-method-java.html">Java</a><a href="../code/04-template-method-csharp.html">C#</a><a href="../code/04-template-method-python.html">Python</a><a href="../code/04-template-method-typescript.html">TypeScript</a><a href="../code/04-template-method-go.html">Go</a><a href="../code/04-template-method-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/04-template-method/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: báo cáo cuối ngày bằng Template Method. Chạy: rustc main.rs &amp;&amp; ./main</i>
+
+<i class="k">struct</i> <i class="t">Order</i> {
+    code: &amp;'static <i class="k">str</i>,
+    total: <i class="k">i32</i>,
+    cancelled: <i class="k">bool</i>,
+}
+
+<i class="k">trait</i> <i class="t">DailyReport</i> {
+    <i class="c">// Ba bước bắt buộc: không có thân hàm.</i>
+    <i class="k">fn</i> header(&amp;<i class="k">self</i>) -&gt; <i class="t">String</i>;
+    <i class="k">fn</i> row(&amp;<i class="k">self</i>, o: &amp;<i class="t">Order</i>) -&gt; <i class="t">String</i>;
+    <i class="k">fn</i> total(&amp;<i class="k">self</i>, sum: <i class="k">i32</i>) -&gt; <i class="t">String</i>;
+
+    <i class="c">/// Bước tùy chọn: mặc định không ghi chú gì.</i>
+    <i class="k">fn</i> note(&amp;<i class="k">self</i>, _cancelled: <i class="k">usize</i>) -&gt; <i class="t">Option</i>&lt;<i class="t">String</i>&gt; {
+        <i class="t">None</i>
+    }
+
+    <i class="c">/// Trình tự chung, viết sẵn trong trait.</i>
+    <i class="k">fn</i> export(&amp;<i class="k">self</i>, orders: &amp;[<i class="t">Order</i>]) -&gt; <i class="t">String</i> {
+        <i class="k">let</i> sold: <i class="t">Vec</i>&lt;&amp;<i class="t">Order</i>&gt; = orders.iter().filter(|o| !o.cancelled).collect();
+        <i class="k">let</i> <i class="k">mut</i> lines = vec![<i class="k">self</i>.header()];
+        lines.extend(sold.iter().map(|o| <i class="k">self</i>.row(o)));
+        lines.push(<i class="k">self</i>.total(sold.iter().map(|o| o.total).sum()));
+        lines.extend(<i class="k">self</i>.note(orders.len() - sold.len()));
+        lines.join(<i class="s">&quot;\n&quot;</i>)
+    }
+}
+
+<i class="c">/// Tin nhắn cho chủ quán đọc, nên nói rõ có đơn hủy.</i>
+<i class="k">struct</i> <i class="t">TextReport</i>;
+<i class="k">impl</i> <i class="t">DailyReport</i> <i class="k">for</i> <i class="t">TextReport</i> {
+    <i class="k">fn</i> header(&amp;<i class="k">self</i>) -&gt; <i class="t">String</i> {
+        <i class="s">&quot;Báo cáo cuối ngày&quot;</i>.into()
+    }
+    <i class="k">fn</i> row(&amp;<i class="k">self</i>, o: &amp;<i class="t">Order</i>) -&gt; <i class="t">String</i> {
+        format!(<i class="s">&quot;{}  {}đ&quot;</i>, o.code, o.total)
+    }
+    <i class="k">fn</i> total(&amp;<i class="k">self</i>, sum: <i class="k">i32</i>) -&gt; <i class="t">String</i> {
+        format!(<i class="s">&quot;Tổng: {sum}đ&quot;</i>)
+    }
+    <i class="k">fn</i> note(&amp;<i class="k">self</i>, cancelled: <i class="k">usize</i>) -&gt; <i class="t">Option</i>&lt;<i class="t">String</i>&gt; {
+        (cancelled &gt; <i class="n">0</i>).then(|| format!(<i class="s">&quot;Không tính {cancelled} đơn hủy&quot;</i>))
+    }
+}
+
+<i class="c">/// File cho phần mềm kế toán, thêm một dòng lạ là đọc lỗi, nên không ghi chú.</i>
+<i class="k">struct</i> <i class="t">CsvReport</i>;
+<i class="k">impl</i> <i class="t">DailyReport</i> <i class="k">for</i> <i class="t">CsvReport</i> {
+    <i class="k">fn</i> header(&amp;<i class="k">self</i>) -&gt; <i class="t">String</i> {
+        <i class="s">&quot;ma,tien&quot;</i>.into()
+    }
+    <i class="k">fn</i> row(&amp;<i class="k">self</i>, o: &amp;<i class="t">Order</i>) -&gt; <i class="t">String</i> {
+        format!(<i class="s">&quot;{},{}&quot;</i>, o.code, o.total)
+    }
+    <i class="k">fn</i> total(&amp;<i class="k">self</i>, sum: <i class="k">i32</i>) -&gt; <i class="t">String</i> {
+        format!(<i class="s">&quot;tong,{sum}&quot;</i>)
+    }
+}
+
+<i class="c">/// Bảng trên trang quản lý, thêm sau cùng.</i>
+<i class="k">struct</i> <i class="t">HtmlReport</i>;
+<i class="k">impl</i> <i class="t">DailyReport</i> <i class="k">for</i> <i class="t">HtmlReport</i> {
+    <i class="k">fn</i> header(&amp;<i class="k">self</i>) -&gt; <i class="t">String</i> {
+        <i class="s">&quot;&lt;table&gt;&quot;</i>.into()
+    }
+    <i class="k">fn</i> row(&amp;<i class="k">self</i>, o: &amp;<i class="t">Order</i>) -&gt; <i class="t">String</i> {
+        format!(<i class="s">&quot;&lt;tr&gt;&lt;td&gt;{}&lt;/td&gt;&lt;td&gt;{}đ&lt;/td&gt;&lt;/tr&gt;&quot;</i>, o.code, o.total)
+    }
+    <i class="k">fn</i> total(&amp;<i class="k">self</i>, sum: <i class="k">i32</i>) -&gt; <i class="t">String</i> {
+        format!(<i class="s">&quot;&lt;tr&gt;&lt;th&gt;Tổng&lt;/th&gt;&lt;th&gt;{sum}đ&lt;/th&gt;&lt;/tr&gt;&lt;/table&gt;&quot;</i>)
+    }
+}
+
+<i class="k">fn</i> main() {
+    <i class="k">let</i> orders = [
+        <i class="t">Order</i> { code: <i class="s">&quot;DH01&quot;</i>, total: <i class="n">120_000</i>, cancelled: <i class="k">false</i> },
+        <i class="t">Order</i> { code: <i class="s">&quot;DH02&quot;</i>, total: <i class="n">85_000</i>, cancelled: <i class="k">true</i> }, <i class="c">// khách đã hủy</i>
+        <i class="t">Order</i> { code: <i class="s">&quot;DH03&quot;</i>, total: <i class="n">64_000</i>, cancelled: <i class="k">false</i> },
+    ];
+    <i class="k">let</i> reports: [&amp;<i class="k">dyn</i> <i class="t">DailyReport</i>; <i class="n">3</i>] = [&amp;<i class="t">TextReport</i>, &amp;<i class="t">CsvReport</i>, &amp;<i class="t">HtmlReport</i>];
+    <i class="k">for</i> report <i class="k">in</i> reports {
+        println!(<i class="s">&quot;{}&quot;</i>, report.export(&amp;orders));
+        println!(<i class="s">&quot;---&quot;</i>);
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Báo cáo cuối ngày
+DH01  120000đ
+DH03  64000đ
+Tổng: 184000đ
+Không tính 1 đơn hủy
+---
+ma,tien
+DH01,120000
+DH03,64000
+tong,184000
+---
+&lt;table&gt;
+&lt;tr&gt;&lt;td&gt;DH01&lt;/td&gt;&lt;td&gt;120000đ&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;DH03&lt;/td&gt;&lt;td&gt;64000đ&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;th&gt;Tổng&lt;/th&gt;&lt;th&gt;184000đ&lt;/th&gt;&lt;/tr&gt;&lt;/table&gt;
+---</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/04-template-method/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

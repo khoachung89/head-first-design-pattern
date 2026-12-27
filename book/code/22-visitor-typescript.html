@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visitor: Khách ghé thăm, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Visitor design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../22-visitor.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 22</small><h1>Visitor<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/22-visitor-java.html">Java</a><a href="../code/22-visitor-csharp.html">C#</a><a href="../code/22-visitor-python.html">Python</a><a href="../code/22-visitor-typescript.html" aria-current="page">TypeScript</a><a href="../code/22-visitor-go.html">Go</a><a href="../code/22-visitor-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/22-visitor/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: tính thuế và in nhãn bếp, dùng union thay cho Visitor. Chạy: node main.ts</i>
+
+<i class="k">type</i> <i class="t">Dish</i> = { kind: <i class="s">'dish'</i>; name: <i class="k">string</i>; price: <i class="k">number</i> }
+<i class="k">type</i> <i class="t">Drink</i> = { kind: <i class="s">'drink'</i>; name: <i class="k">string</i>; price: <i class="k">number</i> }
+<i class="k">type</i> <i class="t">Combo</i> = { kind: <i class="s">'combo'</i>; name: <i class="k">string</i>; parts: <i class="t">Line</i>[] }
+<i class="k">type</i> <i class="t">Line</i> = <i class="t">Dish</i> | <i class="t">Drink</i> | <i class="t">Combo</i>
+
+<i class="c">// Nếu còn sót một loại, kiểu của line ở default không phải never và tsc báo lỗi.</i>
+<i class="k">function</i> missing(line: <i class="k">never</i>): <i class="k">never</i> {
+  <i class="k">throw</i> <i class="k">new</i> <i class="t">Error</i>(<i class="s">`Chưa xử lý loại dòng: ${JSON.stringify(line)}`</i>)
+}
+
+<i class="c">// Món ăn 8%, đồ uống 10%, combo tính theo từng phần bên trong.</i>
+<i class="k">function</i> tax(line: <i class="t">Line</i>): <i class="k">number</i> {
+  <i class="k">switch</i> (line.kind) {
+    <i class="k">case</i> <i class="s">'dish'</i>:
+      <i class="k">return</i> <i class="t">Math</i>.floor((line.price * <i class="n">8</i>) / <i class="n">100</i>)
+    <i class="k">case</i> <i class="s">'drink'</i>:
+      <i class="k">return</i> <i class="t">Math</i>.floor((line.price * <i class="n">10</i>) / <i class="n">100</i>)
+    <i class="k">case</i> <i class="s">'combo'</i>:
+      <i class="k">return</i> line.parts.reduce((sum, part) =&gt; sum + tax(part), <i class="n">0</i>)
+    <i class="k">default</i>:
+      <i class="k">return</i> missing(line)
+  }
+}
+
+<i class="c">// Nhãn dán lên món: ai phải làm gì.</i>
+<i class="k">function</i> kitchenLabel(line: <i class="t">Line</i>): <i class="k">string</i> {
+  <i class="k">switch</i> (line.kind) {
+    <i class="k">case</i> <i class="s">'dish'</i>:
+      <i class="k">return</i> <i class="s">`bếp nấu ${line.name}`</i>
+    <i class="k">case</i> <i class="s">'drink'</i>:
+      <i class="k">return</i> <i class="s">`quầy pha ${line.name}`</i>
+    <i class="k">case</i> <i class="s">'combo'</i>:
+      <i class="k">return</i> line.parts.map(kitchenLabel).join(<i class="s">' + '</i>)
+    <i class="k">default</i>:
+      <i class="k">return</i> missing(line)
+  }
+}
+
+<i class="k">function</i> portions(line: <i class="t">Line</i>): <i class="k">number</i> {
+  <i class="k">switch</i> (line.kind) {
+    <i class="k">case</i> <i class="s">'dish'</i>:
+    <i class="k">case</i> <i class="s">'drink'</i>:
+      <i class="k">return</i> <i class="n">1</i>
+    <i class="k">case</i> <i class="s">'combo'</i>:
+      <i class="k">return</i> line.parts.reduce((sum, part) =&gt; sum + portions(part), <i class="n">0</i>)
+    <i class="k">default</i>:
+      <i class="k">return</i> missing(line)
+  }
+}
+
+<i class="k">const</i> order: <i class="t">Line</i>[] = [
+  { kind: <i class="s">'dish'</i>, name: <i class="s">'Cơm tấm'</i>, price: <i class="n">50_000</i> },
+  { kind: <i class="s">'drink'</i>, name: <i class="s">'Trà đào'</i>, price: <i class="n">30_000</i> },
+  {
+    kind: <i class="s">'combo'</i>,
+    name: <i class="s">'Combo trưa'</i>,
+    parts: [
+      { kind: <i class="s">'dish'</i>, name: <i class="s">'Phở bò'</i>, price: <i class="n">60_000</i> },
+      { kind: <i class="s">'drink'</i>, name: <i class="s">'Trà đá'</i>, price: <i class="n">10_000</i> },
+    ],
+  },
+]
+
+<i class="k">for</i> (<i class="k">const</i> line <i class="k">of</i> order) {
+  console.log(<i class="s">`${line.name}: thuế ${tax(line)}đ, nhãn: ${kitchenLabel(line)}`</i>)
+}
+console.log(<i class="s">`Tổng thuế: ${order.reduce((sum, line) =&gt; sum + tax(line), 0)}đ`</i>)
+console.log(<i class="s">`Số phần phải làm: ${order.reduce((sum, line) =&gt; sum + portions(line), 0)}`</i>)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Cơm tấm: thuế 4000đ, nhãn: bếp nấu Cơm tấm
+Trà đào: thuế 3000đ, nhãn: quầy pha Trà đào
+Combo trưa: thuế 5800đ, nhãn: bếp nấu Phở bò + quầy pha Trà đá
+Tổng thuế: 12800đ
+Số phần phải làm: 4</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/22-visitor/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

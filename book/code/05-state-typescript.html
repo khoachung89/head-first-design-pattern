@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State: Trạng thái, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="State design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p1">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../05-state.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 1 · Chương 5</small><h1>State<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/05-state-java.html">Java</a><a href="../code/05-state-csharp.html">C#</a><a href="../code/05-state-python.html">Python</a><a href="../code/05-state-typescript.html" aria-current="page">TypeScript</a><a href="../code/05-state-go.html">Go</a><a href="../code/05-state-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/05-state/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: vòng đời đơn hàng bằng State. Chạy: node main.ts</i>
+
+<i class="c">// Trạng thái là một object. Hàm nào không có nghĩa là không cho phép.</i>
+<i class="k">type</i> <i class="t">OrderState</i> = {
+  <i class="k">readonly</i> name: <i class="k">string</i>
+  accept?(): <i class="t">OrderState</i>
+  handOver?(driver: <i class="k">string</i>): <i class="t">OrderState</i>
+  complete?(): <i class="t">OrderState</i>
+  cancel?(order: <i class="t">Order</i>): <i class="t">OrderState</i>
+}
+
+<i class="k">const</i> fresh: <i class="t">OrderState</i> = {
+  name: <i class="s">'mới'</i>,
+  accept: () =&gt; cooking,
+  cancel(order) {
+    order.refund(order.total) <i class="c">// chưa nấu gì: trả đủ</i>
+    <i class="k">return</i> cancelled
+  },
+}
+
+<i class="k">const</i> cooking: <i class="t">OrderState</i> = {
+  name: <i class="s">'đang nấu'</i>,
+  handOver: (driver) =&gt; delivering(driver),
+  cancel(order) {
+    order.refund(order.total / <i class="n">2</i>) <i class="c">// quán đã tốn nguyên liệu</i>
+    <i class="k">return</i> cancelled
+  },
+}
+
+<i class="c">// Chỉ lúc đang giao mới có tài xế, nên trạng thái này là một hàm nhận tên tài xế.</i>
+<i class="k">const</i> delivering = (driver: <i class="k">string</i>): <i class="t">OrderState</i> =&gt; ({
+  name: <i class="s">`đang giao (${driver})`</i>,
+  complete: () =&gt; done,
+})
+
+<i class="k">const</i> done: <i class="t">OrderState</i> = { name: <i class="s">'hoàn tất'</i> }
+<i class="k">const</i> cancelled: <i class="t">OrderState</i> = { name: <i class="s">'đã hủy'</i> }
+
+<i class="k">class</i> <i class="t">Order</i> {
+  <i class="k">readonly</i> total: <i class="k">number</i>
+  <i class="k">#refunded</i> = <i class="n">0</i>
+  <i class="k">#state</i>: <i class="t">OrderState</i> = fresh <i class="c">// luôn có đúng một trạng thái</i>
+
+  <i class="k">constructor</i>(total: <i class="k">number</i>) {
+    <i class="k">this</i>.total = total
+  }
+
+  refund(amount: <i class="k">number</i>): <i class="k">void</i> {
+    <i class="k">this</i>.<i class="k">#refunded</i> += amount
+  }
+
+  <i class="c">// Trạng thái không có hàm này thì ?. cho ra undefined, và ta từ chối.</i>
+  accept(): <i class="k">void</i> {
+    <i class="k">this</i>.<i class="k">#state</i> = <i class="k">this</i>.<i class="k">#state</i>.accept?.() ?? <i class="k">this</i>.<i class="k">#refuse</i>(<i class="s">'nhận'</i>)
+  }
+  handOver(driver: <i class="k">string</i>): <i class="k">void</i> {
+    <i class="k">this</i>.<i class="k">#state</i> = <i class="k">this</i>.<i class="k">#state</i>.handOver?.(driver) ?? <i class="k">this</i>.<i class="k">#refuse</i>(<i class="s">'giao tài xế'</i>)
+  }
+  complete(): <i class="k">void</i> {
+    <i class="k">this</i>.<i class="k">#state</i> = <i class="k">this</i>.<i class="k">#state</i>.complete?.() ?? <i class="k">this</i>.<i class="k">#refuse</i>(<i class="s">'hoàn tất'</i>)
+  }
+  cancel(): <i class="k">void</i> {
+    <i class="k">this</i>.<i class="k">#state</i> = <i class="k">this</i>.<i class="k">#state</i>.cancel?.(<i class="k">this</i>) ?? <i class="k">this</i>.<i class="k">#refuse</i>(<i class="s">'hủy'</i>)
+  }
+
+  <i class="k">#refuse</i>(action: <i class="k">string</i>): <i class="k">never</i> {
+    <i class="k">throw</i> <i class="k">new</i> <i class="t">Error</i>(<i class="s">`đơn ${this.#state.name} thì không thể ${action}`</i>)
+  }
+
+  toString(): <i class="k">string</i> {
+    <i class="k">return</i> <i class="k">this</i>.<i class="k">#state</i>.name + (<i class="k">this</i>.<i class="k">#refunded</i> &gt; <i class="n">0</i> ? <i class="s">`, hoàn lại ${this.#refunded}đ`</i> : <i class="s">''</i>)
+  }
+}
+
+<i class="k">function</i> step(label: <i class="k">string</i>, order: <i class="t">Order</i>, action: () =&gt; <i class="k">void</i>): <i class="k">void</i> {
+  <i class="k">try</i> {
+    action()
+    console.log(<i class="s">`  ${label}: ${order}`</i>)
+  } <i class="k">catch</i> (e) {
+    console.log(<i class="s">`  ${label}: từ chối, ${(e as Error).message}`</i>)
+  }
+}
+
+<i class="k">const</i> first = <i class="k">new</i> <i class="t">Order</i>(<i class="n">120_000</i>)
+console.log(<i class="s">`Đơn 1: ${first}`</i>)
+step(<i class="s">'Nhận đơn'</i>, first, () =&gt; first.accept())
+step(<i class="s">'Giao tài xế'</i>, first, () =&gt; first.handOver(<i class="s">'Tú'</i>))
+step(<i class="s">'Hủy'</i>, first, () =&gt; first.cancel())
+step(<i class="s">'Hoàn tất'</i>, first, () =&gt; first.complete())
+
+<i class="k">const</i> second = <i class="k">new</i> <i class="t">Order</i>(<i class="n">120_000</i>)
+console.log(<i class="s">`Đơn 2: ${second}`</i>)
+step(<i class="s">'Nhận đơn'</i>, second, () =&gt; second.accept())
+step(<i class="s">'Hủy'</i>, second, () =&gt; second.cancel())
+step(<i class="s">'Hoàn tất'</i>, second, () =&gt; second.complete())</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Đơn 1: mới
+  Nhận đơn: đang nấu
+  Giao tài xế: đang giao (Tú)
+  Hủy: từ chối, đơn đang giao (Tú) thì không thể hủy
+  Hoàn tất: hoàn tất
+Đơn 2: mới
+  Nhận đơn: đang nấu
+  Hủy: đã hủy, hoàn lại 60000đ
+  Hoàn tất: từ chối, đơn đã hủy thì không thể hoàn tất</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/05-state/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

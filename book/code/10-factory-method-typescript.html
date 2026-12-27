@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory Method: Phương thức nhà máy, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Factory Method design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../10-factory-method.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 10</small><h1>Factory Method<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/10-factory-method-java.html">Java</a><a href="../code/10-factory-method-csharp.html">C#</a><a href="../code/10-factory-method-python.html">Python</a><a href="../code/10-factory-method-typescript.html" aria-current="page">TypeScript</a><a href="../code/10-factory-method-go.html">Go</a><a href="../code/10-factory-method-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/10-factory-method/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: gửi tin, cách tạo kênh được đưa vào dưới dạng hàm. Chạy: node main.ts</i>
+
+<i class="k">interface</i> <i class="t">Channel</i> {
+  <i class="k">readonly</i> limit: <i class="k">number</i> <i class="c">// số ký tự tối đa của một tin</i>
+  deliver(text: <i class="k">string</i>): <i class="k">boolean</i> <i class="c">// false khi gửi hỏng</i>
+}
+
+<i class="c">// Không cần lớp con: luồng gửi nhận thẳng một hàm biết tạo kênh.</i>
+<i class="k">class</i> <i class="t">Notifier</i> {
+  <i class="k">private</i> <i class="k">readonly</i> createChannel: () =&gt; <i class="t">Channel</i>
+
+  <i class="k">constructor</i>(createChannel: () =&gt; <i class="t">Channel</i>) {
+    <i class="k">this</i>.createChannel = createChannel
+  }
+
+  send(text: <i class="k">string</i>): <i class="k">void</i> {
+    <i class="k">for</i> (<i class="k">let</i> attempt = <i class="n">1</i>; attempt &lt;= <i class="n">2</i>; attempt++) {
+      <i class="k">const</i> channel = <i class="k">this</i>.createChannel() <i class="c">// kênh hỏng thì bỏ, mỗi lần một kênh mới</i>
+      <i class="k">if</i> (channel.deliver(shorten(text, channel.limit))) <i class="k">return</i>
+    }
+    console.log(<i class="s">'  Không gửi được, chuyển cho tổng đài'</i>)
+  }
+}
+
+<i class="k">function</i> shorten(text: <i class="k">string</i>, limit: <i class="k">number</i>): <i class="k">string</i> {
+  <i class="k">return</i> text.length &lt;= limit ? text : <i class="s">`${text.slice(0, limit - 3)}...`</i>
+}
+
+<i class="k">const</i> smsChannel = (sender: <i class="k">string</i>, line: <i class="k">number</i>): <i class="t">Channel</i> =&gt; ({
+  limit: <i class="n">70</i>, <i class="c">// một tin SMS có dấu dài tối đa 70 ký tự</i>
+  deliver(text) {
+    <i class="k">const</i> busy = line === <i class="n">1</i> <i class="c">// giả lập: đường truyền đầu tiên bận</i>
+    console.log(busy ? <i class="s">'  SMS đường 1: bận'</i> : <i class="s">`  SMS từ ${sender}: ${text}`</i>)
+    <i class="k">return</i> !busy
+  },
+})
+
+<i class="k">const</i> emailChannel = (<i class="k">from</i>: <i class="k">string</i>): <i class="t">Channel</i> =&gt; ({
+  limit: <i class="n">10_000</i>,
+  deliver(text) {
+    console.log(<i class="s">`  Email từ ${from}: ${text}`</i>)
+    <i class="k">return</i> <i class="k">true</i>
+  },
+})
+
+<i class="k">const</i> appChannel = (): <i class="t">Channel</i> =&gt; ({
+  limit: <i class="n">45</i>, <i class="c">// vừa một dòng trên màn hình khóa</i>
+  deliver(text) {
+    console.log(<i class="s">`  Thông báo trên app: ${text}`</i>)
+    <i class="k">return</i> <i class="k">true</i>
+  },
+})
+
+<i class="c">// Simple factory: một bảng gom việc chọn vào một chỗ.</i>
+<i class="k">const</i> notifiers = {
+  sms: () =&gt; {
+    <i class="k">let</i> opened = <i class="n">0</i> <i class="c">// hàm bên trong nhớ đã mở mấy đường truyền</i>
+    <i class="k">return</i> <i class="k">new</i> <i class="t">Notifier</i>(() =&gt; smsChannel(<i class="s">'MONTOI'</i>, ++opened))
+  },
+  email: () =&gt; <i class="k">new</i> <i class="t">Notifier</i>(() =&gt; emailChannel(<i class="s">'donhang@montoi.example'</i>)),
+  app: () =&gt; <i class="k">new</i> <i class="t">Notifier</i>(appChannel),
+}
+
+<i class="k">const</i> text =
+  <i class="s">'Đơn D-31 còn khoảng 5 phút nữa tới. '</i> +
+  <i class="s">'Tài xế Nam sẽ chờ ở sảnh tòa B, bạn xuống nhận giúp nhé.'</i>
+<i class="k">for</i> (<i class="k">const</i> choice <i class="k">of</i> [<i class="s">'sms'</i>, <i class="s">'email'</i>, <i class="s">'app'</i>] <i class="k">as</i> <i class="k">const</i>) {
+  console.log(<i class="s">`Khách chọn ${choice}`</i>)
+  notifiers[choice]().send(text)
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách chọn sms
+  SMS đường 1: bận
+  SMS từ MONTOI: Đơn D-31 còn khoảng 5 phút nữa tới. Tài xế Nam sẽ chờ ở sảnh tòa B,...
+Khách chọn email
+  Email từ donhang@montoi.example: Đơn D-31 còn khoảng 5 phút nữa tới. Tài xế Nam sẽ chờ ở sảnh tòa B, bạn xuống nhận giúp nhé.
+Khách chọn app
+  Thông báo trên app: Đơn D-31 còn khoảng 5 phút nữa tới. Tài xế...</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/10-factory-method/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

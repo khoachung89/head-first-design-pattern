@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Singleton: Đối tượng duy nhất, Go · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Singleton design pattern in Go, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../14-singleton.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 14</small><h1>Singleton<span>Go</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/14-singleton-java.html">Java</a><a href="../code/14-singleton-csharp.html">C#</a><a href="../code/14-singleton-python.html">Python</a><a href="../code/14-singleton-typescript.html">TypeScript</a><a href="../code/14-singleton-go.html" aria-current="page">Go</a><a href="../code/14-singleton-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Go 1.24 trở lên. Trong thư mục <code>chapters/14-singleton/go</code>, chạy <code>go run main.go</code>.</p>
+<figure class="code"><figcaption>main.go</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: bộ đếm số đơn và cấu hình, mỗi thứ một bản duy nhất. Chạy: go run main.go</i>
+<i class="k">package</i> main
+
+<i class="k">import</i> (
+	<i class="s">&quot;fmt&quot;</i>
+	<i class="s">&quot;sync&quot;</i>
+	<i class="s">&quot;sync/atomic&quot;</i>
+)
+
+
+<i class="k">var</i> countersMade, configReads atomic.<i class="t">Int32</i>
+
+<i class="k">type</i> orderNumbers <i class="k">struct</i>{ last atomic.<i class="t">Int32</i> }
+
+<i class="k">func</i> (n *orderNumbers) <i class="t">Next</i>() <i class="k">int</i> { <i class="k">return</i> <i class="k">int</i>(n.last.<i class="t">Add</i>(<i class="n">1</i>)) }
+
+<i class="c">// Numbers trả về bộ đếm duy nhất. OnceValue chỉ chạy hàm bên trong một lần.</i>
+<i class="k">var</i> <i class="t">Numbers</i> = sync.<i class="t">OnceValue</i>(<i class="k">func</i>() *orderNumbers {
+	countersMade.<i class="t">Add</i>(<i class="n">1</i>)
+	n := &amp;orderNumbers{}
+	n.last.<i class="t">Store</i>(<i class="n">1000</i>)
+	<i class="k">return</i> n
+})
+
+<i class="k">type</i> <i class="t">AppConfig</i> <i class="k">struct</i>{ <i class="t">OpenHour</i> <i class="k">int</i> }
+
+<i class="k">var</i> (
+	configOnce sync.<i class="t">Once</i>
+	config     *<i class="t">AppConfig</i>
+)
+
+<i class="c">// Config dùng sync.Once, cách viết có trước OnceValue và vẫn gặp ở nhiều nơi.</i>
+<i class="k">func</i> <i class="t">Config</i>() *<i class="t">AppConfig</i> {
+	configOnce.<i class="t">Do</i>(<i class="k">func</i>() {
+		configReads.<i class="t">Add</i>(<i class="n">1</i>)
+		config = &amp;<i class="t">AppConfig</i>{<i class="t">OpenHour</i>: <i class="n">7</i>} <i class="c">// thật ra thì đọc từ file</i>
+	})
+	<i class="k">return</i> config
+}
+
+
+<i class="c">// Checkout chỉ cần một hàm cho ra số, không cần biết số đến từ đâu.</i>
+<i class="k">type</i> <i class="t">Checkout</i> <i class="k">struct</i>{ <i class="t">NextNumber</i> <i class="k">func</i>() <i class="k">int</i> }
+
+<i class="k">func</i> (c <i class="t">Checkout</i>) <i class="t">PlaceOrder</i>() <i class="k">string</i> { <i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;số %d&quot;</i>, c.<i class="t">NextNumber</i>()) }
+
+<i class="k">func</i> main() {
+	<i class="k">var</i> wg sync.<i class="t">WaitGroup</i>
+	<i class="k">var</i> numbers sync.<i class="t">Map</i>
+	<i class="k">for</i> <i class="k">range</i> <i class="n">4</i> { <i class="c">// app, web, tổng đài, quầy</i>
+		wg.<i class="t">Add</i>(<i class="n">1</i>)
+		<i class="k">go</i> <i class="k">func</i>() {
+			<i class="k">defer</i> wg.<i class="t">Done</i>()
+			<i class="t">Config</i>()
+			<i class="k">for</i> <i class="k">range</i> <i class="n">250</i> {
+				numbers.<i class="t">Store</i>(<i class="t">Numbers</i>().<i class="t">Next</i>(), <i class="k">true</i>)
+			}
+		}()
+	}
+	wg.<i class="t">Wait</i>()
+
+	distinct := <i class="n">0</i>
+	numbers.<i class="t">Range</i>(<i class="k">func</i>(_, _ <i class="k">any</i>) <i class="k">bool</i> { distinct++; <i class="k">return</i> <i class="k">true</i> })
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Số bộ đếm đã tạo:&quot;</i>, countersMade.<i class="t">Load</i>())
+	fmt.<i class="t">Println</i>(<i class="s">&quot;4 nơi nhận đơn lấy 1000 số, khác nhau:&quot;</i>, distinct)
+	fmt.<i class="t">Printf</i>(<i class="s">&quot;Cấu hình đọc %d lần, mở cửa lúc %d giờ\n&quot;</i>, configReads.<i class="t">Load</i>(), <i class="t">Config</i>().<i class="t">OpenHour</i>)
+
+	real := <i class="t">Checkout</i>{<i class="t">NextNumber</i>: <i class="t">Numbers</i>().<i class="t">Next</i>} <i class="c">// chỉ một nơi biết tới Numbers</i>
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Đơn của khách:&quot;</i>, real.<i class="t">PlaceOrder</i>())
+
+	test := <i class="t">Checkout</i>{<i class="t">NextNumber</i>: <i class="k">func</i>() <i class="k">int</i> { <i class="k">return</i> <i class="n">7</i> }} <i class="c">// kiểm thử: đưa số giả vào</i>
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Đơn trong bài kiểm thử:&quot;</i>, test.<i class="t">PlaceOrder</i>())
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Số bộ đếm đã tạo: 1
+4 nơi nhận đơn lấy 1000 số, khác nhau: 1000
+Cấu hình đọc 1 lần, mở cửa lúc 7 giờ
+Đơn của khách: số 2001
+Đơn trong bài kiểm thử: số 7</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/14-singleton/go">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

@@ -1,0 +1,5 @@
+Khách đặt trên ứng dụng, quán vừa đóng cửa:
+  báo khách: quán đã đóng cửa
+Khách đặt trên web, cũng quán đó:
+  thanh toán: thu 115000đ
+  báo khách: quán đã đóng cửa

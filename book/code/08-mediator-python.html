@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mediator: Người điều phối, Python · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Mediator design pattern in Python, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p2">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../08-mediator.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 2 · Chương 8</small><h1>Mediator<span>Python</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/08-mediator-java.html">Java</a><a href="../code/08-mediator-csharp.html">C#</a><a href="../code/08-mediator-python.html" aria-current="page">Python</a><a href="../code/08-mediator-typescript.html">TypeScript</a><a href="../code/08-mediator-go.html">Go</a><a href="../code/08-mediator-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Python 3.12 trở lên. Trong thư mục <code>chapters/08-mediator/python</code>, chạy <code>python main.py</code>.</p>
+<figure class="code"><figcaption>main.py</figcaption><pre tabindex="0"><code><i class="c"># Món Tới: khách, quán và tài xế nói chuyện qua bàn điều phối. Chạy: python main.py</i>
+<i class="k">from</i> __future__ <i class="k">import</i> annotations
+
+<i class="k">from</i> collections <i class="k">import</i> deque
+
+
+<i class="k">class</i> <i class="t">Party</i>:
+    <i class="s">&quot;&quot;&quot;Một bên của đơn hàng. Người quen duy nhất là bàn điều phối.&quot;&quot;&quot;</i>
+
+    <i class="k">def</i> __init__(<i class="k">self</i>, name: str, desk: <i class="t">DispatchDesk</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.name = name
+        <i class="k">self</i>.desk = desk
+
+    <i class="k">def</i> says(<i class="k">self</i>, what: str) -&gt; <i class="k">None</i>:
+        print(<i class="s">f&quot;{self.name} {what}&quot;</i>)
+
+    <i class="k">def</i> does(<i class="k">self</i>, what: str) -&gt; <i class="k">None</i>:
+        print(<i class="s">f&quot;  {self.name}: {what}&quot;</i>)
+
+
+<i class="k">class</i> <i class="t">Customer</i>(<i class="t">Party</i>):
+    <i class="k">def</i> order(<i class="k">self</i>, dish: str) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.says(<i class="s">f&quot;đặt {dish}&quot;</i>)
+        <i class="k">self</i>.desk.placed(dish)
+
+    <i class="k">def</i> cancel(<i class="k">self</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.says(<i class="s">&quot;hủy đơn&quot;</i>)
+        <i class="k">self</i>.desk.cancelled(<i class="k">self</i>)
+
+    <i class="k">def</i> driver_changed(<i class="k">self</i>, driver: str) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.does(<i class="s">f&quot;người giao mới: {driver}&quot;</i>)
+
+    <i class="k">def</i> order_cancelled(<i class="k">self</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.does(<i class="s">&quot;được hoàn tiền&quot;</i>)
+
+
+<i class="k">class</i> <i class="t">Restaurant</i>(<i class="t">Party</i>):
+    <i class="k">def</i> out_of_stock(<i class="k">self</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.says(<i class="s">&quot;báo hết món&quot;</i>)
+        <i class="k">self</i>.desk.cancelled(<i class="k">self</i>)
+
+    <i class="k">def</i> cook(<i class="k">self</i>, dish: str) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.does(<i class="s">f&quot;bắt đầu nấu {dish}&quot;</i>)
+
+    <i class="k">def</i> order_cancelled(<i class="k">self</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.does(<i class="s">&quot;ngừng nấu&quot;</i>)
+
+
+<i class="k">class</i> <i class="t">Driver</i>(<i class="t">Party</i>):
+    <i class="k">def</i> break_down(<i class="k">self</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.says(<i class="s">&quot;báo hỏng xe&quot;</i>)
+        <i class="k">self</i>.desk.driver_lost(<i class="k">self</i>)
+
+    <i class="k">def</i> pick_up(<i class="k">self</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.does(<i class="s">&quot;tới quán lấy món&quot;</i>)
+
+    <i class="k">def</i> order_cancelled(<i class="k">self</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.does(<i class="s">&quot;quay về, chờ đơn khác&quot;</i>)
+
+
+<i class="k">class</i> <i class="t">DispatchDesk</i>:
+    <i class="s">&quot;&quot;&quot;Nơi duy nhất biết đủ mọi bên và luật phối hợp. Để ngắn, mỗi lúc chỉ lo một đơn.&quot;&quot;&quot;</i>
+
+    <i class="k">def</i> connect(<i class="k">self</i>, customer: <i class="t">Customer</i>, restaurant: <i class="t">Restaurant</i>, *drivers: <i class="t">Driver</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.customer = customer
+        <i class="k">self</i>.restaurant = restaurant
+        <i class="k">self</i>.free = deque(drivers)
+        <i class="k">self</i>.driver: <i class="t">Driver</i> | <i class="k">None</i> = <i class="k">None</i>
+
+    <i class="k">def</i> placed(<i class="k">self</i>, dish: str) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.restaurant.cook(dish)
+        <i class="k">self</i>._assign_driver()
+
+    <i class="k">def</i> driver_lost(<i class="k">self</i>, sender: <i class="t">Driver</i>) -&gt; <i class="k">None</i>:
+        <i class="k">if</i> sender <i class="k">is</i> <i class="k">not</i> <i class="k">self</i>.driver:       <i class="c"># người này không giữ đơn nào</i>
+            <i class="k">return</i>
+        <i class="k">self</i>._assign_driver()
+        <i class="k">if</i> <i class="k">self</i>.driver:
+            <i class="k">self</i>.customer.driver_changed(<i class="k">self</i>.driver.name)
+
+    <i class="k">def</i> cancelled(<i class="k">self</i>, sender: <i class="t">Party</i>) -&gt; <i class="k">None</i>:
+        <i class="k">for</i> party <i class="k">in</i> (<i class="k">self</i>.customer, <i class="k">self</i>.restaurant, <i class="k">self</i>.driver):
+            <i class="k">if</i> party <i class="k">and</i> party <i class="k">is</i> <i class="k">not</i> sender:
+                party.order_cancelled()
+        <i class="k">if</i> <i class="k">self</i>.driver:
+            <i class="k">self</i>.free.append(<i class="k">self</i>.driver)
+            <i class="k">self</i>.driver = <i class="k">None</i>
+
+    <i class="k">def</i> _assign_driver(<i class="k">self</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.driver = <i class="k">self</i>.free.popleft() <i class="k">if</i> <i class="k">self</i>.free <i class="k">else</i> <i class="k">None</i>
+        <i class="k">if</i> <i class="k">self</i>.driver:
+            <i class="k">self</i>.driver.pick_up()
+
+
+<i class="k">if</i> __name__ == <i class="s">&quot;__main__&quot;</i>:
+    desk = <i class="t">DispatchDesk</i>()
+    lan = <i class="t">Customer</i>(<i class="s">&quot;Khách Lan&quot;</i>, desk)
+    co_ba = <i class="t">Restaurant</i>(<i class="s">&quot;Quán Cô Ba&quot;</i>, desk)
+    nam = <i class="t">Driver</i>(<i class="s">&quot;Tài xế Nam&quot;</i>, desk)
+    ha = <i class="t">Driver</i>(<i class="s">&quot;Tài xế Hà&quot;</i>, desk)
+    desk.connect(lan, co_ba, nam, ha)
+
+    lan.order(<i class="s">&quot;bún bò&quot;</i>)
+    nam.break_down()
+    co_ba.out_of_stock()
+
+    lan.order(<i class="s">&quot;cơm tấm&quot;</i>)
+    lan.cancel()</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách Lan đặt bún bò
+  Quán Cô Ba: bắt đầu nấu bún bò
+  Tài xế Nam: tới quán lấy món
+Tài xế Nam báo hỏng xe
+  Tài xế Hà: tới quán lấy món
+  Khách Lan: người giao mới: Tài xế Hà
+Quán Cô Ba báo hết món
+  Khách Lan: được hoàn tiền
+  Tài xế Hà: quay về, chờ đơn khác
+Khách Lan đặt cơm tấm
+  Quán Cô Ba: bắt đầu nấu cơm tấm
+  Tài xế Hà: tới quán lấy món
+Khách Lan hủy đơn
+  Quán Cô Ba: ngừng nấu
+  Tài xế Hà: quay về, chờ đơn khác</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/08-mediator/python">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

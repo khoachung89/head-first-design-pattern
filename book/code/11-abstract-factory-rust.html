@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abstract Factory: Nhà máy trừu tượng, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Abstract Factory design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../11-abstract-factory.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 11</small><h1>Abstract Factory<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/11-abstract-factory-java.html">Java</a><a href="../code/11-abstract-factory-csharp.html">C#</a><a href="../code/11-abstract-factory-python.html">Python</a><a href="../code/11-abstract-factory-typescript.html">TypeScript</a><a href="../code/11-abstract-factory-go.html">Go</a><a href="../code/11-abstract-factory-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/11-abstract-factory/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới ở hai nước: mỗi nước một bộ đồ đi cùng nhau. Chạy: rustc main.rs &amp;&amp; ./main</i>
+
+<i class="k">struct</i> <i class="t">Address</i> {
+    street: &amp;'static <i class="k">str</i>,
+    area: &amp;'static <i class="k">str</i>,
+    city: &amp;'static <i class="k">str</i>,
+    postcode: &amp;'static <i class="k">str</i>,
+}
+
+<i class="k">trait</i> <i class="t">Payment</i> {
+    <i class="k">fn</i> ask(&amp;<i class="k">self</i>, amount: <i class="k">u32</i>) -&gt; <i class="t">String</i>;
+}
+
+<i class="k">trait</i> <i class="t">Invoice</i> {
+    <i class="k">fn</i> add(&amp;<i class="k">mut</i> <i class="k">self</i>, price: <i class="k">u32</i>);
+    <i class="k">fn</i> total(&amp;<i class="k">self</i>) -&gt; <i class="k">u32</i>;
+    <i class="k">fn</i> text(&amp;<i class="k">self</i>) -&gt; <i class="t">String</i>;
+}
+
+<i class="c">/// Mỗi nước khai báo rõ kiểu của từng thành phần, nên cả bộ được chốt lúc biên dịch.</i>
+<i class="k">trait</i> <i class="t">CountryKit</i> {
+    <i class="k">type</i> <i class="t">Payment</i>: <i class="t">Payment</i>;
+    <i class="k">type</i> <i class="t">Invoice</i>: <i class="t">Invoice</i>;
+
+    <i class="k">fn</i> payment(&amp;<i class="k">self</i>) -&gt; <i class="k">Self</i>::<i class="t">Payment</i>;
+    <i class="k">fn</i> new_invoice(&amp;<i class="k">self</i>, code: &amp;<i class="k">str</i>) -&gt; <i class="k">Self</i>::<i class="t">Invoice</i>;
+    <i class="k">fn</i> format_address(&amp;<i class="k">self</i>, a: &amp;<i class="t">Address</i>) -&gt; <i class="t">String</i>;
+}
+
+<i class="c">/// Không biết đây là nước nào, chỉ dùng đồ trong bộ.</i>
+<i class="k">fn</i> place&lt;<i class="t">K</i>: <i class="t">CountryKit</i>&gt;(kit: &amp;<i class="t">K</i>, code: &amp;<i class="k">str</i>, to: &amp;<i class="t">Address</i>, prices: &amp;[<i class="k">u32</i>]) {
+    <i class="k">let</i> <i class="k">mut</i> invoice = kit.new_invoice(code);
+    <i class="k">for</i> &amp;price <i class="k">in</i> prices {
+        invoice.add(price);
+    }
+    println!(<i class="s">&quot;Giao tới {}&quot;</i>, kit.format_address(to));
+    println!(<i class="s">&quot;  {}&quot;</i>, kit.payment().ask(invoice.total()));
+    println!(<i class="s">&quot;  {}&quot;</i>, invoice.text());
+}
+
+<i class="k">struct</i> <i class="t">VietnamKit</i>;
+<i class="k">impl</i> <i class="t">CountryKit</i> <i class="k">for</i> <i class="t">VietnamKit</i> {
+    <i class="k">type</i> <i class="t">Payment</i> = <i class="t">VietQr</i>;
+    <i class="k">type</i> <i class="t">Invoice</i> = <i class="t">VietnamInvoice</i>;
+
+    <i class="k">fn</i> payment(&amp;<i class="k">self</i>) -&gt; <i class="t">VietQr</i> {
+        <i class="t">VietQr</i>
+    }
+    <i class="k">fn</i> new_invoice(&amp;<i class="k">self</i>, code: &amp;<i class="k">str</i>) -&gt; <i class="t">VietnamInvoice</i> {
+        <i class="t">VietnamInvoice</i> { code: code.into(), prices: vec![] }
+    }
+    <i class="k">fn</i> format_address(&amp;<i class="k">self</i>, a: &amp;<i class="t">Address</i>) -&gt; <i class="t">String</i> {
+        format!(<i class="s">&quot;{}, {}, {}&quot;</i>, a.street, a.area, a.city)
+    }
+}
+
+<i class="k">struct</i> <i class="t">VietQr</i>;
+<i class="k">impl</i> <i class="t">Payment</i> <i class="k">for</i> <i class="t">VietQr</i> {
+    <i class="k">fn</i> ask(&amp;<i class="k">self</i>, amount: <i class="k">u32</i>) -&gt; <i class="t">String</i> {
+        format!(<i class="s">&quot;Quét VietQR {amount}đ&quot;</i>)
+    }
+}
+
+<i class="k">struct</i> <i class="t">VietnamInvoice</i> {
+    code: <i class="t">String</i>,
+    prices: <i class="t">Vec</i>&lt;<i class="k">u32</i>&gt;,
+}
+<i class="k">impl</i> <i class="t">Invoice</i> <i class="k">for</i> <i class="t">VietnamInvoice</i> {
+    <i class="k">fn</i> add(&amp;<i class="k">mut</i> <i class="k">self</i>, price: <i class="k">u32</i>) {
+        <i class="k">self</i>.prices.push(price);
+    }
+    <i class="k">fn</i> total(&amp;<i class="k">self</i>) -&gt; <i class="k">u32</i> {
+        <i class="k">self</i>.prices.iter().sum()
+    }
+    <i class="k">fn</i> text(&amp;<i class="k">self</i>) -&gt; <i class="t">String</i> {
+        format!(<i class="s">&quot;Hóa đơn {}: {} món, tổng {}đ&quot;</i>, <i class="k">self</i>.code, <i class="k">self</i>.prices.len(), <i class="k">self</i>.total())
+    }
+}
+
+<i class="k">struct</i> <i class="t">ThailandKit</i>;
+<i class="k">impl</i> <i class="t">CountryKit</i> <i class="k">for</i> <i class="t">ThailandKit</i> {
+    <i class="k">type</i> <i class="t">Payment</i> = <i class="t">PromptPay</i>;
+    <i class="k">type</i> <i class="t">Invoice</i> = <i class="t">ThaiInvoice</i>;
+
+    <i class="k">fn</i> payment(&amp;<i class="k">self</i>) -&gt; <i class="t">PromptPay</i> {
+        <i class="t">PromptPay</i>
+    }
+    <i class="k">fn</i> new_invoice(&amp;<i class="k">self</i>, code: &amp;<i class="k">str</i>) -&gt; <i class="t">ThaiInvoice</i> {
+        <i class="t">ThaiInvoice</i> { code: code.into(), prices: vec![] }
+    }
+    <i class="k">fn</i> format_address(&amp;<i class="k">self</i>, a: &amp;<i class="t">Address</i>) -&gt; <i class="t">String</i> {
+        format!(<i class="s">&quot;{}, {}, {} {}&quot;</i>, a.street, a.area, a.city, a.postcode)
+    }
+}
+
+<i class="k">struct</i> <i class="t">PromptPay</i>;
+<i class="k">impl</i> <i class="t">Payment</i> <i class="k">for</i> <i class="t">PromptPay</i> {
+    <i class="k">fn</i> ask(&amp;<i class="k">self</i>, amount: <i class="k">u32</i>) -&gt; <i class="t">String</i> {
+        format!(<i class="s">&quot;Quét PromptPay {amount} THB&quot;</i>)
+    }
+}
+
+<i class="k">struct</i> <i class="t">ThaiInvoice</i> {
+    code: <i class="t">String</i>,
+    prices: <i class="t">Vec</i>&lt;<i class="k">u32</i>&gt;,
+}
+<i class="k">impl</i> <i class="t">Invoice</i> <i class="k">for</i> <i class="t">ThaiInvoice</i> {
+    <i class="k">fn</i> add(&amp;<i class="k">mut</i> <i class="k">self</i>, price: <i class="k">u32</i>) {
+        <i class="k">self</i>.prices.push(price);
+    }
+    <i class="k">fn</i> total(&amp;<i class="k">self</i>) -&gt; <i class="k">u32</i> {
+        <i class="k">self</i>.prices.iter().sum()
+    }
+    <i class="k">fn</i> text(&amp;<i class="k">self</i>) -&gt; <i class="t">String</i> {
+        format!(<i class="s">&quot;Receipt {}: {} items, total {} THB&quot;</i>, <i class="k">self</i>.code, <i class="k">self</i>.prices.len(), <i class="k">self</i>.total())
+    }
+}
+
+<i class="k">fn</i> main() {
+    <i class="k">let</i> lan =
+        <i class="t">Address</i> { street: <i class="s">&quot;12 Lê Lợi&quot;</i>, area: <i class="s">&quot;phường Bến Thành&quot;</i>, city: <i class="s">&quot;TP.HCM&quot;</i>, postcode: <i class="s">&quot;&quot;</i> };
+    place(&amp;<i class="t">VietnamKit</i>, <i class="s">&quot;D-41&quot;</i>, &amp;lan, &amp;[<i class="n">65_000</i>, <i class="n">55_000</i>]);
+
+    <i class="k">let</i> somchai = <i class="t">Address</i> {
+        street: <i class="s">&quot;99 Sukhumvit Rd&quot;</i>,
+        area: <i class="s">&quot;Khlong Toei&quot;</i>,
+        city: <i class="s">&quot;Bangkok&quot;</i>,
+        postcode: <i class="s">&quot;10110&quot;</i>,
+    };
+    place(&amp;<i class="t">ThailandKit</i>, <i class="s">&quot;D-42&quot;</i>, &amp;somchai, &amp;[<i class="n">120</i>, <i class="n">60</i>]);
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Giao tới 12 Lê Lợi, phường Bến Thành, TP.HCM
+  Quét VietQR 120000đ
+  Hóa đơn D-41: 2 món, tổng 120000đ
+Giao tới 99 Sukhumvit Rd, Khlong Toei, Bangkok 10110
+  Quét PromptPay 180 THB
+  Receipt D-42: 2 items, total 180 THB</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/11-abstract-factory/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

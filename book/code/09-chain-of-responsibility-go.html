@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chain of Responsibility: Chuỗi trách nhiệm, Go · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Chain of Responsibility design pattern in Go, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p2">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../09-chain-of-responsibility.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 2 · Chương 9</small><h1>Chain of Responsibility<span>Go</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/09-chain-of-responsibility-java.html">Java</a><a href="../code/09-chain-of-responsibility-csharp.html">C#</a><a href="../code/09-chain-of-responsibility-python.html">Python</a><a href="../code/09-chain-of-responsibility-typescript.html">TypeScript</a><a href="../code/09-chain-of-responsibility-go.html" aria-current="page">Go</a><a href="../code/09-chain-of-responsibility-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Go 1.24 trở lên. Trong thư mục <code>chapters/09-chain-of-responsibility/go</code>, chạy <code>go run main.go</code>.</p>
+<figure class="code"><figcaption>main.go</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: kiểm tra đơn bằng một chuỗi bước. Chạy: go run main.go</i>
+<i class="k">package</i> main
+
+<i class="k">import</i> (
+	<i class="s">&quot;errors&quot;</i>
+	<i class="s">&quot;fmt&quot;</i>
+	<i class="s">&quot;slices&quot;</i>
+)
+
+<i class="k">type</i> <i class="t">Order</i> <i class="k">struct</i> {
+	<i class="t">Code</i>    <i class="k">string</i>
+	<i class="t">Items</i>   <i class="k">int</i>
+	<i class="t">Hour</i>    <i class="k">int</i>
+	<i class="t">Area</i>    <i class="k">string</i>
+	<i class="t">Voucher</i> <i class="k">string</i>
+}
+
+
+<i class="c">// Handler xử lý một đơn. Trả về nil nghĩa là nhận đơn.</i>
+<i class="k">type</i> <i class="t">Handler</i> <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">error</i>
+
+<i class="c">// Step nhận phần đứng sau và trả về một Handler đã bọc nó.</i>
+<i class="k">type</i> <i class="t">Step</i> <i class="k">func</i>(next <i class="t">Handler</i>) <i class="t">Handler</i>
+
+<i class="c">// Chain gói từ bước cuối lên bước đầu.</i>
+<i class="k">func</i> <i class="t">Chain</i>(steps ...<i class="t">Step</i>) <i class="t">Handler</i> {
+	h := <i class="t">Handler</i>(<i class="k">func</i>(<i class="t">Order</i>) <i class="k">error</i> { <i class="k">return</i> <i class="k">nil</i> }) <i class="c">// hết chuỗi: nhận đơn</i>
+	<i class="k">for</i> _, step := <i class="k">range</i> slices.<i class="t">Backward</i>(steps) {
+		h = step(h)
+	}
+	<i class="k">return</i> h
+}
+
+<i class="k">func</i> <i class="t">NotEmpty</i>(next <i class="t">Handler</i>) <i class="t">Handler</i> {
+	<i class="k">return</i> <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">error</i> {
+		<i class="k">if</i> o.<i class="t">Items</i> == <i class="n">0</i> {
+			<i class="k">return</i> errors.<i class="t">New</i>(<i class="s">&quot;giỏ đang trống&quot;</i>)
+		}
+		<i class="k">return</i> next(o)
+	}
+}
+
+
+<i class="k">func</i> <i class="t">RestaurantOpen</i>(from, to <i class="k">int</i>) <i class="t">Step</i> {
+	<i class="k">return</i> <i class="k">func</i>(next <i class="t">Handler</i>) <i class="t">Handler</i> {
+		<i class="k">return</i> <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">error</i> {
+			<i class="k">if</i> o.<i class="t">Hour</i> &lt; from || o.<i class="t">Hour</i> &gt;= to {
+				<i class="k">return</i> errors.<i class="t">New</i>(<i class="s">&quot;quán đã đóng cửa&quot;</i>)
+			}
+			<i class="k">return</i> next(o)
+		}
+	}
+}
+
+<i class="k">func</i> <i class="t">InArea</i>(areas ...<i class="k">string</i>) <i class="t">Step</i> {
+	<i class="k">return</i> <i class="k">func</i>(next <i class="t">Handler</i>) <i class="t">Handler</i> {
+		<i class="k">return</i> <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">error</i> {
+			<i class="k">if</i> !slices.<i class="t">Contains</i>(areas, o.<i class="t">Area</i>) {
+				<i class="k">return</i> errors.<i class="t">New</i>(<i class="s">&quot;ngoài vùng giao&quot;</i>)
+			}
+			<i class="k">return</i> next(o)
+		}
+	}
+}
+
+<i class="k">func</i> <i class="t">UseVoucher</i>(live <i class="k">map</i>[<i class="k">string</i>]<i class="k">bool</i>) <i class="t">Step</i> {
+	<i class="k">return</i> <i class="k">func</i>(next <i class="t">Handler</i>) <i class="t">Handler</i> {
+		<i class="k">return</i> <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">error</i> {
+			<i class="k">if</i> o.<i class="t">Voucher</i> == <i class="s">&quot;&quot;</i> {
+				<i class="k">return</i> next(o)
+			}
+			<i class="k">if</i> !live[o.<i class="t">Voucher</i>] {
+				<i class="k">return</i> fmt.<i class="t">Errorf</i>(<i class="s">&quot;voucher %s không còn dùng được&quot;</i>, o.<i class="t">Voucher</i>)
+			}
+			err := next(o)
+			<i class="k">if</i> err == <i class="k">nil</i> {
+				delete(live, o.<i class="t">Voucher</i>) <i class="c">// chỉ trừ khi đơn thật sự được nhận</i>
+			}
+			<i class="k">return</i> err
+		}
+	}
+}
+
+<i class="c">// Log không chặn ai. Đứng đầu chuỗi nên thấy câu trả lời cuối cùng của mọi đơn.</i>
+<i class="k">func</i> <i class="t">Log</i>(next <i class="t">Handler</i>) <i class="t">Handler</i> {
+	<i class="k">return</i> <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">error</i> {
+		err := next(o)
+		<i class="k">if</i> err != <i class="k">nil</i> {
+			fmt.<i class="t">Printf</i>(<i class="s">&quot;%s: từ chối, %v\n&quot;</i>, o.<i class="t">Code</i>, err)
+		} <i class="k">else</i> {
+			fmt.<i class="t">Printf</i>(<i class="s">&quot;%s: nhận đơn\n&quot;</i>, o.<i class="t">Code</i>)
+		}
+		<i class="k">return</i> err
+	}
+}
+
+<i class="k">func</i> main() {
+	live := <i class="k">map</i>[<i class="k">string</i>]<i class="k">bool</i>{<i class="s">&quot;GIAM20&quot;</i>: <i class="k">true</i>} <i class="c">// voucher còn dùng được</i>
+	open := <i class="t">RestaurantOpen</i>(<i class="n">7</i>, <i class="n">22</i>)
+
+	delivery := <i class="t">Chain</i>(<i class="t">Log</i>, <i class="t">NotEmpty</i>, open, <i class="t">InArea</i>(<i class="s">&quot;Quận 1&quot;</i>, <i class="s">&quot;Quận 3&quot;</i>), <i class="t">UseVoucher</i>(live))
+	<i class="k">for</i> _, o := <i class="k">range</i> []<i class="t">Order</i>{
+		{<i class="s">&quot;D-21&quot;</i>, <i class="n">0</i>, <i class="n">12</i>, <i class="s">&quot;Quận 1&quot;</i>, <i class="s">&quot;&quot;</i>},
+		{<i class="s">&quot;D-22&quot;</i>, <i class="n">2</i>, <i class="n">23</i>, <i class="s">&quot;Quận 1&quot;</i>, <i class="s">&quot;&quot;</i>},
+		{<i class="s">&quot;D-23&quot;</i>, <i class="n">2</i>, <i class="n">12</i>, <i class="s">&quot;Thủ Đức&quot;</i>, <i class="s">&quot;GIAM20&quot;</i>},
+		{<i class="s">&quot;D-23&quot;</i>, <i class="n">2</i>, <i class="n">12</i>, <i class="s">&quot;Quận 3&quot;</i>, <i class="s">&quot;GIAM20&quot;</i>}, <i class="c">// sửa địa chỉ</i>
+		{<i class="s">&quot;D-24&quot;</i>, <i class="n">2</i>, <i class="n">12</i>, <i class="s">&quot;Quận 1&quot;</i>, <i class="s">&quot;TET&quot;</i>},
+	} {
+		delivery(o)
+	}
+
+	<i class="c">// Khách tự tới lấy: cùng các bước, chỉ bỏ vùng giao.</i>
+	pickup := <i class="t">Chain</i>(<i class="t">Log</i>, <i class="t">NotEmpty</i>, open, <i class="t">UseVoucher</i>(live))
+	pickup(<i class="t">Order</i>{<i class="s">&quot;D-25&quot;</i>, <i class="n">1</i>, <i class="n">12</i>, <i class="s">&quot;Thủ Đức&quot;</i>, <i class="s">&quot;&quot;</i>})
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>D-21: từ chối, giỏ đang trống
+D-22: từ chối, quán đã đóng cửa
+D-23: từ chối, ngoài vùng giao
+D-23: nhận đơn
+D-24: từ chối, voucher TET không còn dùng được
+D-25: nhận đơn</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/09-chain-of-responsibility/go">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

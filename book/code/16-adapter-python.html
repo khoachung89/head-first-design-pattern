@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adapter: Bộ chuyển đổi, Python · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Adapter design pattern in Python, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../16-adapter.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 16</small><h1>Adapter<span>Python</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/16-adapter-java.html">Java</a><a href="../code/16-adapter-csharp.html">C#</a><a href="../code/16-adapter-python.html" aria-current="page">Python</a><a href="../code/16-adapter-typescript.html">TypeScript</a><a href="../code/16-adapter-go.html">Go</a><a href="../code/16-adapter-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Python 3.12 trở lên. Trong thư mục <code>chapters/16-adapter/python</code>, chạy <code>python main.py</code>.</p>
+<figure class="code"><figcaption>main.py</figcaption><pre tabindex="0"><code><i class="c"># Món Tới: nối cổng thanh toán SaoPay bằng Adapter. Chạy: python main.py</i>
+<i class="k">from</i> enum <i class="k">import</i> <i class="t">Enum</i>
+<i class="k">from</i> typing <i class="k">import</i> <i class="t">Protocol</i>
+
+
+<i class="k">class</i> <i class="t">PayResult</i>(<i class="t">Enum</i>):
+    <i class="t">OK</i> = <i class="s">&quot;thành công&quot;</i>
+    <i class="t">NOT_ENOUGH</i> = <i class="s">&quot;không đủ tiền&quot;</i>
+    <i class="t">FAILED</i> = <i class="s">&quot;thất bại&quot;</i>
+
+
+<i class="k">class</i> <i class="t">PaymentGateway</i>(<i class="t">Protocol</i>):
+    <i class="s">&quot;&quot;&quot;Hợp đồng do Món Tới viết: tiền là số nguyên đồng, kết quả có tên rõ ràng.&quot;&quot;&quot;</i>
+
+    <i class="k">def</i> charge(<i class="k">self</i>, order: str, amount: int) -&gt; <i class="t">PayResult</i>: ...
+    <i class="k">def</i> refund(<i class="k">self</i>, order: str, amount: int) -&gt; <i class="t">PayResult</i>: ...
+
+
+<i class="k">class</i> <i class="t">SaoPayClient</i>:
+    <i class="s">&quot;&quot;&quot;Thư viện của SaoPay, giả lập. Món Tới không được sửa file này.&quot;&quot;&quot;</i>
+
+    <i class="k">def</i> __init__(<i class="k">self</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>._paid: set[str] = set()
+
+    <i class="k">def</i> create_txn(<i class="k">self</i>, ref: str, amount: str) -&gt; int:
+        code = <i class="n">51</i> <i class="k">if</i> int(amount) &gt; <i class="n">50_000_000</i> <i class="k">else</i> <i class="n">0</i>    <i class="c"># thẻ thử chỉ có 500.000đ</i>
+        <i class="k">if</i> code == <i class="n">0</i>:
+            <i class="k">self</i>._paid.add(ref)
+        <i class="k">return</i> <i class="k">self</i>._log(<i class="s">&quot;createTxn&quot;</i>, ref, amount, code)
+
+    <i class="k">def</i> reverse_txn(<i class="k">self</i>, ref: str, amount: str) -&gt; int:
+        <i class="k">return</i> <i class="k">self</i>._log(<i class="s">&quot;reverseTxn&quot;</i>, ref, amount, <i class="n">0</i> <i class="k">if</i> ref <i class="k">in</i> <i class="k">self</i>._paid <i class="k">else</i> <i class="n">91</i>)
+
+    <i class="k">def</i> _log(<i class="k">self</i>, name: str, ref: str, amount: str, code: int) -&gt; int:
+        print(<i class="s">f'  SaoPay {name}({ref}, &quot;{amount}&quot;) = {code}'</i>)
+        <i class="k">return</i> code
+
+
+<i class="k">class</i> <i class="t">SaoPayAdapter</i>:
+    <i class="c"># Mã nào không có trong bảng thì là thất bại, không bao giờ coi là thành công.</i>
+    _RESULTS = {<i class="n">0</i>: <i class="t">PayResult</i>.<i class="t">OK</i>, <i class="n">51</i>: <i class="t">PayResult</i>.<i class="t">NOT_ENOUGH</i>}
+
+    <i class="k">def</i> __init__(<i class="k">self</i>, client: <i class="t">SaoPayClient</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>._client = client
+
+    <i class="k">def</i> charge(<i class="k">self</i>, order: str, amount: int) -&gt; <i class="t">PayResult</i>:
+        <i class="k">return</i> <i class="k">self</i>._result(<i class="k">self</i>._client.create_txn(order, <i class="k">self</i>._money(amount)))
+
+    <i class="k">def</i> refund(<i class="k">self</i>, order: str, amount: int) -&gt; <i class="t">PayResult</i>:
+        <i class="k">return</i> <i class="k">self</i>._result(<i class="k">self</i>._client.reverse_txn(order, <i class="k">self</i>._money(amount)))
+
+    <i class="k">@staticmethod</i>
+    <i class="k">def</i> _money(amount: int) -&gt; str:
+        <i class="s">&quot;&quot;&quot;SaoPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết.&quot;&quot;&quot;</i>
+        <i class="k">return</i> str(amount * <i class="n">100</i>)
+
+    <i class="k">def</i> _result(<i class="k">self</i>, code: int) -&gt; <i class="t">PayResult</i>:
+        <i class="k">return</i> <i class="k">self</i>._RESULTS.get(code, <i class="t">PayResult</i>.<i class="t">FAILED</i>)
+
+
+<i class="k">class</i> <i class="t">CashOnDelivery</i>:
+    <i class="s">&quot;&quot;&quot;Tiền mặt do Món Tới tự viết, nên khớp hợp đồng ngay từ đầu.&quot;&quot;&quot;</i>
+
+    <i class="k">def</i> charge(<i class="k">self</i>, order: str, amount: int) -&gt; <i class="t">PayResult</i>:
+        <i class="k">return</i> <i class="t">PayResult</i>.<i class="t">OK</i>
+
+    <i class="k">def</i> refund(<i class="k">self</i>, order: str, amount: int) -&gt; <i class="t">PayResult</i>:
+        <i class="k">return</i> <i class="t">PayResult</i>.<i class="t">OK</i>
+
+
+<i class="k">def</i> show(what: str, result: <i class="t">PayResult</i>) -&gt; <i class="k">None</i>:
+    print(<i class="s">f&quot;{what}: {result.value}&quot;</i>)
+
+
+<i class="k">if</i> __name__ == <i class="s">&quot;__main__&quot;</i>:
+    gateway: <i class="t">PaymentGateway</i> = <i class="t">SaoPayAdapter</i>(<i class="t">SaoPayClient</i>())
+    show(<i class="s">&quot;Thu đơn A1&quot;</i>, gateway.charge(<i class="s">&quot;A1&quot;</i>, <i class="n">150_000</i>))
+    show(<i class="s">&quot;Thu đơn A2&quot;</i>, gateway.charge(<i class="s">&quot;A2&quot;</i>, <i class="n">900_000</i>))
+    show(<i class="s">&quot;Hoàn đơn A1&quot;</i>, gateway.refund(<i class="s">&quot;A1&quot;</i>, <i class="n">150_000</i>))
+    show(<i class="s">&quot;Hoàn đơn A9&quot;</i>, gateway.refund(<i class="s">&quot;A9&quot;</i>, <i class="n">80_000</i>))
+
+    gateway = <i class="t">CashOnDelivery</i>()              <i class="c"># khớp sẵn hợp đồng, không cần adapter</i>
+    show(<i class="s">&quot;Thu đơn A3&quot;</i>, gateway.charge(<i class="s">&quot;A3&quot;</i>, <i class="n">60_000</i>))</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>SaoPay createTxn(A1, &quot;15000000&quot;) = 0
+Thu đơn A1: thành công
+  SaoPay createTxn(A2, &quot;90000000&quot;) = 51
+Thu đơn A2: không đủ tiền
+  SaoPay reverseTxn(A1, &quot;15000000&quot;) = 0
+Hoàn đơn A1: thành công
+  SaoPay reverseTxn(A9, &quot;8000000&quot;) = 91
+Hoàn đơn A9: thất bại
+Thu đơn A3: thành công</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/16-adapter/python">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

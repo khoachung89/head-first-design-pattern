@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State: Trạng thái, Java · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="State design pattern in Java, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p1">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../05-state.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 1 · Chương 5</small><h1>State<span>Java</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/05-state-java.html" aria-current="page">Java</a><a href="../code/05-state-csharp.html">C#</a><a href="../code/05-state-python.html">Python</a><a href="../code/05-state-typescript.html">TypeScript</a><a href="../code/05-state-go.html">Go</a><a href="../code/05-state-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần JDK 21 trở lên. Trong thư mục <code>chapters/05-state/java</code>, chạy <code>java Main.java</code>.</p>
+<figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: vòng đời đơn hàng bằng State. Chạy: java Main.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Main</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">Order</i> first = <i class="k">new</i> <i class="t">Order</i>(<i class="n">120_000</i>);
+        <i class="t">System</i>.out.println(<i class="s">&quot;Đơn 1: &quot;</i> + first.describe());
+        step(<i class="s">&quot;Nhận đơn&quot;</i>, first, first::accept);
+        step(<i class="s">&quot;Giao tài xế&quot;</i>, first, () -&gt; first.handOver(<i class="s">&quot;Tú&quot;</i>));
+        step(<i class="s">&quot;Hủy&quot;</i>, first, first::cancel);
+        step(<i class="s">&quot;Hoàn tất&quot;</i>, first, first::complete);
+
+        <i class="t">Order</i> second = <i class="k">new</i> <i class="t">Order</i>(<i class="n">120_000</i>);
+        <i class="t">System</i>.out.println(<i class="s">&quot;Đơn 2: &quot;</i> + second.describe());
+        step(<i class="s">&quot;Nhận đơn&quot;</i>, second, second::accept);
+        step(<i class="s">&quot;Hủy&quot;</i>, second, second::cancel);
+        step(<i class="s">&quot;Hoàn tất&quot;</i>, second, second::complete);
+    }
+
+    <i class="k">static</i> <i class="k">void</i> step(<i class="t">String</i> label, <i class="t">Order</i> order, <i class="t">Runnable</i> action) {
+        <i class="k">try</i> {
+            action.run();
+            <i class="t">System</i>.out.println(<i class="s">&quot;  &quot;</i> + label + <i class="s">&quot;: &quot;</i> + order.describe());
+        } <i class="k">catch</i> (<i class="t">IllegalStateException</i> e) {
+            <i class="t">System</i>.out.println(<i class="s">&quot;  &quot;</i> + label + <i class="s">&quot;: từ chối, &quot;</i> + e.getMessage());
+        }
+    }
+}
+
+<i class="c">/** Mỗi hàm trả về trạng thái kế tiếp. Không ghi đè nghĩa là không cho phép. */</i>
+<i class="k">interface</i> <i class="t">OrderState</i> {
+    <i class="t">String</i> name();
+
+    <i class="k">default</i> <i class="t">OrderState</i> accept()                { <i class="k">throw</i> refuse(<i class="s">&quot;nhận&quot;</i>); }
+    <i class="k">default</i> <i class="t">OrderState</i> handOver(<i class="t">String</i> driver) { <i class="k">throw</i> refuse(<i class="s">&quot;giao tài xế&quot;</i>); }
+    <i class="k">default</i> <i class="t">OrderState</i> complete()              { <i class="k">throw</i> refuse(<i class="s">&quot;hoàn tất&quot;</i>); }
+    <i class="k">default</i> <i class="t">OrderState</i> cancel(<i class="t">Order</i> order)     { <i class="k">throw</i> refuse(<i class="s">&quot;hủy&quot;</i>); }
+
+    <i class="k">private</i> <i class="t">IllegalStateException</i> refuse(<i class="t">String</i> action) {
+        <i class="k">return</i> <i class="k">new</i> <i class="t">IllegalStateException</i>(<i class="s">&quot;đơn &quot;</i> + name() + <i class="s">&quot; thì không thể &quot;</i> + action);
+    }
+}
+
+<i class="k">class</i> <i class="t">New</i> <i class="k">implements</i> <i class="t">OrderState</i> {
+    <i class="k">public</i> <i class="t">String</i> name() { <i class="k">return</i> <i class="s">&quot;mới&quot;</i>; }
+    <i class="k">public</i> <i class="t">OrderState</i> accept() { <i class="k">return</i> <i class="k">new</i> <i class="t">Cooking</i>(); }
+    <i class="k">public</i> <i class="t">OrderState</i> cancel(<i class="t">Order</i> order) {
+        order.refund(order.total());            <i class="c">// chưa nấu gì: trả đủ</i>
+        <i class="k">return</i> <i class="k">new</i> <i class="t">Cancelled</i>();
+    }
+}
+
+<i class="k">class</i> <i class="t">Cooking</i> <i class="k">implements</i> <i class="t">OrderState</i> {
+    <i class="k">public</i> <i class="t">String</i> name() { <i class="k">return</i> <i class="s">&quot;đang nấu&quot;</i>; }
+    <i class="k">public</i> <i class="t">OrderState</i> handOver(<i class="t">String</i> driver) { <i class="k">return</i> <i class="k">new</i> <i class="t">Delivering</i>(driver); }
+    <i class="k">public</i> <i class="t">OrderState</i> cancel(<i class="t">Order</i> order) {
+        order.refund(order.total() / <i class="n">2</i>);        <i class="c">// quán đã tốn nguyên liệu</i>
+        <i class="k">return</i> <i class="k">new</i> <i class="t">Cancelled</i>();
+    }
+}
+
+<i class="c">/** Chỉ lúc đang giao mới có tài xế, nên tên tài xế nằm ở đây. */</i>
+<i class="k">class</i> <i class="t">Delivering</i> <i class="k">implements</i> <i class="t">OrderState</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i> driver;
+    <i class="t">Delivering</i>(<i class="t">String</i> driver) { <i class="k">this</i>.driver = driver; }
+    <i class="k">public</i> <i class="t">String</i> name() { <i class="k">return</i> <i class="s">&quot;đang giao (&quot;</i> + driver + <i class="s">&quot;)&quot;</i>; }
+    <i class="k">public</i> <i class="t">OrderState</i> complete() { <i class="k">return</i> <i class="k">new</i> <i class="t">Done</i>(); }
+}
+
+<i class="k">class</i> <i class="t">Done</i> <i class="k">implements</i> <i class="t">OrderState</i> {
+    <i class="k">public</i> <i class="t">String</i> name() { <i class="k">return</i> <i class="s">&quot;hoàn tất&quot;</i>; }
+}
+
+<i class="k">class</i> <i class="t">Cancelled</i> <i class="k">implements</i> <i class="t">OrderState</i> {
+    <i class="k">public</i> <i class="t">String</i> name() { <i class="k">return</i> <i class="s">&quot;đã hủy&quot;</i>; }
+}
+
+<i class="k">class</i> <i class="t">Order</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="k">int</i> total;
+    <i class="k">private</i> <i class="k">int</i> refunded;
+    <i class="k">private</i> <i class="t">OrderState</i> state = <i class="k">new</i> <i class="t">New</i>();       <i class="c">// luôn có đúng một trạng thái</i>
+
+    <i class="t">Order</i>(<i class="k">int</i> total) { <i class="k">this</i>.total = total; }
+
+    <i class="k">void</i> accept()                { state = state.accept(); }
+    <i class="k">void</i> handOver(<i class="t">String</i> driver) { state = state.handOver(driver); }
+    <i class="k">void</i> complete()              { state = state.complete(); }
+    <i class="k">void</i> cancel()                { state = state.cancel(<i class="k">this</i>); }
+
+    <i class="k">int</i> total() { <i class="k">return</i> total; }
+    <i class="k">void</i> refund(<i class="k">int</i> amount) { refunded += amount; }
+    <i class="t">String</i> describe() {
+        <i class="k">return</i> state.name() + (refunded &gt; <i class="n">0</i> ? <i class="s">&quot;, hoàn lại &quot;</i> + refunded + <i class="s">&quot;đ&quot;</i> : <i class="s">&quot;&quot;</i>);
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Đơn 1: mới
+  Nhận đơn: đang nấu
+  Giao tài xế: đang giao (Tú)
+  Hủy: từ chối, đơn đang giao (Tú) thì không thể hủy
+  Hoàn tất: hoàn tất
+Đơn 2: mới
+  Nhận đơn: đang nấu
+  Hủy: đã hủy, hoàn lại 60000đ
+  Hoàn tất: từ chối, đơn đã hủy thì không thể hoàn tất</code></pre></figure>
+<h2>Bản đầu tiên, trước khi dùng mẫu</h2><figure class="code"><figcaption>Before.java</figcaption><pre tabindex="0"><code><i class="k">import</i> java.util.<i class="t">ArrayList</i>;
+<i class="k">import</i> java.util.<i class="t">List</i>;
+
+<i class="c">// Món Tới, bản đầu tiên: trạng thái đơn là mấy cái cờ. Chạy: java Before.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Before</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">Order</i> order = <i class="k">new</i> <i class="t">Order</i>(<i class="n">120_000</i>);
+        order.accept();
+        order.handOver();
+        show(<i class="s">&quot;Tài xế đang trên đường&quot;</i>, order);
+
+        order.cancel();                         <i class="c">// khách bấm hủy lúc món sắp tới</i>
+        show(<i class="s">&quot;Khách bấm hủy&quot;</i>, order);
+
+        order.complete();                       <i class="c">// tài xế không biết, vẫn giao</i>
+        show(<i class="s">&quot;Tài xế bấm hoàn tất&quot;</i>, order);
+    }
+
+    <i class="k">static</i> <i class="k">void</i> show(<i class="t">String</i> label, <i class="t">Order</i> o) {
+        <i class="t">List</i>&lt;<i class="t">String</i>&gt; on = <i class="k">new</i> <i class="t">ArrayList</i>&lt;&gt;();    <i class="c">// những cờ đang bật</i>
+        <i class="k">if</i> (o.cooking) on.add(<i class="s">&quot;đang nấu&quot;</i>);
+        <i class="k">if</i> (o.delivering) on.add(<i class="s">&quot;đang giao&quot;</i>);
+        <i class="k">if</i> (o.done) on.add(<i class="s">&quot;hoàn tất&quot;</i>);
+        <i class="k">if</i> (o.cancelled) on.add(<i class="s">&quot;đã hủy&quot;</i>);
+        <i class="t">System</i>.out.println(label + <i class="s">&quot;: &quot;</i> + on + <i class="s">&quot;, hoàn tiền &quot;</i> + o.refunded + <i class="s">&quot;đ&quot;</i>);
+    }
+}
+
+<i class="k">class</i> <i class="t">Order</i> {
+    <i class="k">final</i> <i class="k">int</i> total;
+    <i class="k">boolean</i> cooking, delivering, done, cancelled;
+    <i class="k">int</i> refunded;
+
+    <i class="t">Order</i>(<i class="k">int</i> total) { <i class="k">this</i>.total = total; }
+
+    <i class="k">void</i> accept()   { cooking = <i class="k">true</i>; }
+    <i class="k">void</i> handOver() { cooking = <i class="k">false</i>; delivering = <i class="k">true</i>; }     <i class="c">// thêm sau</i>
+    <i class="k">void</i> complete() { delivering = <i class="k">false</i>; done = <i class="k">true</i>; }        <i class="c">// thêm sau</i>
+
+    <i class="k">void</i> cancel() {
+        <i class="c">// Viết từ hồi đơn chỉ có hai kiểu: đang nấu và chưa nấu.</i>
+        refunded = cooking ? total / <i class="n">2</i> : total;
+        cancelled = <i class="k">true</i>;
+    }
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Tài xế đang trên đường: [đang giao], hoàn tiền 0đ
+Khách bấm hủy: [đang giao, đã hủy], hoàn tiền 120000đ
+Tài xế bấm hoàn tất: [hoàn tất, đã hủy], hoàn tiền 120000đ</code></pre></figure>
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/05-state/java">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

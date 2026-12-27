@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: Nguyên mẫu, Go · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Prototype design pattern in Go, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../13-prototype.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 13</small><h1>Prototype<span>Go</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/13-prototype-java.html">Java</a><a href="../code/13-prototype-csharp.html">C#</a><a href="../code/13-prototype-python.html">Python</a><a href="../code/13-prototype-typescript.html">TypeScript</a><a href="../code/13-prototype-go.html" aria-current="page">Go</a><a href="../code/13-prototype-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Go 1.24 trở lên. Trong thư mục <code>chapters/13-prototype/go</code>, chạy <code>go run main.go</code>.</p>
+<figure class="code"><figcaption>main.go</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: đặt lại đơn cũ bằng Prototype. Chạy: go run main.go</i>
+<i class="k">package</i> main
+
+<i class="k">import</i> (
+	<i class="s">&quot;fmt&quot;</i>
+	<i class="s">&quot;slices&quot;</i>
+	<i class="s">&quot;strings&quot;</i>
+)
+
+<i class="c">// Dish là món trong thực đơn, không bao giờ đổi, nên các đơn cứ dùng chung.</i>
+<i class="k">type</i> <i class="t">Dish</i> <i class="k">struct</i> {
+	<i class="t">Name</i>  <i class="k">string</i>
+	<i class="t">Price</i> <i class="k">int</i>
+}
+
+
+<i class="c">// Line là hợp đồng: dòng nào cũng tự biết chép chính mình.</i>
+<i class="k">type</i> <i class="t">Line</i> <i class="k">interface</i> {
+	<i class="t">Total</i>() <i class="k">int</i>
+	<i class="t">Copy</i>() <i class="t">Line</i>
+	<i class="t">String</i>() <i class="k">string</i>
+}
+
+<i class="k">type</i> <i class="t">DishLine</i> <i class="k">struct</i> {
+	<i class="t">Dish</i>  *<i class="t">Dish</i>
+	<i class="t">Qty</i>   <i class="k">int</i>
+	<i class="t">Notes</i> []<i class="k">string</i>
+}
+
+<i class="k">func</i> (l *<i class="t">DishLine</i>) <i class="t">Copy</i>() <i class="t">Line</i> {
+	c := *l <i class="c">// gán struct là chép mọi trường, nhưng slice vẫn trỏ về cùng một mảng</i>
+	c.<i class="t">Notes</i> = slices.<i class="t">Clone</i>(l.<i class="t">Notes</i>)
+	<i class="k">return</i> &amp;c
+}
+
+
+<i class="k">func</i> (l *<i class="t">DishLine</i>) <i class="t">Total</i>() <i class="k">int</i> { <i class="k">return</i> l.<i class="t">Dish</i>.<i class="t">Price</i> * l.<i class="t">Qty</i> }
+<i class="k">func</i> (l *<i class="t">DishLine</i>) <i class="t">String</i>() <i class="k">string</i> {
+	<i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;%d x %s (%s)&quot;</i>, l.<i class="t">Qty</i>, l.<i class="t">Dish</i>.<i class="t">Name</i>, strings.<i class="t">Join</i>(l.<i class="t">Notes</i>, <i class="s">&quot;, &quot;</i>))
+}
+
+<i class="k">type</i> <i class="t">ComboLine</i> <i class="k">struct</i> {
+	<i class="t">Name</i>  <i class="k">string</i>
+	<i class="t">Price</i> <i class="k">int</i>
+	<i class="t">Picks</i> []*<i class="t">Dish</i> <i class="c">// khách đổi được món trong combo</i>
+}
+
+<i class="k">func</i> (l *<i class="t">ComboLine</i>) <i class="t">Copy</i>() <i class="t">Line</i> {
+	c := *l
+	c.<i class="t">Picks</i> = slices.<i class="t">Clone</i>(l.<i class="t">Picks</i>)
+	<i class="k">return</i> &amp;c
+}
+
+<i class="k">func</i> (l *<i class="t">ComboLine</i>) <i class="t">Total</i>() <i class="k">int</i> { <i class="k">return</i> l.<i class="t">Price</i> }
+<i class="k">func</i> (l *<i class="t">ComboLine</i>) <i class="t">String</i>() <i class="k">string</i> {
+	<i class="k">var</i> names []<i class="k">string</i>
+	<i class="k">for</i> _, d := <i class="k">range</i> l.<i class="t">Picks</i> {
+		names = append(names, d.<i class="t">Name</i>)
+	}
+	<i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;%s (%s)&quot;</i>, l.<i class="t">Name</i>, strings.<i class="t">Join</i>(names, <i class="s">&quot; + &quot;</i>))
+}
+
+<i class="k">type</i> <i class="t">Order</i> <i class="k">struct</i> {
+	<i class="t">ID</i>     <i class="k">int</i>
+	<i class="t">Status</i> <i class="k">string</i>
+	<i class="t">Lines</i>  []<i class="t">Line</i>
+}
+
+<i class="c">// Reorder chép các dòng, nhưng số đơn và trạng thái là chuyện của đơn mới.</i>
+<i class="k">func</i> (o *<i class="t">Order</i>) <i class="t">Reorder</i>(newID <i class="k">int</i>) *<i class="t">Order</i> {
+	again := &amp;<i class="t">Order</i>{<i class="t">ID</i>: newID, <i class="t">Status</i>: <i class="s">&quot;mới&quot;</i>}
+	<i class="k">for</i> _, l := <i class="k">range</i> o.<i class="t">Lines</i> {
+		again.<i class="t">Lines</i> = append(again.<i class="t">Lines</i>, l.<i class="t">Copy</i>())
+	}
+	<i class="k">return</i> again
+}
+
+<i class="k">func</i> (o *<i class="t">Order</i>) <i class="t">String</i>() <i class="k">string</i> {
+	<i class="k">var</i> parts []<i class="k">string</i>
+	total := <i class="n">0</i>
+	<i class="k">for</i> _, l := <i class="k">range</i> o.<i class="t">Lines</i> {
+		parts = append(parts, l.<i class="t">String</i>())
+		total += l.<i class="t">Total</i>()
+	}
+	<i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;số %d, %s, %s, tổng %dđ&quot;</i>, o.<i class="t">ID</i>, o.<i class="t">Status</i>, strings.<i class="t">Join</i>(parts, <i class="s">&quot;, &quot;</i>), total)
+}
+
+<i class="k">func</i> main() {
+	bun, com := &amp;<i class="t">Dish</i>{<i class="s">&quot;Bún bò&quot;</i>, <i class="n">55_000</i>}, &amp;<i class="t">Dish</i>{<i class="s">&quot;Cơm gà&quot;</i>, <i class="n">45_000</i>}
+	tra, cam := &amp;<i class="t">Dish</i>{<i class="s">&quot;Trà đá&quot;</i>, <i class="n">5_000</i>}, &amp;<i class="t">Dish</i>{<i class="s">&quot;Nước cam&quot;</i>, <i class="n">20_000</i>}
+
+	old := &amp;<i class="t">Order</i>{<i class="n">101</i>, <i class="s">&quot;đã giao&quot;</i>, []<i class="t">Line</i>{
+		&amp;<i class="t">DishLine</i>{bun, <i class="n">2</i>, []<i class="k">string</i>{<i class="s">&quot;ít cay&quot;</i>}},
+		&amp;<i class="t">ComboLine</i>{<i class="s">&quot;Combo trưa&quot;</i>, <i class="n">65_000</i>, []*<i class="t">Dish</i>{com, tra}},
+	}}
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Đơn cũ, trước:&quot;</i>, old)
+
+	again := old.<i class="t">Reorder</i>(<i class="n">205</i>)
+	first := again.<i class="t">Lines</i>[<i class="n">0</i>].(*<i class="t">DishLine</i>)
+	first.<i class="t">Qty</i> = <i class="n">5</i>
+	first.<i class="t">Notes</i> = append(first.<i class="t">Notes</i>, <i class="s">&quot;nhiều bún&quot;</i>)
+	again.<i class="t">Lines</i>[<i class="n">1</i>].(*<i class="t">ComboLine</i>).<i class="t">Picks</i>[<i class="n">1</i>] = cam
+
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Đơn mới:&quot;</i>, again)
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Đơn cũ, sau:&quot;</i>, old)
+	shared := <i class="s">&quot;không&quot;</i>
+	<i class="k">if</i> first.<i class="t">Dish</i> == old.<i class="t">Lines</i>[<i class="n">0</i>].(*<i class="t">DishLine</i>).<i class="t">Dish</i> {
+		shared = <i class="s">&quot;có&quot;</i>
+	}
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Hai đơn dùng chung món trong thực đơn:&quot;</i>, shared)
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Đơn cũ, trước: số 101, đã giao, 2 x Bún bò (ít cay), Combo trưa (Cơm gà + Trà đá), tổng 175000đ
+Đơn mới: số 205, mới, 5 x Bún bò (ít cay, nhiều bún), Combo trưa (Cơm gà + Nước cam), tổng 340000đ
+Đơn cũ, sau: số 101, đã giao, 2 x Bún bò (ít cay), Combo trưa (Cơm gà + Trà đá), tổng 175000đ
+Hai đơn dùng chung món trong thực đơn: có</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/13-prototype/go">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

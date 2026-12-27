@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iterator: Bộ duyệt, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Iterator design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../21-iterator.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 21</small><h1>Iterator<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/21-iterator-java.html">Java</a><a href="../code/21-iterator-csharp.html">C#</a><a href="../code/21-iterator-python.html">Python</a><a href="../code/21-iterator-typescript.html" aria-current="page">TypeScript</a><a href="../code/21-iterator-go.html">Go</a><a href="../code/21-iterator-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/21-iterator/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: đọc đơn từ ba nguồn bằng một vòng lặp. Chạy: node main.ts</i>
+
+<i class="k">type</i> <i class="t">Order</i> = { code: <i class="k">string</i>; total: <i class="k">number</i> }
+<i class="k">type</i> <i class="t">Page</i> = { orders: <i class="t">Order</i>[]; next: <i class="k">number</i> | <i class="k">null</i> } <i class="c">// null nếu đây là trang cuối</i>
+
+<i class="k">const</i> pages: <i class="t">Record</i>&lt;<i class="k">number</i>, <i class="t">Page</i>&gt; = {
+  <i class="n">1</i>: { orders: [{ code: <i class="s">'D1'</i>, total: <i class="n">80_000</i> }, { code: <i class="s">'D2'</i>, total: <i class="n">95_000</i> }], next: <i class="n">2</i> },
+  <i class="n">2</i>: { orders: [{ code: <i class="s">'D3'</i>, total: <i class="n">210_000</i> }, { code: <i class="s">'D4'</i>, total: <i class="n">55_000</i> }], next: <i class="n">3</i> },
+  <i class="n">3</i>: { orders: [{ code: <i class="s">'D5'</i>, total: <i class="n">70_000</i> }], next: <i class="k">null</i> },
+}
+
+<i class="c">// Giả lập API của đối tác. In ra mỗi lần bị gọi để thấy lúc nào trang được tải.</i>
+<i class="k">function</i> fetchPage(<i class="k">number</i>: <i class="k">number</i>): <i class="t">Page</i> {
+  console.log(<i class="s">`  tải trang ${number}`</i>)
+  <i class="k">return</i> pages[<i class="k">number</i>]
+}
+
+<i class="c">// Đối tượng có hàm [Symbol.iterator] thì dùng được trong for...of.</i>
+<i class="c">// Dấu * biến hàm thành generator: mỗi yield đưa ra một đơn rồi tạm dừng.</i>
+<i class="k">const</i> partner: <i class="t">Iterable</i>&lt;<i class="t">Order</i>&gt; = {
+  *[<i class="t">Symbol</i>.iterator]() {
+    <i class="k">let</i> <i class="k">number</i>: <i class="k">number</i> | <i class="k">null</i> = <i class="n">1</i>
+    <i class="k">while</i> (<i class="k">number</i> !== <i class="k">null</i>) {
+      <i class="k">const</i> page: <i class="t">Page</i> = fetchPage(<i class="k">number</i>)
+      <i class="k">yield</i>* page.orders
+      <i class="k">number</i> = page.next
+    }
+  },
+}
+
+<i class="c">// Một vòng lặp cho mọi nguồn đơn.</i>
+<i class="k">function</i> report(name: <i class="k">string</i>, orders: <i class="t">Iterable</i>&lt;<i class="t">Order</i>&gt;): <i class="k">void</i> {
+  <i class="k">let</i> count = <i class="n">0</i>
+  <i class="k">let</i> sum = <i class="n">0</i>
+  <i class="k">for</i> (<i class="k">const</i> order <i class="k">of</i> orders) {
+    count++
+    sum += order.total
+  }
+  console.log(<i class="s">`${name}: ${count} đơn, ${sum}đ`</i>)
+}
+
+<i class="k">function</i> firstFrom(min: <i class="k">number</i>, orders: <i class="t">Iterable</i>&lt;<i class="t">Order</i>&gt;): <i class="t">Order</i> | <i class="k">undefined</i> {
+  <i class="k">for</i> (<i class="k">const</i> order <i class="k">of</i> orders) {
+    <i class="k">if</i> (order.total &gt;= min) <i class="k">return</i> order <i class="c">// dừng ở đây, trang sau không bị tải</i>
+  }
+  <i class="k">return</i> <i class="k">undefined</i>
+}
+
+<i class="k">const</i> counter: <i class="t">Order</i>[] = [{ code: <i class="s">'T1'</i>, total: <i class="n">90_000</i> }, { code: <i class="s">'T2'</i>, total: <i class="n">75_000</i> }]
+<i class="k">const</i> app = <i class="k">new</i> <i class="t">Map</i>&lt;<i class="k">string</i>, <i class="t">Order</i>&gt;([
+  [<i class="s">'A1'</i>, { code: <i class="s">'A1'</i>, total: <i class="n">120_000</i> }],
+  [<i class="s">'A2'</i>, { code: <i class="s">'A2'</i>, total: <i class="n">60_000</i> }],
+])
+
+report(<i class="s">'Tại quầy'</i>, counter)
+report(<i class="s">'Trên app'</i>, app.values())
+report(<i class="s">'Đối tác'</i>, partner)
+
+console.log(<i class="s">'Tìm đơn đầu tiên từ 200000đ của đối tác'</i>)
+console.log(<i class="s">`Thấy ${firstFrom(200_000, partner)?.code}`</i>)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Tại quầy: 2 đơn, 165000đ
+Trên app: 2 đơn, 180000đ
+  tải trang 1
+  tải trang 2
+  tải trang 3
+Đối tác: 5 đơn, 510000đ
+Tìm đơn đầu tiên từ 200000đ của đối tác
+  tải trang 1
+  tải trang 2
+Thấy D3</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/21-iterator/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

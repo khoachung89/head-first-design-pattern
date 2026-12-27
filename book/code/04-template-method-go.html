@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Template Method: Phương thức khuôn mẫu, Go · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Template Method design pattern in Go, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p1">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../04-template-method.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 1 · Chương 4</small><h1>Template Method<span>Go</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/04-template-method-java.html">Java</a><a href="../code/04-template-method-csharp.html">C#</a><a href="../code/04-template-method-python.html">Python</a><a href="../code/04-template-method-typescript.html">TypeScript</a><a href="../code/04-template-method-go.html" aria-current="page">Go</a><a href="../code/04-template-method-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Go 1.24 trở lên. Trong thư mục <code>chapters/04-template-method/go</code>, chạy <code>go run main.go</code>.</p>
+<figure class="code"><figcaption>main.go</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: báo cáo cuối ngày bằng Template Method. Chạy: go run main.go</i>
+<i class="k">package</i> main
+
+<i class="k">import</i> (
+	<i class="s">&quot;fmt&quot;</i>
+	<i class="s">&quot;strings&quot;</i>
+)
+
+<i class="k">type</i> <i class="t">Order</i> <i class="k">struct</i> {
+	<i class="t">Code</i>      <i class="k">string</i>
+	<i class="t">Total</i>     <i class="k">int</i>
+	<i class="t">Cancelled</i> <i class="k">bool</i>
+}
+
+
+<i class="c">// Format là những bước mỗi định dạng phải tự lo.</i>
+<i class="k">type</i> <i class="t">Format</i> <i class="k">interface</i> {
+	<i class="t">Header</i>() <i class="k">string</i>
+	<i class="t">Row</i>(o <i class="t">Order</i>) <i class="k">string</i>
+	<i class="t">Total</i>(sum <i class="k">int</i>) <i class="k">string</i>
+}
+
+<i class="c">// Noter là bước tùy chọn: định dạng nào có hàm Note thì được hỏi thêm.</i>
+<i class="k">type</i> <i class="t">Noter</i> <i class="k">interface</i> {
+	<i class="t">Note</i>(cancelled <i class="k">int</i>) <i class="k">string</i>
+}
+
+<i class="c">// Export giữ trình tự chung. Nó là hàm thường nên không ai ghi đè được.</i>
+<i class="k">func</i> <i class="t">Export</i>(f <i class="t">Format</i>, orders []<i class="t">Order</i>) <i class="k">string</i> {
+	lines := []<i class="k">string</i>{f.<i class="t">Header</i>()}
+	sum, cancelled := <i class="n">0</i>, <i class="n">0</i>
+	<i class="k">for</i> _, o := <i class="k">range</i> orders {
+		<i class="k">if</i> o.<i class="t">Cancelled</i> {
+			cancelled++
+			<i class="k">continue</i>
+		}
+		lines = append(lines, f.<i class="t">Row</i>(o))
+		sum += o.<i class="t">Total</i>
+	}
+	lines = append(lines, f.<i class="t">Total</i>(sum))
+	<i class="k">if</i> n, ok := f.(<i class="t">Noter</i>); ok &amp;&amp; cancelled &gt; <i class="n">0</i> {
+		lines = append(lines, n.<i class="t">Note</i>(cancelled))
+	}
+	<i class="k">return</i> strings.<i class="t">Join</i>(lines, <i class="s">&quot;\n&quot;</i>)
+}
+
+
+<i class="c">// Text là tin nhắn cho chủ quán đọc, nên nói rõ có đơn hủy.</i>
+<i class="k">type</i> <i class="t">Text</i> <i class="k">struct</i>{}
+
+<i class="k">func</i> (<i class="t">Text</i>) <i class="t">Header</i>() <i class="k">string</i>       { <i class="k">return</i> <i class="s">&quot;Báo cáo cuối ngày&quot;</i> }
+<i class="k">func</i> (<i class="t">Text</i>) <i class="t">Row</i>(o <i class="t">Order</i>) <i class="k">string</i>   { <i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;%s  %dđ&quot;</i>, o.<i class="t">Code</i>, o.<i class="t">Total</i>) }
+<i class="k">func</i> (<i class="t">Text</i>) <i class="t">Total</i>(sum <i class="k">int</i>) <i class="k">string</i> { <i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;Tổng: %dđ&quot;</i>, sum) }
+<i class="k">func</i> (<i class="t">Text</i>) <i class="t">Note</i>(n <i class="k">int</i>) <i class="k">string</i>    { <i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;Không tính %d đơn hủy&quot;</i>, n) }
+
+<i class="c">// CSV cho phần mềm kế toán, thêm một dòng lạ là đọc lỗi, nên không có Note.</i>
+<i class="k">type</i> <i class="t">CSV</i> <i class="k">struct</i>{}
+
+<i class="k">func</i> (<i class="t">CSV</i>) <i class="t">Header</i>() <i class="k">string</i>       { <i class="k">return</i> <i class="s">&quot;ma,tien&quot;</i> }
+<i class="k">func</i> (<i class="t">CSV</i>) <i class="t">Row</i>(o <i class="t">Order</i>) <i class="k">string</i>   { <i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;%s,%d&quot;</i>, o.<i class="t">Code</i>, o.<i class="t">Total</i>) }
+<i class="k">func</i> (<i class="t">CSV</i>) <i class="t">Total</i>(sum <i class="k">int</i>) <i class="k">string</i> { <i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;tong,%d&quot;</i>, sum) }
+
+<i class="c">// HTML là bảng trên trang quản lý, thêm sau cùng.</i>
+<i class="k">type</i> <i class="t">HTML</i> <i class="k">struct</i>{}
+
+<i class="k">func</i> (<i class="t">HTML</i>) <i class="t">Header</i>() <i class="k">string</i> { <i class="k">return</i> <i class="s">&quot;&lt;table&gt;&quot;</i> }
+<i class="k">func</i> (<i class="t">HTML</i>) <i class="t">Row</i>(o <i class="t">Order</i>) <i class="k">string</i> {
+	<i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;&lt;tr&gt;&lt;td&gt;%s&lt;/td&gt;&lt;td&gt;%dđ&lt;/td&gt;&lt;/tr&gt;&quot;</i>, o.<i class="t">Code</i>, o.<i class="t">Total</i>)
+}
+<i class="k">func</i> (<i class="t">HTML</i>) <i class="t">Total</i>(sum <i class="k">int</i>) <i class="k">string</i> {
+	<i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;&lt;tr&gt;&lt;th&gt;Tổng&lt;/th&gt;&lt;th&gt;%dđ&lt;/th&gt;&lt;/tr&gt;&lt;/table&gt;&quot;</i>, sum)
+}
+
+<i class="k">func</i> main() {
+	orders := []<i class="t">Order</i>{
+		{<i class="s">&quot;DH01&quot;</i>, <i class="n">120_000</i>, <i class="k">false</i>},
+		{<i class="s">&quot;DH02&quot;</i>, <i class="n">85_000</i>, <i class="k">true</i>}, <i class="c">// khách đã hủy</i>
+		{<i class="s">&quot;DH03&quot;</i>, <i class="n">64_000</i>, <i class="k">false</i>},
+	}
+	<i class="k">for</i> _, f := <i class="k">range</i> []<i class="t">Format</i>{<i class="t">Text</i>{}, <i class="t">CSV</i>{}, <i class="t">HTML</i>{}} {
+		fmt.<i class="t">Println</i>(<i class="t">Export</i>(f, orders))
+		fmt.<i class="t">Println</i>(<i class="s">&quot;---&quot;</i>)
+	}
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Báo cáo cuối ngày
+DH01  120000đ
+DH03  64000đ
+Tổng: 184000đ
+Không tính 1 đơn hủy
+---
+ma,tien
+DH01,120000
+DH03,64000
+tong,184000
+---
+&lt;table&gt;
+&lt;tr&gt;&lt;td&gt;DH01&lt;/td&gt;&lt;td&gt;120000đ&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;DH03&lt;/td&gt;&lt;td&gt;64000đ&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;th&gt;Tổng&lt;/th&gt;&lt;th&gt;184000đ&lt;/th&gt;&lt;/tr&gt;&lt;/table&gt;
+---</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/04-template-method/go">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

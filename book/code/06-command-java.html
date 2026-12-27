@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command: Mệnh lệnh, Java · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Command design pattern in Java, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p1">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../06-command.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 1 · Chương 6</small><h1>Command<span>Java</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/06-command-java.html" aria-current="page">Java</a><a href="../code/06-command-csharp.html">C#</a><a href="../code/06-command-python.html">Python</a><a href="../code/06-command-typescript.html">TypeScript</a><a href="../code/06-command-go.html">Go</a><a href="../code/06-command-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần JDK 21 trở lên. Trong thư mục <code>chapters/06-command/java</code>, chạy <code>java Main.java</code>.</p>
+<figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">import</i> java.util.*;
+<i class="k">import</i> java.util.stream.<i class="t">Collectors</i>;
+
+<i class="c">// Món Tới: sửa đơn có hoàn tác và làm lại bằng Command. Chạy: java Main.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Main</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">Order</i> order = <i class="k">new</i> <i class="t">Order</i>();
+        <i class="t">History</i> history = <i class="k">new</i> <i class="t">History</i>();
+
+        history.run(<i class="k">new</i> <i class="t">AddDish</i>(order, <i class="s">&quot;Phở&quot;</i>, <i class="n">2</i>));
+        history.run(<i class="k">new</i> <i class="t">AddDish</i>(order, <i class="s">&quot;Trà đá&quot;</i>, <i class="n">3</i>));
+        history.run(<i class="k">new</i> <i class="t">SetQuantity</i>(order, <i class="s">&quot;Trà đá&quot;</i>, <i class="n">5</i>));
+        <i class="t">System</i>.out.println(<i class="s">&quot;Sau 3 lần sửa: &quot;</i> + order);
+
+        history.undo();
+        <i class="t">System</i>.out.println(<i class="s">&quot;Hoàn tác: &quot;</i> + order);
+        history.undo();
+        <i class="t">System</i>.out.println(<i class="s">&quot;Hoàn tác: &quot;</i> + order);
+        history.redo();
+        <i class="t">System</i>.out.println(<i class="s">&quot;Làm lại: &quot;</i> + order);
+
+        history.run(<i class="k">new</i> <i class="t">Macro</i>(<i class="s">&quot;Suất gia đình&quot;</i>, <i class="t">List</i>.of(     <i class="c">// một nút, ba việc</i>
+            <i class="k">new</i> <i class="t">AddDish</i>(order, <i class="s">&quot;Cơm gà&quot;</i>, <i class="n">4</i>),
+            <i class="k">new</i> <i class="t">AddDish</i>(order, <i class="s">&quot;Canh chua&quot;</i>, <i class="n">1</i>),
+            <i class="k">new</i> <i class="t">SetNote</i>(order, <i class="s">&quot;thêm 4 chén&quot;</i>))));
+        <i class="t">System</i>.out.println(<i class="s">&quot;Suất gia đình: &quot;</i> + order);
+        history.undo();
+        <i class="t">System</i>.out.println(<i class="s">&quot;Hoàn tác: &quot;</i> + order);
+        <i class="t">System</i>.out.println(<i class="s">&quot;Nhật ký: &quot;</i> + history);
+    }
+}
+
+<i class="k">interface</i> <i class="t">Command</i> {
+    <i class="k">void</i> run();
+    <i class="k">void</i> undo();
+    <i class="t">String</i> name();
+}
+
+<i class="c">/** Mỗi mệnh lệnh tự nhớ điều nó cần để quay lại. */</i>
+<i class="k">class</i> <i class="t">AddDish</i> <i class="k">implements</i> <i class="t">Command</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Order</i> order;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i> dish;
+    <i class="k">private</i> <i class="k">final</i> <i class="k">int</i> qty;
+
+    <i class="t">AddDish</i>(<i class="t">Order</i> order, <i class="t">String</i> dish, <i class="k">int</i> qty) {
+        <i class="k">this</i>.order = order;
+        <i class="k">this</i>.dish = dish;
+        <i class="k">this</i>.qty = qty;
+    }
+    <i class="k">public</i> <i class="k">void</i> run()    { order.set(dish, order.quantity(dish) + qty); }
+    <i class="k">public</i> <i class="k">void</i> undo()   { order.set(dish, order.quantity(dish) - qty); }
+    <i class="k">public</i> <i class="t">String</i> name() { <i class="k">return</i> <i class="s">&quot;thêm &quot;</i> + qty + <i class="s">&quot; &quot;</i> + dish; }
+}
+
+<i class="k">class</i> <i class="t">SetQuantity</i> <i class="k">implements</i> <i class="t">Command</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Order</i> order;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i> dish;
+    <i class="k">private</i> <i class="k">final</i> <i class="k">int</i> qty;
+    <i class="k">private</i> <i class="k">int</i> old;                            <i class="c">// chỉ biết được lúc chạy</i>
+
+    <i class="t">SetQuantity</i>(<i class="t">Order</i> order, <i class="t">String</i> dish, <i class="k">int</i> qty) {
+        <i class="k">this</i>.order = order;
+        <i class="k">this</i>.dish = dish;
+        <i class="k">this</i>.qty = qty;
+    }
+    <i class="k">public</i> <i class="k">void</i> run()    { old = order.quantity(dish); order.set(dish, qty); }
+    <i class="k">public</i> <i class="k">void</i> undo()   { order.set(dish, old); }
+    <i class="k">public</i> <i class="t">String</i> name() { <i class="k">return</i> <i class="s">&quot;đổi &quot;</i> + dish + <i class="s">&quot; thành &quot;</i> + qty; }
+}
+
+<i class="k">class</i> <i class="t">SetNote</i> <i class="k">implements</i> <i class="t">Command</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Order</i> order;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i> note;
+    <i class="k">private</i> <i class="t">String</i> old;
+
+    <i class="t">SetNote</i>(<i class="t">Order</i> order, <i class="t">String</i> note) { <i class="k">this</i>.order = order; <i class="k">this</i>.note = note; }
+    <i class="k">public</i> <i class="k">void</i> run()    { old = order.note; order.note = note; }
+    <i class="k">public</i> <i class="k">void</i> undo()   { order.note = old; }
+    <i class="k">public</i> <i class="t">String</i> name() { <i class="k">return</i> <i class="s">&quot;ghi chú: &quot;</i> + note; }
+}
+
+<i class="c">/** Nhiều mệnh lệnh gộp thành một, nên hoàn tác một lần là hết. */</i>
+<i class="k">record</i> <i class="t">Macro</i>(<i class="t">String</i> name, <i class="t">List</i>&lt;<i class="t">Command</i>&gt; steps) <i class="k">implements</i> <i class="t">Command</i> {
+    <i class="k">public</i> <i class="k">void</i> run()  { steps.forEach(<i class="t">Command</i>::run); }
+    <i class="k">public</i> <i class="k">void</i> undo() { steps.reversed().forEach(<i class="t">Command</i>::undo); }     <i class="c">// lùi từ việc cuối</i>
+}
+
+<i class="c">/** Nơi bấm nút. Nó không biết mệnh lệnh nào làm việc gì. */</i>
+<i class="k">class</i> <i class="t">History</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Deque</i>&lt;<i class="t">Command</i>&gt; done = <i class="k">new</i> <i class="t">ArrayDeque</i>&lt;&gt;(), undone = <i class="k">new</i> <i class="t">ArrayDeque</i>&lt;&gt;();
+
+    <i class="k">void</i> run(<i class="t">Command</i> c) {
+        c.run();
+        done.addLast(c);
+        undone.clear();                         <i class="c">// đã rẽ sang hướng khác, hết đường làm lại</i>
+    }
+    <i class="k">void</i> undo() {
+        <i class="k">if</i> (done.isEmpty()) <i class="k">return</i>;
+        <i class="t">Command</i> c = done.removeLast();
+        c.undo();
+        undone.addLast(c);
+    }
+    <i class="k">void</i> redo() {
+        <i class="k">if</i> (undone.isEmpty()) <i class="k">return</i>;
+        <i class="t">Command</i> c = undone.removeLast();
+        c.run();
+        done.addLast(c);
+    }
+    <i class="k">@Override</i> <i class="k">public</i> <i class="t">String</i> toString() {
+        <i class="k">return</i> done.stream().map(<i class="t">Command</i>::name).collect(<i class="t">Collectors</i>.joining(<i class="s">&quot; | &quot;</i>));
+    }
+}
+
+<i class="c">/** Nơi làm thật: đơn hàng không biết gì về mệnh lệnh hay lịch sử. */</i>
+<i class="k">class</i> <i class="t">Order</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Map</i>&lt;<i class="t">String</i>, <i class="t">Integer</i>&gt; dishes = <i class="k">new</i> <i class="t">LinkedHashMap</i>&lt;&gt;();
+    <i class="t">String</i> note = <i class="s">&quot;&quot;</i>;
+
+    <i class="k">int</i> quantity(<i class="t">String</i> dish) { <i class="k">return</i> dishes.getOrDefault(dish, <i class="n">0</i>); }
+    <i class="k">void</i> set(<i class="t">String</i> dish, <i class="k">int</i> qty) { dishes.put(dish, qty); }   <i class="c">// số 0 là không có món</i>
+
+    <i class="k">@Override</i> <i class="k">public</i> <i class="t">String</i> toString() {
+        <i class="t">String</i> list = dishes.entrySet().stream().filter(e -&gt; e.getValue() &gt; <i class="n">0</i>)
+            .map(e -&gt; e.getKey() + <i class="s">&quot; &quot;</i> + e.getValue()).collect(<i class="t">Collectors</i>.joining(<i class="s">&quot;, &quot;</i>));
+        <i class="k">return</i> note.isEmpty() ? list : list + <i class="s">&quot; (&quot;</i> + note + <i class="s">&quot;)&quot;</i>;
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Sau 3 lần sửa: Phở 2, Trà đá 5
+Hoàn tác: Phở 2, Trà đá 3
+Hoàn tác: Phở 2
+Làm lại: Phở 2, Trà đá 3
+Suất gia đình: Phở 2, Trà đá 3, Cơm gà 4, Canh chua 1 (thêm 4 chén)
+Hoàn tác: Phở 2, Trà đá 3
+Nhật ký: thêm 2 Phở | thêm 3 Trà đá</code></pre></figure>
+<h2>Bản đầu tiên, trước khi dùng mẫu</h2><figure class="code"><figcaption>Before.java</figcaption><pre tabindex="0"><code><i class="k">import</i> java.util.<i class="t">LinkedHashMap</i>;
+<i class="k">import</i> java.util.<i class="t">Map</i>;
+<i class="k">import</i> java.util.stream.<i class="t">Collectors</i>;
+
+<i class="c">// Món Tới, bản đầu tiên: chỉ nhớ việc gần nhất để hoàn tác. Chạy: java Before.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Before</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">Editor</i> editor = <i class="k">new</i> <i class="t">Editor</i>();
+        editor.add(<i class="s">&quot;Phở&quot;</i>, <i class="n">2</i>);
+        editor.add(<i class="s">&quot;Trà đá&quot;</i>, <i class="n">3</i>);
+        editor.add(<i class="s">&quot;Trà đá&quot;</i>, <i class="n">2</i>);                <i class="c">// khách gọi thêm</i>
+        show(<i class="s">&quot;Đơn đang có&quot;</i>, editor);
+
+        editor.undo();
+        show(<i class="s">&quot;Hoàn tác lần 1&quot;</i>, editor);
+        editor.undo();
+        show(<i class="s">&quot;Hoàn tác lần 2&quot;</i>, editor);
+    }
+
+    <i class="k">static</i> <i class="k">void</i> show(<i class="t">String</i> label, <i class="t">Editor</i> e) {
+        <i class="t">System</i>.out.println(label + <i class="s">&quot;: &quot;</i> + e.dishes.entrySet().stream()
+            .map(d -&gt; d.getKey() + <i class="s">&quot; &quot;</i> + d.getValue()).collect(<i class="t">Collectors</i>.joining(<i class="s">&quot;, &quot;</i>)));
+    }
+}
+
+<i class="k">class</i> <i class="t">Editor</i> {
+    <i class="k">final</i> <i class="t">Map</i>&lt;<i class="t">String</i>, <i class="t">Integer</i>&gt; dishes = <i class="k">new</i> <i class="t">LinkedHashMap</i>&lt;&gt;();
+    <i class="k">private</i> <i class="t">String</i> lastAction = <i class="s">&quot;&quot;</i>, lastDish;   <i class="c">// chỉ nhớ một việc</i>
+    <i class="k">private</i> <i class="k">int</i> lastQty;
+
+    <i class="k">void</i> add(<i class="t">String</i> dish, <i class="k">int</i> qty) {
+        lastAction = <i class="s">&quot;them&quot;</i>; lastDish = dish; lastQty = qty;
+        dishes.merge(dish, qty, <i class="t">Integer</i>::sum);
+    }
+
+    <i class="k">void</i> setQuantity(<i class="t">String</i> dish, <i class="k">int</i> qty) {
+        lastAction = <i class="s">&quot;doi&quot;</i>; lastDish = dish; lastQty = dishes.getOrDefault(dish, <i class="n">0</i>);
+        dishes.put(dish, qty);
+    }
+
+    <i class="k">void</i> undo() {
+        <i class="k">if</i> (lastAction.equals(<i class="s">&quot;them&quot;</i>)) dishes.merge(lastDish, -lastQty, <i class="t">Integer</i>::sum);
+        <i class="k">if</i> (lastAction.equals(<i class="s">&quot;doi&quot;</i>)) dishes.put(lastDish, lastQty);
+    }
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Đơn đang có: Phở 2, Trà đá 5
+Hoàn tác lần 1: Phở 2, Trà đá 3
+Hoàn tác lần 2: Phở 2, Trà đá 1</code></pre></figure>
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/06-command/java">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

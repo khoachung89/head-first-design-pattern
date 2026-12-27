@@ -1,0 +1,9 @@
+[Danh sách] M1: chờ nấu | M2: chờ nấu
+-- đầu bếp chạm M1
+[Danh sách] M1: đang nấu | M2: chờ nấu
+[Đếm] còn 2 món
+-- đầu bếp chạm M1 lần nữa
+[Danh sách] M1: xong | M2: chờ nấu
+[Đếm] còn 1 món
+-- chạm M2 trên màn hình treo tường
+Màn hình này chỉ để xem

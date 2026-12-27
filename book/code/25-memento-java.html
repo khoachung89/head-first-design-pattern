@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memento: Bản ghi nhớ, Java · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Memento design pattern in Java, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../25-memento.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 25</small><h1>Memento<span>Java</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/25-memento-java.html" aria-current="page">Java</a><a href="../code/25-memento-csharp.html">C#</a><a href="../code/25-memento-python.html">Python</a><a href="../code/25-memento-typescript.html">TypeScript</a><a href="../code/25-memento-go.html">Go</a><a href="../code/25-memento-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần JDK 21 trở lên. Trong thư mục <code>chapters/25-memento/java</code>, chạy <code>java Main.java</code>.</p>
+<figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">import</i> java.util.<i class="t">ArrayDeque</i>;
+<i class="k">import</i> java.util.<i class="t">ArrayList</i>;
+<i class="k">import</i> java.util.<i class="t">Deque</i>;
+<i class="k">import</i> java.util.<i class="t">List</i>;
+
+<i class="c">// Món Tới: lưu nháp giỏ hàng và quay lại bằng Memento. Chạy: java Main.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Main</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">Cart</i> cart = <i class="k">new</i> <i class="t">Cart</i>();
+        <i class="t">Drafts</i> drafts = <i class="k">new</i> <i class="t">Drafts</i>(<i class="n">20</i>);
+        cart.add(<i class="k">new</i> <i class="t">Item</i>(<i class="s">&quot;Cơm tấm&quot;</i>, <i class="n">50_000</i>));
+        cart.add(<i class="k">new</i> <i class="t">Item</i>(<i class="s">&quot;Trà đào&quot;</i>, <i class="n">30_000</i>));
+        cart.setNote(<i class="s">&quot;ít cay&quot;</i>);
+        cart.setVoucher(<i class="k">new</i> <i class="t">Voucher</i>(<i class="s">&quot;TRUA20&quot;</i>, <i class="n">20_000</i>));
+        <i class="t">System</i>.out.println(<i class="s">&quot;Ban đầu:   &quot;</i> + cart);
+
+        drafts.push(cart.save());
+        cart.add(<i class="k">new</i> <i class="t">Item</i>(<i class="s">&quot;Lẩu bò&quot;</i>, <i class="n">250_000</i>));
+        <i class="t">System</i>.out.println(<i class="s">&quot;Sửa lần 1: &quot;</i> + cart);
+
+        drafts.push(cart.save());
+        cart.remove(<i class="s">&quot;Trà đào&quot;</i>);
+        cart.setVoucher(<i class="k">null</i>);
+        <i class="t">System</i>.out.println(<i class="s">&quot;Sửa lần 2: &quot;</i> + cart);
+
+        <i class="k">while</i> (!drafts.isEmpty()) {
+            cart.restore(drafts.pop());
+            <i class="t">System</i>.out.println(<i class="s">&quot;Quay lại:  &quot;</i> + cart);
+        }
+    }
+}
+
+<i class="k">record</i> <i class="t">Item</i>(<i class="t">String</i> name, <i class="k">int</i> price) {}
+<i class="k">record</i> <i class="t">Voucher</i>(<i class="t">String</i> code, <i class="k">int</i> amount) {}
+
+<i class="k">class</i> <i class="t">Cart</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">List</i>&lt;<i class="t">Item</i>&gt; items = <i class="k">new</i> <i class="t">ArrayList</i>&lt;&gt;();
+    <i class="k">private</i> <i class="t">String</i> note = <i class="s">&quot;&quot;</i>;
+    <i class="k">private</i> <i class="t">Voucher</i> voucher;                    <i class="c">// null nếu không dùng mã</i>
+
+    <i class="c">/** Bản ghi nhớ. Mọi thứ bên trong là private: chỉ Cart đọc được. */</i>
+    <i class="k">static</i> <i class="k">final</i> <i class="k">class</i> <i class="t">Draft</i> {
+        <i class="k">private</i> <i class="k">final</i> <i class="t">List</i>&lt;<i class="t">Item</i>&gt; items;
+        <i class="k">private</i> <i class="k">final</i> <i class="t">String</i> note;
+        <i class="k">private</i> <i class="k">final</i> <i class="t">Voucher</i> voucher;
+
+        <i class="k">private</i> <i class="t">Draft</i>(<i class="t">Cart</i> c) {
+            items = <i class="t">List</i>.copyOf(c.items);       <i class="c">// chép danh sách, không giữ chung</i>
+            note = c.note;
+            voucher = c.voucher;
+        }
+    }
+
+    <i class="t">Draft</i> save() { <i class="k">return</i> <i class="k">new</i> <i class="t">Draft</i>(<i class="k">this</i>); }
+
+    <i class="k">void</i> restore(<i class="t">Draft</i> d) {
+        items.clear();
+        items.addAll(d.items);
+        note = d.note;
+        voucher = d.voucher;
+    }
+
+    <i class="k">void</i> add(<i class="t">Item</i> item) { items.add(item); }
+    <i class="k">void</i> remove(<i class="t">String</i> name) { items.removeIf(i -&gt; i.name().equals(name)); }
+    <i class="k">void</i> setNote(<i class="t">String</i> note) { <i class="k">this</i>.note = note; }
+    <i class="k">void</i> setVoucher(<i class="t">Voucher</i> voucher) { <i class="k">this</i>.voucher = voucher; }
+
+    <i class="k">int</i> toPay() {
+        <i class="k">int</i> sum = items.stream().mapToInt(<i class="t">Item</i>::price).sum();
+        <i class="k">return</i> <i class="t">Math</i>.max(<i class="n">0</i>, sum - (voucher == <i class="k">null</i> ? <i class="n">0</i> : voucher.amount()));
+    }
+
+    <i class="k">@Override</i> <i class="k">public</i> <i class="t">String</i> toString() {
+        <i class="k">return</i> <i class="t">String</i>.join(<i class="s">&quot;, &quot;</i>, items.stream().map(<i class="t">Item</i>::name).toList())
+            + <i class="s">&quot; | &quot;</i> + note + <i class="s">&quot; | &quot;</i> + (voucher == <i class="k">null</i> ? <i class="s">&quot;không mã&quot;</i> : voucher.code())
+            + <i class="s">&quot; | &quot;</i> + toPay() + <i class="s">&quot;đ&quot;</i>;
+    }
+}
+
+<i class="c">/** Người giữ: cất và trả lại đúng thứ tự, không biết bên trong bản nháp có gì. */</i>
+<i class="k">class</i> <i class="t">Drafts</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Deque</i>&lt;<i class="t">Cart</i>.<i class="t">Draft</i>&gt; stack = <i class="k">new</i> <i class="t">ArrayDeque</i>&lt;&gt;();
+    <i class="k">private</i> <i class="k">final</i> <i class="k">int</i> max;
+
+    <i class="t">Drafts</i>(<i class="k">int</i> max) { <i class="k">this</i>.max = max; }
+
+    <i class="k">void</i> push(<i class="t">Cart</i>.<i class="t">Draft</i> draft) {
+        <i class="k">if</i> (stack.size() == max) stack.removeLast();        <i class="c">// đầy thì bỏ bản cũ nhất</i>
+        stack.push(draft);
+    }
+
+    <i class="t">Cart</i>.<i class="t">Draft</i> pop() { <i class="k">return</i> stack.pop(); }
+    <i class="k">boolean</i> isEmpty() { <i class="k">return</i> stack.isEmpty(); }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Ban đầu:   Cơm tấm, Trà đào | ít cay | TRUA20 | 60000đ
+Sửa lần 1: Cơm tấm, Trà đào, Lẩu bò | ít cay | TRUA20 | 310000đ
+Sửa lần 2: Cơm tấm, Lẩu bò | ít cay | không mã | 300000đ
+Quay lại:  Cơm tấm, Trà đào, Lẩu bò | ít cay | TRUA20 | 310000đ
+Quay lại:  Cơm tấm, Trà đào | ít cay | TRUA20 | 60000đ</code></pre></figure>
+<h2>Bản đầu tiên, trước khi dùng mẫu</h2><figure class="code"><figcaption>Before.java</figcaption><pre tabindex="0"><code><i class="k">import</i> java.util.<i class="t">ArrayList</i>;
+<i class="k">import</i> java.util.<i class="t">List</i>;
+
+<i class="c">// Món Tới, bản đầu tiên: màn hình tự chép giỏ hàng ra ngoài. Chạy: java Before.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Before</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">Cart</i> cart = <i class="k">new</i> <i class="t">Cart</i>();
+        cart.items.add(<i class="k">new</i> <i class="t">Item</i>(<i class="s">&quot;Cơm tấm&quot;</i>, <i class="n">50_000</i>));
+        cart.items.add(<i class="k">new</i> <i class="t">Item</i>(<i class="s">&quot;Trà đào&quot;</i>, <i class="n">30_000</i>));
+        cart.note = <i class="s">&quot;ít cay&quot;</i>;
+        cart.voucher = <i class="k">new</i> <i class="t">Voucher</i>(<i class="s">&quot;TRUA20&quot;</i>, <i class="n">20_000</i>);
+        <i class="t">System</i>.out.println(<i class="s">&quot;Lúc lưu nháp:  &quot;</i> + cart);
+
+        <i class="t">DraftScreen</i> screen = <i class="k">new</i> <i class="t">DraftScreen</i>();
+        screen.save(cart);
+        cart.items.add(<i class="k">new</i> <i class="t">Item</i>(<i class="s">&quot;Lẩu bò&quot;</i>, <i class="n">250_000</i>));
+        cart.voucher = <i class="k">null</i>;                            <i class="c">// khách gỡ mã</i>
+        <i class="t">System</i>.out.println(<i class="s">&quot;Sửa lung tung: &quot;</i> + cart);
+
+        screen.back(cart);
+        <i class="t">System</i>.out.println(<i class="s">&quot;Quay lại nháp: &quot;</i> + cart);
+    }
+}
+
+<i class="k">class</i> <i class="t">DraftScreen</i> {
+    <i class="k">private</i> <i class="t">List</i>&lt;<i class="t">Item</i>&gt; items;
+    <i class="k">private</i> <i class="t">String</i> note;
+
+    <i class="k">void</i> save(<i class="t">Cart</i> cart) {
+        items = <i class="k">new</i> <i class="t">ArrayList</i>&lt;&gt;(cart.items);
+        note = cart.note;
+    }
+
+    <i class="k">void</i> back(<i class="t">Cart</i> cart) {
+        cart.items = <i class="k">new</i> <i class="t">ArrayList</i>&lt;&gt;(items);
+        cart.note = note;
+    }
+}
+
+<i class="k">class</i> <i class="t">Cart</i> {
+    <i class="t">List</i>&lt;<i class="t">Item</i>&gt; items = <i class="k">new</i> <i class="t">ArrayList</i>&lt;&gt;();       <i class="c">// phải mở ra thì màn hình mới chép được</i>
+    <i class="t">String</i> note = <i class="s">&quot;&quot;</i>;
+    <i class="t">Voucher</i> voucher;                            <i class="c">// thêm sau, màn hình chưa biết</i>
+
+    <i class="k">int</i> toPay() {
+        <i class="k">int</i> sum = items.stream().mapToInt(<i class="t">Item</i>::price).sum();
+        <i class="k">return</i> <i class="t">Math</i>.max(<i class="n">0</i>, sum - (voucher == <i class="k">null</i> ? <i class="n">0</i> : voucher.amount()));
+    }
+
+    <i class="k">@Override</i> <i class="k">public</i> <i class="t">String</i> toString() {
+        <i class="k">return</i> <i class="t">String</i>.join(<i class="s">&quot;, &quot;</i>, items.stream().map(<i class="t">Item</i>::name).toList())
+            + <i class="s">&quot; | &quot;</i> + note + <i class="s">&quot; | &quot;</i> + (voucher == <i class="k">null</i> ? <i class="s">&quot;không mã&quot;</i> : voucher.code())
+            + <i class="s">&quot; | &quot;</i> + toPay() + <i class="s">&quot;đ&quot;</i>;
+    }
+}
+
+<i class="k">record</i> <i class="t">Item</i>(<i class="t">String</i> name, <i class="k">int</i> price) {}
+<i class="k">record</i> <i class="t">Voucher</i>(<i class="t">String</i> code, <i class="k">int</i> amount) {}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Lúc lưu nháp:  Cơm tấm, Trà đào | ít cay | TRUA20 | 60000đ
+Sửa lung tung: Cơm tấm, Trà đào, Lẩu bò | ít cay | không mã | 330000đ
+Quay lại nháp: Cơm tấm, Trà đào | ít cay | không mã | 80000đ</code></pre></figure>
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/25-memento/java">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

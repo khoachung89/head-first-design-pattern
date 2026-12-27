@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mẫu kết hợp và MVC, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Mẫu kết hợp và MVC design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p6">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../26-mau-ket-hop.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 6 · Chương 26</small><h1>Mẫu kết hợp và MVC<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/26-mau-ket-hop-java.html">Java</a><a href="../code/26-mau-ket-hop-csharp.html">C#</a><a href="../code/26-mau-ket-hop-python.html">Python</a><a href="../code/26-mau-ket-hop-typescript.html">TypeScript</a><a href="../code/26-mau-ket-hop-go.html">Go</a><a href="../code/26-mau-ket-hop-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/26-mau-ket-hop/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: bảng bếp viết theo MVC. Chạy: rustc main.rs &amp;&amp; ./main</i>
+
+<i class="k">const</i> <i class="t">STEPS</i>: [&amp;<i class="k">str</i>; <i class="n">3</i>] = [<i class="s">&quot;chờ nấu&quot;</i>, <i class="s">&quot;đang nấu&quot;</i>, <i class="s">&quot;xong&quot;</i>];
+
+<i class="k">struct</i> <i class="t">Ticket</i> {
+    code: &amp;'static <i class="k">str</i>,
+    step: <i class="k">usize</i>,
+}
+
+<i class="k">impl</i> <i class="t">Ticket</i> {
+    <i class="k">fn</i> status(&amp;<i class="k">self</i>) -&gt; &amp;'static <i class="k">str</i> {
+        <i class="t">STEPS</i>[<i class="k">self</i>.step]
+    }
+    <i class="k">fn</i> done(&amp;<i class="k">self</i>) -&gt; <i class="k">bool</i> {
+        <i class="k">self</i>.step == <i class="t">STEPS</i>.len() - <i class="n">1</i>
+    }
+}
+
+<i class="c">/// Model: giữ dữ liệu và luật. Không biết có màn hình nào.</i>
+<i class="k">struct</i> <i class="t">KitchenModel</i> {
+    tickets: <i class="t">Vec</i>&lt;<i class="t">Ticket</i>&gt;,
+}
+
+<i class="k">impl</i> <i class="t">KitchenModel</i> {
+    <i class="k">fn</i> new(codes: &amp;[&amp;'static <i class="k">str</i>]) -&gt; <i class="k">Self</i> {
+        <i class="k">let</i> tickets = codes.iter().map(|&amp;code| <i class="t">Ticket</i> { code, step: <i class="n">0</i> }).collect();
+        <i class="k">Self</i> { tickets }
+    }
+    <i class="k">fn</i> advance(&amp;<i class="k">mut</i> <i class="k">self</i>, code: &amp;<i class="k">str</i>) {
+        <i class="k">if</i> <i class="k">let</i> <i class="t">Some</i>(t) = <i class="k">self</i>.tickets.iter_mut().find(|t| t.code == code &amp;&amp; !t.done()) {
+            t.step += <i class="n">1</i>;
+        }
+    }
+}
+
+<i class="c">/// Người dùng không sửa model trực tiếp, họ gửi một tin nhắn.</i>
+<i class="k">enum</i> <i class="t">Message</i> {
+    <i class="t">Advance</i>(<i class="t">String</i>),
+    <i class="t">Refused</i>,
+}
+
+<i class="c">/// View chỉ đọc model rồi vẽ, không giữ tham chiếu lâu dài.</i>
+<i class="k">type</i> <i class="t">View</i> = <i class="k">fn</i>(&amp;<i class="t">KitchenModel</i>);
+
+<i class="c">/// Controller: dịch một lần chạm thành tin nhắn.</i>
+<i class="k">type</i> <i class="t">Controller</i> = <i class="k">fn</i>(&amp;<i class="k">str</i>) -&gt; <i class="t">Message</i>;
+
+<i class="k">struct</i> <i class="t">App</i> {
+    model: <i class="t">KitchenModel</i>, <i class="c">// chỉ một chủ sở hữu, nên không cần Rc hay RefCell</i>
+    views: <i class="t">Vec</i>&lt;<i class="t">View</i>&gt;,
+}
+
+<i class="k">impl</i> <i class="t">App</i> {
+    <i class="k">fn</i> tap(&amp;<i class="k">mut</i> <i class="k">self</i>, controller: <i class="t">Controller</i>, code: &amp;<i class="k">str</i>) {
+        <i class="k">match</i> controller(code) {
+            <i class="t">Message</i>::<i class="t">Advance</i>(code) =&gt; {
+                <i class="k">self</i>.model.advance(&amp;code);
+                <i class="k">self</i>.views.iter().for_each(|draw| draw(&amp;<i class="k">self</i>.model));
+            }
+            <i class="t">Message</i>::<i class="t">Refused</i> =&gt; println!(<i class="s">&quot;Màn hình này chỉ để xem&quot;</i>),
+        }
+    }
+}
+
+<i class="k">fn</i> list_view(m: &amp;<i class="t">KitchenModel</i>) {
+    <i class="k">let</i> parts: <i class="t">Vec</i>&lt;_&gt; = m.tickets.iter().map(|t| format!(<i class="s">&quot;{}: {}&quot;</i>, t.code, t.status())).collect();
+    println!(<i class="s">&quot;[Danh sách] {}&quot;</i>, parts.join(<i class="s">&quot; | &quot;</i>));
+}
+
+<i class="k">fn</i> count_view(m: &amp;<i class="t">KitchenModel</i>) {
+    println!(<i class="s">&quot;[Đếm] còn {} món&quot;</i>, m.tickets.iter().filter(|t| !t.done()).count());
+}
+
+<i class="k">fn</i> main() {
+    <i class="k">let</i> chef: <i class="t">Controller</i> = |code| <i class="t">Message</i>::<i class="t">Advance</i>(code.to_string());
+    <i class="k">let</i> read_only: <i class="t">Controller</i> = |_| <i class="t">Message</i>::<i class="t">Refused</i>;
+    <i class="k">let</i> model = <i class="t">KitchenModel</i>::new(&amp;[<i class="s">&quot;M1&quot;</i>, <i class="s">&quot;M2&quot;</i>]);
+    <i class="k">let</i> <i class="k">mut</i> app = <i class="t">App</i> { model, views: vec![list_view, count_view] };
+
+    list_view(&amp;app.model);
+    println!(<i class="s">&quot;-- đầu bếp chạm M1&quot;</i>);
+    app.tap(chef, <i class="s">&quot;M1&quot;</i>);
+    println!(<i class="s">&quot;-- đầu bếp chạm M1 lần nữa&quot;</i>);
+    app.tap(chef, <i class="s">&quot;M1&quot;</i>);
+    println!(<i class="s">&quot;-- chạm M2 trên màn hình treo tường&quot;</i>);
+    app.tap(read_only, <i class="s">&quot;M2&quot;</i>);
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>[Danh sách] M1: chờ nấu | M2: chờ nấu
+-- đầu bếp chạm M1
+[Danh sách] M1: đang nấu | M2: chờ nấu
+[Đếm] còn 2 món
+-- đầu bếp chạm M1 lần nữa
+[Danh sách] M1: xong | M2: chờ nấu
+[Đếm] còn 1 món
+-- chạm M2 trên màn hình treo tường
+Màn hình này chỉ để xem</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/26-mau-ket-hop/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

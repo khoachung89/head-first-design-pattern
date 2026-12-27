@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Composite: Cấu trúc cây, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Composite design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../20-composite.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 20</small><h1>Composite<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/20-composite-java.html">Java</a><a href="../code/20-composite-csharp.html">C#</a><a href="../code/20-composite-python.html">Python</a><a href="../code/20-composite-typescript.html" aria-current="page">TypeScript</a><a href="../code/20-composite-go.html">Go</a><a href="../code/20-composite-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/20-composite/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: doanh thu theo khu vực bằng Composite. Chạy: node main.ts</i>
+
+<i class="c">// Cây là một kiểu gọi lại chính nó: một khu vực là quán, hoặc nhóm các khu vực.</i>
+<i class="k">type</i> <i class="t">Shop</i> = { kind: <i class="s">'shop'</i>; name: <i class="k">string</i>; sold: <i class="k">number</i> }
+<i class="k">type</i> <i class="t">Group</i> = { kind: <i class="s">'group'</i>; name: <i class="k">string</i>; children: <i class="t">Area</i>[] }
+<i class="k">type</i> <i class="t">Area</i> = <i class="t">Shop</i> | <i class="t">Group</i>
+
+<i class="k">const</i> shop = (name: <i class="k">string</i>, sold: <i class="k">number</i>): <i class="t">Shop</i> =&gt; ({ kind: <i class="s">'shop'</i>, name, sold })
+<i class="k">const</i> group = (name: <i class="k">string</i>, ...children: <i class="t">Area</i>[]): <i class="t">Group</i> =&gt; ({ kind: <i class="s">'group'</i>, name, children })
+
+<i class="c">// Mỗi câu hỏi là một hàm đệ quy: quán tự trả lời, nhóm hỏi lại từng phần tử con.</i>
+<i class="k">function</i> revenue(a: <i class="t">Area</i>): <i class="k">number</i> {
+  <i class="k">if</i> (a.kind === <i class="s">'shop'</i>) <i class="k">return</i> a.sold
+  <i class="k">return</i> a.children.reduce((sum, child) =&gt; sum + revenue(child), <i class="n">0</i>)
+}
+
+<i class="k">function</i> shopCount(a: <i class="t">Area</i>): <i class="k">number</i> {
+  <i class="k">if</i> (a.kind === <i class="s">'shop'</i>) <i class="k">return</i> <i class="n">1</i>
+  <i class="k">return</i> a.children.reduce((count, child) =&gt; count + shopCount(child), <i class="n">0</i>)
+}
+
+<i class="k">function</i> print(a: <i class="t">Area</i>, indent = <i class="s">''</i>): <i class="k">void</i> {
+  console.log(<i class="s">`${indent}${a.name}: ${revenue(a)}đ`</i>)
+  <i class="k">if</i> (a.kind === <i class="s">'group'</i>) a.children.forEach((child) =&gt; print(child, indent + <i class="s">'  '</i>))
+}
+
+<i class="c">// Nhận quán hay nhóm đều được.</i>
+<i class="k">function</i> report(a: <i class="t">Area</i>): <i class="k">void</i> {
+  console.log(<i class="s">`Báo cáo ${a.name}: ${revenue(a)}đ, ${shopCount(a)} quán`</i>)
+}
+
+<i class="k">const</i> market = group(
+  <i class="s">'Chợ đêm'</i>,
+  shop(<i class="s">'Chè Bà Tư'</i>, <i class="n">1_500_000</i>),
+  shop(<i class="s">'Bánh tráng Chị Năm'</i>, <i class="n">2_500_000</i>),
+)
+<i class="k">const</i> bunCha = shop(<i class="s">'Bún chả Anh Ba'</i>, <i class="n">3_000_000</i>)
+<i class="k">const</i> city = group(
+  <i class="s">'TP.HCM'</i>,
+  group(
+    <i class="s">'Quận 1'</i>,
+    shop(<i class="s">'Cơm tấm Dì Sáu'</i>, <i class="n">4_000_000</i>),
+    shop(<i class="s">'Phở Cô Hạnh'</i>, <i class="n">2_500_000</i>),
+    market, <i class="c">// nhóm nằm trong nhóm</i>
+  ),
+  group(<i class="s">'Quận 3'</i>, bunCha),
+)
+
+print(city)
+
+report(bunCha) <i class="c">// một quán</i>
+report(market) <i class="c">// một khu chợ</i>
+<i class="c">// thêm hẳn một cấp ở trên</i>
+report(group(<i class="s">'Cả nước'</i>, city, group(<i class="s">'Đà Nẵng'</i>, shop(<i class="s">'Mì Quảng Cô Ba'</i>, <i class="n">2_000_000</i>))))</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>TP.HCM: 13500000đ
+  Quận 1: 10500000đ
+    Cơm tấm Dì Sáu: 4000000đ
+    Phở Cô Hạnh: 2500000đ
+    Chợ đêm: 4000000đ
+      Chè Bà Tư: 1500000đ
+      Bánh tráng Chị Năm: 2500000đ
+  Quận 3: 3000000đ
+    Bún chả Anh Ba: 3000000đ
+Báo cáo Bún chả Anh Ba: 3000000đ, 1 quán
+Báo cáo Chợ đêm: 4000000đ, 2 quán
+Báo cáo Cả nước: 15500000đ, 6 quán</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/20-composite/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

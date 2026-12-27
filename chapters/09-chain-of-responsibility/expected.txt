@@ -1,0 +1,6 @@
+D-21: từ chối, giỏ đang trống
+D-22: từ chối, quán đã đóng cửa
+D-23: từ chối, ngoài vùng giao
+D-23: nhận đơn
+D-24: từ chối, voucher TET không còn dùng được
+D-25: nhận đơn

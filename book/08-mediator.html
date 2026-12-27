@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mediator: Người điều phối · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="The Mediator pattern explained in Vietnamese through a dispatch desk between customer, restaurant and driver, with diagrams and code in six languages.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/book.css">
+</head>
+<body class="p2">
+<header class="bar"><div class="wrap"><a class="home" href="index.html">Sổ tay mẫu thiết kế</a><a class="go" href="07-observer.html">‹ Trước</a><a href="09-chain-of-responsibility.html">Sau ›</a></div></header>
+<div class="wrap lead"><small>Phần 2 · Chương 8</small><h1>Mediator<span>Người điều phối</span></h1><p>Các bên không gọi thẳng cho nhau. Mỗi bên báo chuyện của mình cho <b>một</b> đối tượng ở giữa, và chỉ nơi đó biết phải phối hợp ra sao.</p><dl class="facts"><div><dt>Tên gốc</dt><dd>Mediator</dd></div><div><dt>Nhóm GoF</dt><dd>Hành vi</dd></div><div><dt>Đọc kèm</dt><dd>Head First Design Patterns, chương 14</dd></div></dl></div>
+<div class="wrap cols"><aside><nav aria-label="Trong chương này"><ol><li><a href="#chuyen-o-mon-toi">Chuyện ở Món Tới</a></li><li><a href="#cach-viet-dau-tien-va-cho-no-gay">Cách viết đầu tiên và chỗ nó gãy</a></li><li><a href="#y-tuong">Ý tưởng</a></li><li><a href="#hinh-dang-cua-mau">Hình dáng của mẫu</a></li><li><a href="#viet-thanh-code">Viết thành code</a></li><li><a href="#sang-ngon-ngu-khac">Sang ngôn ngữ khác</a></li><li><a href="#khi-nao-dung-khi-nao-dung">Khi nào dùng, khi nào đừng</a></li><li><a href="#gap-ngoai-doi">Gặp ngoài đời</a></li><li><a href="#ho-hang-va-cho-hay-nham">Họ hàng và chỗ hay nhầm</a></li><li><a href="#gap-sach-lai-van-phai-nho">Gấp sách lại vẫn phải nhớ</a></li><li><a href="#tu-hoi-tu-tra-loi">Tự hỏi, tự trả lời</a></li></ol></nav></aside><main><section class="sec" id="chuyen-o-mon-toi"><h2>Chuyện ở Món Tới</h2><p>Một đơn hàng của Món Tới có ba bên: khách, quán và tài xế. Việc của bên này thường kéo theo việc của bên kia. Khách hủy thì quán phải ngừng nấu, tài xế phải quay về. Quán hết món thì khách phải được hoàn tiền. Tài xế hỏng xe thì cần người khác thay, và khách nên biết ai sắp tới.</p><p>Từng bên thì đơn giản. Phần khó là <b>sự phối hợp</b>: chuyện gì xảy ra thì ai cần biết, và theo thứ tự nào.</p></section><section class="sec" id="cach-viet-dau-tien-va-cho-no-gay"><h2>Cách viết đầu tiên và chỗ nó gãy</h2><p>Cách tự nhiên nhất là ai cần gọi ai thì giữ sẵn người đó. Khách hủy đơn thì báo cho quán và tài xế, nên khách giữ cả hai.</p><figure class="code"><figcaption>Khách biết quán và tài xế</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">Customer</i> {
+    <i class="t">Restaurant</i> restaurant;
+    <i class="t">Driver</i> driver;
+
+    <i class="k">void</i> cancel() {
+        restaurant.stopCooking();
+        driver.goBack();
+    }
+    <i class="k">void</i> refund() { <i class="t">System</i>.out.println(<i class="s">&quot;  Khách được hoàn tiền&quot;</i>); }
+}</code></pre></figure><p>Quán được viết từ trước, khi ứng dụng chỉ nhận đơn tới lấy và chưa có tài xế. Lúc hết món, quán chỉ cần báo cho khách. Sau này có thêm tài xế, nhưng không ai quay lại xem hàm này.</p><figure class="code"><figcaption>Quán chỉ biết khách</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">Restaurant</i> {
+    <i class="t">Customer</i> customer;                                  <i class="c">// không có tài xế ở đây</i>
+
+    <i class="k">void</i> outOfStock() { customer.refund(); }
+    <i class="k">void</i> stopCooking() { <i class="t">System</i>.out.println(<i class="s">&quot;  Quán ngừng nấu&quot;</i>); }
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Đơn D-17, khách hủy:
+  Quán ngừng nấu
+  Lúc này tài xế đang rảnh
+Đơn D-18, quán báo hết món:
+  Khách được hoàn tiền
+  Lúc này tài xế đang chạy tới quán</code></pre></figure><p>Cả hai đơn đều đã hủy. Ở đơn D-17, khách hủy nên tài xế được báo. Ở đơn D-18, quán hủy, và tài xế vẫn đang chạy tới lấy một món không ai nấu.</p><p>Thêm một dòng vào <code>outOfStock()</code> là sửa được lỗi này. Nhưng nguyên nhân thì vẫn còn:</p><table class="stack"><thead><tr><th>Chỗ yếu</th><th>Hậu quả</th></tr></thead><tbody><tr><td>Luật &quot;đơn hủy thì ai cần biết&quot; nằm rải ở mỗi bên</td><td data-l="Hậu quả">Có hai đường hủy đơn thì phải nhớ viết đúng hai lần</td></tr><tr><td>Bên nào cũng phải giữ các bên khác</td><td data-l="Hậu quả">Muốn thử riêng lớp khách, phải dựng cả quán lẫn tài xế</td></tr><tr><td>Thêm một bên mới là phải sửa các bên cũ</td><td data-l="Hậu quả">Có thêm tổng đài hỗ trợ thì ba lớp kia đều phải biết</td></tr></tbody></table><p>Số mối nối cũng tăng nhanh. Ba bên gọi thẳng cho nhau thì có tối đa 6 chiều gọi, năm bên thì 20.</p></section><section class="sec" id="y-tuong"><h2>Ý tưởng</h2><p>Đặt một <b>bàn điều phối</b> ở giữa. Mỗi bên chỉ quen bàn này. Khi có chuyện, họ báo đúng chuyện của mình: &quot;quán hết món&quot;. Họ không bảo ai phải làm gì.</p><p>Bàn điều phối nghe tin, xem đơn đang ở đâu, rồi gọi những bên liên quan. Luật phối hợp trước kia rải ở ba lớp, giờ nằm trong một lớp, đọc một lần là hiểu.</p><p class="tip">Mỗi bên nói &quot;chuyện gì đã xảy ra với tôi&quot;. Người điều phối quyết định &quot;vậy thì ai cần làm gì&quot;.</p><p>Việc riêng của từng bên thì <b>không</b> chuyển đi. Bàn điều phối quyết định <em>ai</em> cần được gọi, còn quán ngừng nấu ra sao vẫn là chuyện của quán.</p></section><section class="sec" id="hinh-dang-cua-mau"><h2>Hình dáng của mẫu</h2><figure class="dia"><div class="pan" tabindex="0" role="group" aria-label="Mỗi bên chỉ biết bàn điều phối, và chỉ bàn điều phối biết đủ mọi bên"><svg viewBox="0 0 740 300" width="740" height="300" role="img" aria-label="Mỗi bên chỉ biết bàn điều phối, và chỉ bàn điều phối biết đủ mọi bên"><g class="e-holds"><polyline points="293.1,71.0 403.0,71.0"/><polygon class="hollow" points="293.15,71 301.15,76 309.15,71 301.15,66"/><polyline class="tip" points="394.0,76.0 403.0,71.0 394.0,66.0"/></g><g class="e-extends"><polyline points="63.0,206.0 63.0,172.7 221.5,172.7 221.5,132.0"/><polygon class="hollow" points="221.5,120.0 228.5,132.0 214.5,132.0"/></g><g class="e-extends"><polyline points="221.5,206.0 221.5,132.0"/><polygon class="hollow" points="221.5,120.0 228.5,132.0 214.5,132.0"/></g><g class="e-extends"><polyline points="474.6,206.0 474.6,172.7 221.5,172.7 221.5,132.0"/><polygon class="hollow" points="221.5,120.0 228.5,132.0 214.5,132.0"/></g><g class="e-implements"><polyline points="604.3,71.0 558.3,71.0"/><polygon class="hollow" points="546.3,71.0 558.3,64.0 558.3,78.0"/></g><g class="box abs"><rect x="149.9" y="22.0" width="143.2" height="98.0" rx="7"/><text x="221.5" y="41.0" class="st" text-anchor="middle">«abstract»</text><text x="221.5" y="59.0" class="nm" text-anchor="middle">Party</text><line x1="149.9" x2="293.1" y1="68" y2="68"/><text x="161.9" y="87.0" class="mb" text-anchor="start">desk: Dispatch</text><text x="161.9" y="106.0" class="mb" text-anchor="start">orderCancelled()</text></g><g class="box abs"><rect x="403.0" y="12.5" width="143.2" height="117.0" rx="7"/><text x="474.6" y="31.5" class="st" text-anchor="middle">«interface»</text><text x="474.6" y="49.5" class="nm" text-anchor="middle">Dispatch</text><line x1="403.0" x2="546.3" y1="58.5" y2="58.5"/><text x="415.0" y="77.5" class="mb" text-anchor="start">placed(dish)</text><text x="415.0" y="96.5" class="mb" text-anchor="start">driverLost(from)</text><text x="415.0" y="115.5" class="mb" text-anchor="start">cancelled(from)</text></g><g class="box"><rect x="10.0" y="206.0" width="106.0" height="84.0" rx="7"/><text x="63.0" y="229.0" class="nm" text-anchor="middle">Customer</text><line x1="10.0" x2="116.0" y1="242" y2="242"/><text x="22.0" y="261.0" class="mb" text-anchor="start">order(dish)</text><text x="22.0" y="280.0" class="mb" text-anchor="start">cancel()</text></g><g class="box"><rect x="164.8" y="206.0" width="113.4" height="84.0" rx="7"/><text x="221.5" y="229.0" class="nm" text-anchor="middle">Restaurant</text><line x1="164.8" x2="278.3" y1="242" y2="242"/><text x="176.8" y="261.0" class="mb" text-anchor="start">outOfStock()</text><text x="176.8" y="280.0" class="mb" text-anchor="start">cook(dish)</text></g><g class="box"><rect x="421.7" y="206.0" width="106.0" height="84.0" rx="7"/><text x="474.6" y="229.0" class="nm" text-anchor="middle">Driver</text><line x1="421.7" x2="527.6" y1="242" y2="242"/><text x="433.7" y="261.0" class="mb" text-anchor="start">breakDown()</text><text x="433.7" y="280.0" class="mb" text-anchor="start">pickUp()</text></g><g class="box"><rect x="604.3" y="10.0" width="125.2" height="122.0" rx="7"/><text x="666.9" y="33.0" class="nm" text-anchor="middle">DispatchDesk</text><line x1="604.3" x2="729.5" y1="46" y2="46"/><text x="616.3" y="65.0" class="mb" text-anchor="start">customer</text><text x="616.3" y="84.0" class="mb" text-anchor="start">restaurant</text><text x="616.3" y="103.0" class="mb" text-anchor="start">driver</text><text x="616.3" y="122.0" class="mb" text-anchor="start">free</text></g><text x="348.1" y="64.0" class="lab" text-anchor="middle">báo tin cho</text></svg></div><figcaption>Mỗi bên chỉ biết bàn điều phối, và chỉ bàn điều phối biết đủ mọi bên</figcaption></figure><table class="stack"><thead><tr><th>Vai trong mẫu</th><th>Ở Món Tới</th><th>Việc phải làm</th></tr></thead><tbody><tr><td>Mediator (hợp đồng điều phối)</td><td data-l="Ở Món Tới"><code>Dispatch</code></td><td data-l="Việc phải làm">Nói rõ các bên được báo những chuyện gì</td></tr><tr><td>Concrete mediator (người điều phối)</td><td data-l="Ở Món Tới"><code>DispatchDesk</code></td><td data-l="Việc phải làm">Giữ các bên, giữ tình trạng chung, chứa luật phối hợp</td></tr><tr><td>Colleague (các bên tham gia)</td><td data-l="Ở Món Tới"><code>Customer</code>, <code>Restaurant</code>, <code>Driver</code></td><td data-l="Việc phải làm">Làm việc của mình, có chuyện thì báo về giữa</td></tr></tbody></table><p>Sơ đồ bỏ bớt ba đường nối từ <code>DispatchDesk</code> tới ba bên cho dễ nhìn. Ba bên nằm trong các thuộc tính của nó.</p><figure class="dia"><div class="pan" tabindex="0" role="group" aria-label="Quán báo hết món, không cần biết ai sẽ bị ảnh hưởng"><svg viewBox="0 0 624 374" width="624" height="374" role="img" aria-label="Quán báo hết món, không cần biết ai sẽ bị ảnh hưởng"><line class="life" x1="62.5" x2="62.5" y1="42" y2="370"/><g class="box"><rect x="10" y="8" width="105" height="34" rx="7"/><text x="62.5" y="30.0" class="nm" text-anchor="middle">Tài xế Nam</text></g><line class="life" x1="179" x2="179" y1="42" y2="370"/><g class="box"><rect x="137" y="8" width="84" height="34" rx="7"/><text x="179.0" y="30.0" class="nm" text-anchor="middle">Quán</text></g><line class="life" x1="305.6" x2="305.6" y1="42" y2="370"/><g class="box"><rect x="245.00000000000003" y="8" width="121.19999999999999" height="34" rx="7"/><text x="305.6" y="30.0" class="nm" text-anchor="middle">DispatchDesk</text></g><line class="life" x1="452.90000000000003" x2="452.90000000000003" y1="42" y2="370"/><g class="box"><rect x="410.90000000000003" y="8" width="84" height="34" rx="7"/><text x="452.9" y="30.0" class="nm" text-anchor="middle">Khách</text></g><line class="life" x1="565.35" x2="565.35" y1="42" y2="370"/><g class="box"><rect x="516.9" y="8" width="96.89999999999999" height="34" rx="7"/><text x="565.4" y="30.0" class="nm" text-anchor="middle">Tài xế Hà</text></g><g class="msg"><line x1="62.5" x2="305.6" y1="76" y2="76"/><polyline class="tip" points="296.6,71 305.6,76 296.6,81"/></g><text x="184.1" y="69.0" class="lab" text-anchor="middle">driverLost(tôi)</text><g class="msg"><line x1="305.6" x2="565.35" y1="114" y2="114"/><polyline class="tip" points="556.35,109 565.35,114 556.35,119"/></g><text x="435.5" y="107.0" class="lab" text-anchor="middle">pickUp()</text><g class="msg"><line x1="305.6" x2="452.90000000000003" y1="152" y2="152"/><polyline class="tip" points="443.90000000000003,147 452.90000000000003,152 443.90000000000003,157"/></g><text x="379.3" y="145.0" class="lab" text-anchor="middle">driverChanged(Hà)</text><line class="cut" x1="10" x2="613.8000000000001" y1="186" y2="186"/><text x="14.0" y="180.0" class="st" text-anchor="start">quán hết món</text><g class="msg"><line x1="179" x2="305.6" y1="226" y2="226"/><polyline class="tip" points="296.6,221 305.6,226 296.6,231"/></g><text x="242.3" y="219.0" class="lab" text-anchor="middle">cancelled(tôi)</text><g class="msg"><line x1="305.6" x2="452.90000000000003" y1="264" y2="264"/><polyline class="tip" points="443.90000000000003,259 452.90000000000003,264 443.90000000000003,269"/></g><text x="379.3" y="257.0" class="lab" text-anchor="middle">orderCancelled()</text><g class="msg"><line x1="305.6" x2="565.35" y1="302" y2="302"/><polyline class="tip" points="556.35,297 565.35,302 556.35,307"/></g><text x="435.5" y="295.0" class="lab" text-anchor="middle">orderCancelled()</text><rect class="nt" x="228.05" y="314" width="155.1" height="26" rx="5"/><text x="305.6" y="331.0" class="lab in" text-anchor="middle">Hà trở lại hàng chờ</text></svg></div><figcaption>Quán báo hết món, không cần biết ai sẽ bị ảnh hưởng</figcaption></figure></section><section class="sec" id="viet-thanh-code"><h2>Viết thành code</h2><p><b>Bước 1.</b> Viết hợp đồng của người điều phối. Tên hàm là chuyện đã xảy ra, không phải mệnh lệnh cho ai. Mỗi bên giữ hợp đồng này và không giữ bên nào khác.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">/** Những việc một bên được phép báo. Chỉ báo chuyện của mình, không bảo ai phải làm gì. */</i>
+<i class="k">interface</i> <i class="t">Dispatch</i> {
+    <i class="k">void</i> placed(<i class="t">String</i> dish);
+    <i class="k">void</i> driverLost(<i class="t">Driver</i> from);
+    <i class="k">void</i> cancelled(<i class="t">Party</i> from);
+}
+
+<i class="k">abstract</i> <i class="k">class</i> <i class="t">Party</i> {
+    <i class="k">protected</i> <i class="k">final</i> <i class="t">String</i> name;
+    <i class="k">protected</i> <i class="k">final</i> <i class="t">Dispatch</i> desk;                      <i class="c">// người quen duy nhất</i>
+
+    <i class="t">Party</i>(<i class="t">String</i> name, <i class="t">Dispatch</i> desk) { <i class="k">this</i>.name = name; <i class="k">this</i>.desk = desk; }
+
+    <i class="k">abstract</i> <i class="k">void</i> orderCancelled();
+    <i class="k">protected</i> <i class="k">void</i> does(<i class="t">String</i> what) { <i class="t">System</i>.out.println(<i class="s">&quot;  &quot;</i> + name + <i class="s">&quot;: &quot;</i> + what); }
+}</code></pre></figure><p><b>Bước 2.</b> Viết các bên. So <code>outOfStock()</code> với bản cũ: quán không còn giữ khách, và cũng không phải nhớ rằng còn có tài xế.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">Customer</i> <i class="k">extends</i> <i class="t">Party</i> {
+    <i class="t">Customer</i>(<i class="t">String</i> name, <i class="t">Dispatch</i> desk) { <i class="k">super</i>(name, desk); }
+
+    <i class="k">void</i> order(<i class="t">String</i> dish) {
+        <i class="t">System</i>.out.println(name + <i class="s">&quot; đặt &quot;</i> + dish);
+        desk.placed(dish);
+    }
+    <i class="k">void</i> cancel() {
+        <i class="t">System</i>.out.println(name + <i class="s">&quot; hủy đơn&quot;</i>);
+        desk.cancelled(<i class="k">this</i>);
+    }
+    <i class="k">void</i> driverChanged(<i class="t">String</i> driver) { does(<i class="s">&quot;người giao mới: &quot;</i> + driver); }
+    <i class="k">void</i> orderCancelled() { does(<i class="s">&quot;được hoàn tiền&quot;</i>); }
+}
+
+<i class="k">class</i> <i class="t">Restaurant</i> <i class="k">extends</i> <i class="t">Party</i> {
+    <i class="t">Restaurant</i>(<i class="t">String</i> name, <i class="t">Dispatch</i> desk) { <i class="k">super</i>(name, desk); }
+
+    <i class="k">void</i> outOfStock() {
+        <i class="t">System</i>.out.println(name + <i class="s">&quot; báo hết món&quot;</i>);
+        desk.cancelled(<i class="k">this</i>);                           <i class="c">// không cần nhớ ai phải biết</i>
+    }
+    <i class="k">void</i> cook(<i class="t">String</i> dish) { does(<i class="s">&quot;bắt đầu nấu &quot;</i> + dish); }
+    <i class="k">void</i> orderCancelled() { does(<i class="s">&quot;ngừng nấu&quot;</i>); }
+}</code></pre></figure><p><b>Bước 3.</b> Gom luật phối hợp vào bàn điều phối. Cả hai đường hủy đơn cùng đi qua <code>cancelled()</code>, nên không thể có một đường quên báo tài xế.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">/** Nơi duy nhất biết đủ mọi bên và luật phối hợp. Để ngắn, mỗi lúc chỉ lo một đơn. */</i>
+<i class="k">class</i> <i class="t">DispatchDesk</i> <i class="k">implements</i> <i class="t">Dispatch</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Queue</i>&lt;<i class="t">Driver</i>&gt; free = <i class="k">new</i> <i class="t">ArrayDeque</i>&lt;&gt;();
+    <i class="k">private</i> <i class="t">Customer</i> customer;
+    <i class="k">private</i> <i class="t">Restaurant</i> restaurant;
+    <i class="k">private</i> <i class="t">Driver</i> driver;                              <i class="c">// null khi chưa tìm được ai</i>
+
+    <i class="k">void</i> connect(<i class="t">Customer</i> c, <i class="t">Restaurant</i> r, <i class="t">List</i>&lt;<i class="t">Driver</i>&gt; drivers) {
+        customer = c;
+        restaurant = r;
+        free.addAll(drivers);
+    }
+
+    <i class="k">public</i> <i class="k">void</i> placed(<i class="t">String</i> dish) {
+        restaurant.cook(dish);
+        assignDriver();
+    }
+
+    <i class="k">public</i> <i class="k">void</i> driverLost(<i class="t">Driver</i> from) {
+        <i class="k">if</i> (from != driver) <i class="k">return</i>;                     <i class="c">// người này không giữ đơn nào</i>
+        assignDriver();
+        <i class="k">if</i> (driver != <i class="k">null</i>) customer.driverChanged(driver.name);
+    }
+
+    <i class="k">public</i> <i class="k">void</i> cancelled(<i class="t">Party</i> from) {
+        <i class="k">if</i> (from != customer) customer.orderCancelled();
+        <i class="k">if</i> (from != restaurant) restaurant.orderCancelled();
+        <i class="k">if</i> (driver == <i class="k">null</i>) <i class="k">return</i>;
+        driver.orderCancelled();
+        free.add(driver);
+        driver = <i class="k">null</i>;
+    }
+
+    <i class="k">private</i> <i class="k">void</i> assignDriver() {
+        driver = free.poll();
+        <i class="k">if</i> (driver != <i class="k">null</i>) driver.pickUp();
+    }
+}</code></pre></figure><p>Hàm <code>driverLost()</code> cho thấy vì sao cần một nơi ở giữa. Muốn tìm người thay thì phải biết ai đang rảnh, và danh sách đó không thuộc về khách, quán hay một tài xế nào.</p><p><b>Bước 4.</b> Tạo bàn trước, tạo các bên, rồi nối lại.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+    <i class="t">DispatchDesk</i> desk = <i class="k">new</i> <i class="t">DispatchDesk</i>();
+    <i class="t">Customer</i> lan = <i class="k">new</i> <i class="t">Customer</i>(<i class="s">&quot;Khách Lan&quot;</i>, desk);
+    <i class="t">Restaurant</i> coBa = <i class="k">new</i> <i class="t">Restaurant</i>(<i class="s">&quot;Quán Cô Ba&quot;</i>, desk);
+    <i class="t">Driver</i> nam = <i class="k">new</i> <i class="t">Driver</i>(<i class="s">&quot;Tài xế Nam&quot;</i>, desk);
+    <i class="t">Driver</i> ha = <i class="k">new</i> <i class="t">Driver</i>(<i class="s">&quot;Tài xế Hà&quot;</i>, desk);
+    desk.connect(lan, coBa, <i class="t">List</i>.of(nam, ha));
+
+    lan.order(<i class="s">&quot;bún bò&quot;</i>);
+    nam.breakDown();
+    coBa.outOfStock();
+
+    lan.order(<i class="s">&quot;cơm tấm&quot;</i>);
+    lan.cancel();
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách Lan đặt bún bò
+  Quán Cô Ba: bắt đầu nấu bún bò
+  Tài xế Nam: tới quán lấy món
+Tài xế Nam báo hỏng xe
+  Tài xế Hà: tới quán lấy món
+  Khách Lan: người giao mới: Tài xế Hà
+Quán Cô Ba báo hết món
+  Khách Lan: được hoàn tiền
+  Tài xế Hà: quay về, chờ đơn khác
+Khách Lan đặt cơm tấm
+  Quán Cô Ba: bắt đầu nấu cơm tấm
+  Tài xế Hà: tới quán lấy món
+Khách Lan hủy đơn
+  Quán Cô Ba: ngừng nấu
+  Tài xế Hà: quay về, chờ đơn khác</code></pre></figure><p>Tài xế Hà nhận đơn bún bò thay Nam, được báo khi quán hết món, rồi nhận tiếp đơn cơm tấm. Cả ba việc đều do bàn điều phối quyết định.</p><p class="more">Toàn bộ chương trình, chạy được ngay, ở 6 ngôn ngữ:</p><nav class="langs" aria-label="Ngôn ngữ"><a href="code/08-mediator-java.html">Java</a><a href="code/08-mediator-csharp.html">C#</a><a href="code/08-mediator-python.html">Python</a><a href="code/08-mediator-typescript.html">TypeScript</a><a href="code/08-mediator-go.html">Go</a><a href="code/08-mediator-rust.html">Rust</a></nav></section><section class="sec" id="sang-ngon-ngu-khac"><h2>Sang ngôn ngữ khác</h2><p>Có một chỗ hơi khó chịu ở mẫu này: các bên giữ bàn, bàn lại giữ các bên. Đó là một <b>vòng tham chiếu</b>, và mỗi ngôn ngữ xử lý một kiểu.</p><table class="stack"><thead><tr><th>Ngôn ngữ</th><th>Khác Java ở đâu</th></tr></thead><tbody><tr><td>C#</td><td data-l="Khác Java ở đâu">Gần như Java. Phần bàn điều phối gọn hơn nhờ <code>?.</code> khi chưa có tài xế</td></tr><tr><td>Python</td><td data-l="Khác Java ở đâu">Không khai báo hợp đồng riêng. Vòng tham chiếu do bộ gom rác xử lý</td></tr><tr><td>TypeScript</td><td data-l="Khác Java ở đâu">Mỗi bên chỉ nhận một hàm <code>tell(news)</code>. Tin là một kiểu hợp (union), nên trình kiểm tra kiểu nhắc khi quên một loại</td></tr><tr><td>Go</td><td data-l="Khác Java ở đâu">Phần chung là struct <code>Party</code> được nhúng vào từng bên, thay cho kế thừa</td></tr><tr><td>Rust</td><td data-l="Khác Java ở đâu">Các bên không giữ bàn. Bàn sở hữu mọi bên và nhận tin dưới dạng <code>enum</code></td></tr></tbody></table><p>Bản Rust đáng xem nhất. Quy tắc sở hữu làm cho hai đối tượng giữ lẫn nhau trở nên phiền phức: phải dùng tới <code>Rc</code>, <code>Weak</code> và <code>RefCell</code>. Cách tự nhiên hơn là để bàn sở hữu tất cả, và biến lời báo thành dữ liệu.</p><figure class="code"><figcaption>Rust: tin là dữ liệu, bàn là chủ</figcaption><pre tabindex="0"><code><i class="c">/// Tin gửi tới bàn điều phối. Các bên không giữ tham chiếu tới bàn, nên không có vòng sở hữu.</i>
+<i class="k">enum</i> <i class="t">News</i>&lt;'a&gt; {
+    <i class="t">Placed</i>(&amp;'a <i class="k">str</i>),
+    <i class="t">DriverLost</i>,
+    <i class="t">OutOfStock</i>,
+    <i class="t">CustomerCancelled</i>,
+}
+
+<i class="c">/// Bàn sở hữu mọi bên, và là nơi duy nhất có luật phối hợp. Mỗi lúc chỉ lo một đơn.</i>
+<i class="k">struct</i> <i class="t">DispatchDesk</i> {
+    customer: <i class="t">Customer</i>,
+    restaurant: <i class="t">Restaurant</i>,
+    driver: <i class="t">Option</i>&lt;<i class="t">Driver</i>&gt;,
+    free: <i class="t">VecDeque</i>&lt;<i class="t">Driver</i>&gt;,
+}
+
+<i class="k">impl</i> <i class="t">DispatchDesk</i> {
+    <i class="k">fn</i> hear(&amp;<i class="k">mut</i> <i class="k">self</i>, news: <i class="t">News</i>) {
+        <i class="k">match</i> news {
+            <i class="t">News</i>::<i class="t">Placed</i>(dish) =&gt; {
+                println!(<i class="s">&quot;{} đặt {dish}&quot;</i>, <i class="k">self</i>.customer.<i class="n">0</i>);
+                <i class="k">self</i>.restaurant.cook(dish);
+                <i class="k">self</i>.assign_driver();
+            }
+            <i class="t">News</i>::<i class="t">DriverLost</i> =&gt; {
+                <i class="k">let</i> <i class="t">Some</i>(lost) = <i class="k">self</i>.driver.take() <i class="k">else</i> { <i class="k">return</i> };
+                println!(<i class="s">&quot;{} báo hỏng xe&quot;</i>, lost.<i class="n">0</i>);
+                <i class="k">self</i>.assign_driver();
+                <i class="k">if</i> <i class="k">let</i> <i class="t">Some</i>(d) = &amp;<i class="k">self</i>.driver {
+                    <i class="k">self</i>.customer.driver_changed(&amp;d.<i class="n">0</i>);
+                }
+            }
+            <i class="t">News</i>::<i class="t">OutOfStock</i> =&gt; {
+                println!(<i class="s">&quot;{} báo hết món&quot;</i>, <i class="k">self</i>.restaurant.<i class="n">0</i>);
+                <i class="k">self</i>.customer.order_cancelled();
+                <i class="k">self</i>.release_driver();
+            }
+            <i class="t">News</i>::<i class="t">CustomerCancelled</i> =&gt; {
+                println!(<i class="s">&quot;{} hủy đơn&quot;</i>, <i class="k">self</i>.customer.<i class="n">0</i>);
+                <i class="k">self</i>.restaurant.order_cancelled();
+                <i class="k">self</i>.release_driver();
+            }
+        }
+    }</code></pre></figure><p>Cách này dùng ở ngôn ngữ nào cũng được, và có thêm cái lợi: tin là dữ liệu thì có thể ghi lại, xếp hàng hoặc phát lại khi kiểm thử.</p></section><section class="sec" id="khi-nao-dung-khi-nao-dung"><h2>Khi nào dùng, khi nào đừng</h2><p>Nên dùng khi:</p><ul class="list"><li>Từ ba bên trở lên phải phối hợp, và luật phối hợp phức tạp hơn việc của từng bên.</li><li>Cùng một tình huống có nhiều đường dẫn tới, như đơn bị hủy từ phía khách hoặc phía quán.</li><li>Muốn dùng lại từng bên ở nơi khác mà không phải kéo theo cả nhóm.</li></ul><p>Đừng dùng khi:</p><ul class="list"><li>Chỉ có hai bên, và lời gọi chỉ đi một chiều. Gọi thẳng dễ đọc hơn nhiều.</li><li>Bên báo tin không cần ai phối hợp, chỉ cần nhiều nơi cùng nghe. Khi đó <a href="07-observer.html">Observer</a> gọn hơn.</li></ul><p>Cái giá phải trả là <b>người điều phối dễ phình to</b>. Việc gì không biết để đâu người ta cũng bỏ vào đó. Vài tháng sau, nó tính tiền, gửi email, kiểm tra voucher, và trở thành lớp không ai dám sửa.</p><p>Có ba cách giữ cho nó gọn:</p><ol class="list"><li>Chỉ để ở giữa luật liên quan tới <b>từ hai bên trở lên</b>. Việc của riêng một bên thì trả về bên đó.</li><li>Chia theo câu chuyện. Một bàn lo giao hàng, một bàn lo khiếu nại, thay vì một bàn lo tất cả.</li><li>Để ý các dấu hiệu: hàm chỉ gọi một bên duy nhất, hoặc những thuộc tính chỉ một hàm dùng tới.</li></ol></section><section class="sec" id="gap-ngoai-doi"><h2>Gặp ngoài đời</h2><table class="stack"><thead><tr><th>Ở đâu</th><th>Ai điều phối ai</th></tr></thead><tbody><tr><td><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/javax/swing/ButtonGroup.html" rel="noopener"><code>ButtonGroup</code> của Java Swing</a></td><td data-l="Ai điều phối ai">Bật một nút thì các nút khác trong nhóm tắt. Các nút không biết nhau, chỉ nhóm biết luật</td></tr><tr><td><a href="https://react.dev/learn/sharing-state-between-components" rel="noopener">React, chia sẻ trạng thái</a></td><td data-l="Ai điều phối ai">Hai component cần khớp nhau thì chuyển trạng thái lên component cha gần nhất, để cha điều khiển cả hai</td></tr><tr><td><a href="https://learn.microsoft.com/en-us/azure/architecture/patterns/saga" rel="noopener">Saga kiểu orchestration</a></td><td data-l="Ai điều phối ai">Cùng ý tưởng ở mức dịch vụ: một bộ điều phối nói cho từng dịch vụ biết phải làm bước nào</td></tr><tr><td><a href="https://github.com/LuckyPennySoftware/MediatR" rel="noopener">MediatR trong .NET</a></td><td data-l="Ai điều phối ai">Chuyển yêu cầu tới nơi xử lý trong cùng một tiến trình. Nó tách hai đầu ra khỏi nhau, nhưng tự nó không chứa luật phối hợp nào</td></tr></tbody></table></section><section class="sec" id="ho-hang-va-cho-hay-nham"><h2>Họ hàng và chỗ hay nhầm</h2><ul class="list"><li><b><a href="07-observer.html">Observer</a></b> cũng gỡ các bên ra khỏi nhau. Khác ở chỗ ai quyết định: với Observer, nơi phát tin không biết ai nghe, và <b>mỗi người nghe tự quyết</b> phản ứng ra sao. Với Mediator, <b>nơi ở giữa quyết</b> ai làm gì. Hai mẫu hay đi cùng nhau: các bên phát tin, người điều phối là người nghe.</li><li><b><a href="17-facade.html">Facade</a></b> cũng đứng giữa, nhưng lời gọi chỉ đi một chiều: từ ngoài vào các hệ thống con, và chúng không biết có Facade. Với Mediator, các bên <b>biết</b> người điều phối và chủ động báo về.</li><li><b><a href="09-chain-of-responsibility.html">Chain of Responsibility</a></b> chuyển một yêu cầu lần lượt qua từng bước. Mediator thì chọn người cần gọi theo tình huống.</li></ul><p>Câu hỏi giúp phân biệt: <em>ai biết luật phối hợp?</em> Mỗi người nghe tự biết phần mình là Observer. Một nơi biết tất cả là Mediator.</p><p>Hai <a href="02-nguyen-ly.html">nguyên lý</a> nằm phía sau: giữ các đối tượng gắn lỏng với nhau, và mỗi lớp một lý do để thay đổi.</p></section><section class="keep" id="gap-sach-lai-van-phai-nho"><h2>Gấp sách lại vẫn phải nhớ</h2><ol class="list"><li>Nhiều bên gọi thẳng cho nhau thì luật phối hợp nằm rải rác, và sớm muộn có một đường bị quên.</li><li>Mỗi bên chỉ biết người điều phối, và chỉ báo chuyện của mình.</li><li>Người điều phối quyết định ai cần làm gì. Làm như thế nào vẫn là việc của từng bên.</li><li>Độ phức tạp không biến mất, nó dời về một chỗ dễ đọc.</li><li>Người điều phối rất dễ phình to: việc của riêng một bên thì đừng để ở giữa.</li></ol></section><section class="sec" id="tu-hoi-tu-tra-loi"><h2>Tự hỏi, tự trả lời</h2><details class="qa"><summary>Dồn hết vào một chỗ thì khác gì viết một lớp khổng lồ?</summary><p>Khác ở thứ được dồn. Chỉ luật phối hợp vào giữa, còn việc nấu, việc trả tiền, việc chạy xe vẫn ở lớp riêng. Nếu bàn điều phối bắt đầu tự làm những việc đó thì đúng là nó đang thành lớp khổng lồ.</p></details><details class="qa"><summary>Có nhiều đơn cùng lúc thì sao?</summary><p>Bản trong sách lo mỗi lúc một đơn cho ngắn. Làm thật thì mỗi tin kèm theo mã đơn, và bàn giữ một bảng tra từ mã đơn tới ba bên của đơn đó. Hàng chờ tài xế thì dùng chung cho mọi đơn.</p></details><details class="qa"><summary>Vì sao <code>cancelled</code> nhận tham số <code>from</code>?</summary><p>Để bàn không báo ngược lại cho chính người vừa hủy. Khách tự hủy thì không cần nghe tin đơn bị hủy.</p></details><details class="qa"><summary>Có bắt buộc phải có interface <code>Dispatch</code> không?</summary><p>Không. Nếu chỉ có một bàn điều phối thì các bên giữ thẳng lớp <code>DispatchDesk</code> cũng được. Interface có ích khi viết kiểm thử: đưa vào một bàn giả rồi xem quán đã báo đúng tin hay chưa.</p></details></section>
+<button class="mark" id="mark" aria-pressed="false">Đánh dấu đã nắm</button>
+<nav class="pager" aria-label="Chương khác"><a href="07-observer.html"><small>Phần 2 · Chương 7</small>Observer: Người quan sát</a><a href="09-chain-of-responsibility.html"><small>Phần 2 · Chương 9</small>Chain of Responsibility: Chuỗi trách nhiệm</a></nav></main></div>
+<script>
+{
+const b = document.getElementById("mark"), key = "dpbook-done", id = "08-mediator";
+let done = [];
+try { done = JSON.parse(localStorage.getItem(key)) || []; } catch {}
+const draw = () => { const on = done.includes(id); b.setAttribute("aria-pressed", on); b.textContent = on ? "Đã nắm chương này" : "Đánh dấu đã nắm"; };
+b.onclick = () => { done = done.includes(id) ? done.filter((x) => x !== id) : [...done, id]; try { localStorage.setItem(key, JSON.stringify(done)); } catch {} draw(); };
+draw();
+}
+</script>
+</body>
+</html>

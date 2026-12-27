@@ -1,0 +1,9 @@
+node_modules/
+__pycache__/
+*.pyc
+*.class
+*.exe
+*.pdb
+bin/
+obj/
+.DS_Store

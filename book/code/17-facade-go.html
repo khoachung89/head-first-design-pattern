@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facade: Mặt tiền, Go · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Facade design pattern in Go, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../17-facade.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 17</small><h1>Facade<span>Go</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/17-facade-java.html">Java</a><a href="../code/17-facade-csharp.html">C#</a><a href="../code/17-facade-python.html">Python</a><a href="../code/17-facade-typescript.html">TypeScript</a><a href="../code/17-facade-go.html" aria-current="page">Go</a><a href="../code/17-facade-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Go 1.24 trở lên. Trong thư mục <code>chapters/17-facade/go</code>, chạy <code>go run main.go</code>.</p>
+<figure class="code"><figcaption>main.go</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: đặt hàng qua một Facade. Chạy: go run main.go</i>
+<i class="k">package</i> main
+
+<i class="k">import</i> (
+	<i class="s">&quot;errors&quot;</i>
+	<i class="s">&quot;fmt&quot;</i>
+)
+
+<i class="k">type</i> <i class="t">Kitchen</i> <i class="k">struct</i>{}
+
+<i class="k">func</i> (<i class="t">Kitchen</i>) <i class="t">IsOpen</i>(shop <i class="k">string</i>) <i class="k">bool</i> { <i class="k">return</i> shop == <i class="s">&quot;Cơm Cô Ba&quot;</i> }
+<i class="k">func</i> (<i class="t">Kitchen</i>) <i class="t">Cook</i>(shop <i class="k">string</i>, portions <i class="k">int</i>) {
+	fmt.<i class="t">Printf</i>(<i class="s">&quot;  bếp: %s nấu %d phần\n&quot;</i>, shop, portions)
+}
+
+<i class="k">type</i> <i class="t">Pricing</i> <i class="k">struct</i>{}
+
+<i class="k">func</i> (<i class="t">Pricing</i>) <i class="t">Total</i>(portions <i class="k">int</i>) <i class="k">int</i> { <i class="k">return</i> portions*<i class="n">50_000</i> + <i class="n">15_000</i> }
+
+<i class="k">type</i> <i class="t">Payment</i> <i class="k">struct</i>{}
+
+<i class="k">func</i> (<i class="t">Payment</i>) <i class="t">Charge</i>(amount <i class="k">int</i>) { fmt.<i class="t">Printf</i>(<i class="s">&quot;  thanh toán: thu %dđ\n&quot;</i>, amount) }
+<i class="k">func</i> (<i class="t">Payment</i>) <i class="t">Refund</i>(amount <i class="k">int</i>) { fmt.<i class="t">Printf</i>(<i class="s">&quot;  thanh toán: hoàn %dđ\n&quot;</i>, amount) }
+
+<i class="k">type</i> <i class="t">Delivery</i> <i class="k">struct</i>{}
+
+<i class="k">func</i> (<i class="t">Delivery</i>) <i class="t">FindDriver</i>(area <i class="k">string</i>) <i class="k">bool</i> {
+	<i class="k">if</i> area != <i class="s">&quot;Q1&quot;</i> {
+		fmt.<i class="t">Printf</i>(<i class="s">&quot;  giao hàng: không có ai ở %s\n&quot;</i>, area)
+		<i class="k">return</i> <i class="k">false</i>
+	}
+	fmt.<i class="t">Printf</i>(<i class="s">&quot;  giao hàng: có tài xế ở %s\n&quot;</i>, area)
+	<i class="k">return</i> <i class="k">true</i>
+}
+
+<i class="k">type</i> <i class="t">Notice</i> <i class="k">struct</i>{}
+
+<i class="k">func</i> (<i class="t">Notice</i>) <i class="t">Send</i>(text <i class="k">string</i>) { fmt.<i class="t">Printf</i>(<i class="s">&quot;  tin nhắn: %s\n&quot;</i>, text) }
+
+
+<i class="c">// OrderDesk là mặt tiền. Các bộ phận không cần cấu hình nên giá trị rỗng dùng được ngay.</i>
+<i class="k">type</i> <i class="t">OrderDesk</i> <i class="k">struct</i> {
+	kitchen  <i class="t">Kitchen</i>
+	pricing  <i class="t">Pricing</i>
+	payment  <i class="t">Payment</i>
+	delivery <i class="t">Delivery</i>
+	notice   <i class="t">Notice</i>
+}
+
+<i class="k">var</i> (
+	<i class="t">ErrClosed</i>   = errors.<i class="t">New</i>(<i class="s">&quot;quán đã đóng cửa&quot;</i>)
+	<i class="t">ErrNoDriver</i> = errors.<i class="t">New</i>(<i class="s">&quot;không có tài xế, đã hoàn tiền&quot;</i>)
+)
+
+<i class="c">// Place đặt một đơn và trả về số tiền đã thu.</i>
+<i class="k">func</i> (d <i class="t">OrderDesk</i>) <i class="t">Place</i>(shop <i class="k">string</i>, portions <i class="k">int</i>, area <i class="k">string</i>) (<i class="k">int</i>, <i class="k">error</i>) {
+	<i class="k">if</i> !d.kitchen.<i class="t">IsOpen</i>(shop) { <i class="c">// hỏi quán trước khi thu tiền</i>
+		<i class="k">return</i> <i class="n">0</i>, <i class="t">ErrClosed</i>
+	}
+	total := d.pricing.<i class="t">Total</i>(portions)
+	d.payment.<i class="t">Charge</i>(total)
+	<i class="k">if</i> !d.delivery.<i class="t">FindDriver</i>(area) {
+		d.payment.<i class="t">Refund</i>(total) <i class="c">// hỏng giữa chừng thì trả tiền</i>
+		<i class="k">return</i> <i class="n">0</i>, <i class="t">ErrNoDriver</i>
+	}
+	d.kitchen.<i class="t">Cook</i>(shop, portions)
+	d.notice.<i class="t">Send</i>(fmt.<i class="t">Sprintf</i>(<i class="s">&quot;đơn %dđ đang được nấu&quot;</i>, total))
+	<i class="k">return</i> total, <i class="k">nil</i>
+}
+
+
+<i class="k">func</i> show(who <i class="k">string</i>, total <i class="k">int</i>, err <i class="k">error</i>) {
+	<i class="k">if</i> err != <i class="k">nil</i> {
+		fmt.<i class="t">Printf</i>(<i class="s">&quot;%s nhận: %v\n&quot;</i>, who, err)
+		<i class="k">return</i>
+	}
+	fmt.<i class="t">Printf</i>(<i class="s">&quot;%s nhận: đã đặt, %dđ\n&quot;</i>, who, total)
+}
+
+<i class="k">func</i> main() {
+	<i class="k">var</i> desk <i class="t">OrderDesk</i>
+
+	<i class="c">// Ứng dụng và web giờ gọi cùng một hàm.</i>
+	total, err := desk.<i class="t">Place</i>(<i class="s">&quot;Cơm Cô Ba&quot;</i>, <i class="n">2</i>, <i class="s">&quot;Q1&quot;</i>)
+	show(<i class="s">&quot;Ứng dụng&quot;</i>, total, err)
+	total, err = desk.<i class="t">Place</i>(<i class="s">&quot;Bún Chú Tư&quot;</i>, <i class="n">2</i>, <i class="s">&quot;Q1&quot;</i>)
+	show(<i class="s">&quot;Web&quot;</i>, total, err)
+	total, err = desk.<i class="t">Place</i>(<i class="s">&quot;Cơm Cô Ba&quot;</i>, <i class="n">1</i>, <i class="s">&quot;Q9&quot;</i>)
+	show(<i class="s">&quot;Web&quot;</i>, total, err)
+
+	<i class="c">// Trang danh sách quán chỉ cần một câu hỏi nhỏ, nên hỏi thẳng bộ phận bếp.</i>
+	state := <i class="s">&quot;đóng cửa&quot;</i>
+	<i class="k">if</i> (<i class="t">Kitchen</i>{}).<i class="t">IsOpen</i>(<i class="s">&quot;Cơm Cô Ba&quot;</i>) {
+		state = <i class="s">&quot;mở cửa&quot;</i>
+	}
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Cơm Cô Ba&quot;</i>, state)
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>thanh toán: thu 115000đ
+  giao hàng: có tài xế ở Q1
+  bếp: Cơm Cô Ba nấu 2 phần
+  tin nhắn: đơn 115000đ đang được nấu
+Ứng dụng nhận: đã đặt, 115000đ
+Web nhận: quán đã đóng cửa
+  thanh toán: thu 65000đ
+  giao hàng: không có ai ở Q9
+  thanh toán: hoàn 65000đ
+Web nhận: không có tài xế, đã hoàn tiền
+Cơm Cô Ba mở cửa</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/17-facade/go">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

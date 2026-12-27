@@ -1,0 +1,9 @@
+Tin thường qua ba kênh
+  SMS: tài xế đang tới
+  Email: tài xế đang tới
+  Ứng dụng: tài xế đang tới (chưa tới)
+Tin khẩn qua ba kênh
+  SMS: KHẨN, quán hết món
+  Email: KHẨN, quán hết món
+  Ứng dụng: KHẨN, quán hết món (chưa tới)
+  Ứng dụng: KHẨN, quán hết món

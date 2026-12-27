@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Singleton: Đối tượng duy nhất, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Singleton design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../14-singleton.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 14</small><h1>Singleton<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/14-singleton-java.html">Java</a><a href="../code/14-singleton-csharp.html">C#</a><a href="../code/14-singleton-python.html">Python</a><a href="../code/14-singleton-typescript.html" aria-current="page">TypeScript</a><a href="../code/14-singleton-go.html">Go</a><a href="../code/14-singleton-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/14-singleton/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: bộ đếm số đơn và cấu hình, mỗi thứ một bản duy nhất. Chạy: node main.ts</i>
+
+<i class="k">class</i> <i class="t">OrderNumbers</i> {
+  <i class="k">static</i> made = <i class="n">0</i>
+  <i class="k">#last</i>: <i class="k">number</i>
+
+  <i class="k">constructor</i>(last: <i class="k">number</i>) {
+    <i class="t">OrderNumbers</i>.made++
+    <i class="k">this</i>.<i class="k">#last</i> = last
+  }
+
+  next(): <i class="k">number</i> {
+    <i class="k">return</i> ++<i class="k">this</i>.<i class="k">#last</i> <i class="c">// không có await ở giữa, nên không ai chen vào được</i>
+  }
+}
+
+<i class="c">// Một module chỉ chạy một lần. Trong dự án thật, dòng này có chữ export ở đầu,</i>
+<i class="c">// còn lớp OrderNumbers thì không, nên nơi khác không tự tạo thêm được.</i>
+<i class="k">const</i> orderNumbers = <i class="k">new</i> <i class="t">OrderNumbers</i>(<i class="n">1000</i>)
+
+<i class="k">type</i> <i class="t">AppConfig</i> = { <i class="k">readonly</i> openHour: <i class="k">number</i> }
+<i class="k">let</i> reads = <i class="n">0</i>
+
+<i class="k">async</i> <i class="k">function</i> readConfigFile(): <i class="t">Promise</i>&lt;<i class="t">AppConfig</i>&gt; {
+  reads++
+  <i class="k">await</i> <i class="t">Promise</i>.resolve() <i class="c">// thật ra thì đọc từ file, nên phải chờ</i>
+  <i class="k">return</i> { openHour: <i class="n">7</i> }
+}
+
+<i class="c">// Giữ lại lời hứa, không giữ kết quả: người đến sau chờ chung một lần đọc.</i>
+<i class="k">let</i> config: <i class="t">Promise</i>&lt;<i class="t">AppConfig</i>&gt; | <i class="k">undefined</i>
+<i class="k">const</i> getConfig = (): <i class="t">Promise</i>&lt;<i class="t">AppConfig</i>&gt; =&gt; (config ??= readConfigFile())
+
+<i class="k">class</i> <i class="t">Checkout</i> {
+  <i class="k">#nextNumber</i>: () =&gt; <i class="k">number</i>
+
+  <i class="k">constructor</i>(nextNumber: () =&gt; <i class="k">number</i>) {
+    <i class="k">this</i>.<i class="k">#nextNumber</i> = nextNumber
+  }
+
+  placeOrder(): <i class="k">string</i> {
+    <i class="k">return</i> <i class="s">`số ${this.#nextNumber()}`</i>
+  }
+}
+
+<i class="k">const</i> numbers = <i class="k">new</i> <i class="t">Set</i>&lt;<i class="k">number</i>&gt;()
+<i class="k">async</i> <i class="k">function</i> takeNumbers(): <i class="t">Promise</i>&lt;<i class="k">void</i>&gt; {
+  <i class="k">await</i> getConfig()
+  <i class="k">for</i> (<i class="k">let</i> k = <i class="n">0</i>; k &lt; <i class="n">250</i>; k++) {
+    numbers.add(orderNumbers.next())
+    <i class="k">await</i> <i class="t">Promise</i>.resolve() <i class="c">// nhường lượt cho ba nơi còn lại</i>
+  }
+}
+<i class="k">await</i> <i class="t">Promise</i>.all([takeNumbers(), takeNumbers(), takeNumbers(), takeNumbers()])
+
+<i class="k">const</i> { openHour } = <i class="k">await</i> getConfig()
+console.log(<i class="s">`Số bộ đếm đã tạo: ${OrderNumbers.made}`</i>)
+console.log(<i class="s">`4 nơi nhận đơn lấy 1000 số, khác nhau: ${numbers.size}`</i>)
+console.log(<i class="s">`Cấu hình đọc ${reads} lần, mở cửa lúc ${openHour} giờ`</i>)
+
+<i class="k">const</i> real = <i class="k">new</i> <i class="t">Checkout</i>(() =&gt; orderNumbers.next()) <i class="c">// chỉ một nơi biết tới biến chung</i>
+console.log(<i class="s">`Đơn của khách: ${real.placeOrder()}`</i>)
+
+<i class="k">const</i> test = <i class="k">new</i> <i class="t">Checkout</i>(() =&gt; <i class="n">7</i>) <i class="c">// kiểm thử: đưa số giả vào</i>
+console.log(<i class="s">`Đơn trong bài kiểm thử: ${test.placeOrder()}`</i>)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Số bộ đếm đã tạo: 1
+4 nơi nhận đơn lấy 1000 số, khác nhau: 1000
+Cấu hình đọc 1 lần, mở cửa lúc 7 giờ
+Đơn của khách: số 2001
+Đơn trong bài kiểm thử: số 7</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/14-singleton/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

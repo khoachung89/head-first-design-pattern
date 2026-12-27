@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observer: Người quan sát · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="The Observer pattern explained in Vietnamese through order status updates for customers, kitchens and loyalty points, with code in six languages.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/book.css">
+</head>
+<body class="p2">
+<header class="bar"><div class="wrap"><a class="home" href="index.html">Sổ tay mẫu thiết kế</a><a class="go" href="06-command.html">‹ Trước</a><a href="08-mediator.html">Sau ›</a></div></header>
+<div class="wrap lead"><small>Phần 2 · Chương 7</small><h1>Observer<span>Người quan sát</span></h1><p>Một đối tượng có tin thì báo cho mọi nơi đã <b>đăng ký</b> nghe. Nó không cần biết ai đang nghe, và người nghe vào ra lúc nào cũng được.</p><dl class="facts"><div><dt>Tên gốc</dt><dd>Observer</dd></div><div><dt>Nhóm GoF</dt><dd>Hành vi</dd></div><div><dt>Đọc kèm</dt><dd>Head First Design Patterns, chương 2</dd></div></dl></div>
+<div class="wrap cols"><aside><nav aria-label="Trong chương này"><ol><li><a href="#chuyen-o-mon-toi">Chuyện ở Món Tới</a></li><li><a href="#cach-viet-dau-tien-va-cho-no-gay">Cách viết đầu tiên và chỗ nó gãy</a></li><li><a href="#y-tuong">Ý tưởng</a></li><li><a href="#hinh-dang-cua-mau">Hình dáng của mẫu</a></li><li><a href="#viet-thanh-code">Viết thành code</a></li><li><a href="#sang-ngon-ngu-khac">Sang ngôn ngữ khác</a></li><li><a href="#khi-nao-dung-khi-nao-dung">Khi nào dùng, khi nào đừng</a></li><li><a href="#gap-ngoai-doi">Gặp ngoài đời</a></li><li><a href="#ho-hang-va-cho-hay-nham">Họ hàng và chỗ hay nhầm</a></li><li><a href="#gap-sach-lai-van-phai-nho">Gấp sách lại vẫn phải nhớ</a></li><li><a href="#tu-hoi-tu-tra-loi">Tự hỏi, tự trả lời</a></li></ol></nav></aside><main><section class="sec" id="chuyen-o-mon-toi"><h2>Chuyện ở Món Tới</h2><p>Đơn hàng đổi trạng thái thì khách cần biết. Vì vậy <code>Order</code> gọi sang app của khách mỗi lần có thay đổi. Rồi bếp cũng muốn thấy trên màn hình của mình. Rồi có chương trình điểm thưởng, đơn hoàn tất thì cộng điểm.</p><p>Sắp tới còn bản đồ tài xế, còn báo cáo, còn khảo sát sau bữa ăn. Danh sách những nơi muốn biết tin dài ra mãi, trong khi bản thân đơn hàng thì không có gì mới.</p><p>Vấn đề là: vì sao đơn hàng phải biết tên từng nơi trong danh sách đó?</p></section><section class="sec" id="cach-viet-dau-tien-va-cho-no-gay"><h2>Cách viết đầu tiên và chỗ nó gãy</h2><p>Cách viết thẳng nhất: đơn hàng giữ sẵn từng nơi, đổi trạng thái xong thì gọi lần lượt.</p><figure class="code"><figcaption>Đơn hàng tự gọi ba nơi</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">Order</i> {
+    <i class="k">final</i> <i class="t">String</i> code;
+    <i class="k">final</i> <i class="k">int</i> total;
+    <i class="t">String</i> status = <i class="s">&quot;mới&quot;</i>;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">CustomerApp</i> app;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">KitchenScreen</i> kitchen;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">LoyaltyPoints</i> points;         <i class="c">// thêm tháng trước</i>
+
+    <i class="t">Order</i>(<i class="t">String</i> code, <i class="k">int</i> total, <i class="t">CustomerApp</i> app, <i class="t">KitchenScreen</i> kitchen, <i class="t">LoyaltyPoints</i> points) {
+        <i class="k">this</i>.code = code;
+        <i class="k">this</i>.total = total;
+        <i class="k">this</i>.app = app;
+        <i class="k">this</i>.kitchen = kitchen;
+        <i class="k">this</i>.points = points;
+    }
+
+    <i class="k">void</i> setStatus(<i class="t">String</i> status) {
+        <i class="k">this</i>.status = status;
+        app.push(code + <i class="s">&quot; &quot;</i> + status);          <i class="c">// hỏng ở đây thì hai dòng dưới không chạy</i>
+        kitchen.show(status);
+        <i class="k">if</i> (status.equals(<i class="s">&quot;hoàn tất&quot;</i>)) points.add(total / <i class="n">10_000</i>);
+    }
+}</code></pre></figure><p>Chạy tốt cho tới ngày điện thoại của khách mất mạng đúng lúc đơn hoàn tất.</p><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>App khách nhận: DH01 đang nấu
+Lỗi: app khách mất kết nối
+Đơn: hoàn tất
+Màn hình bếp: đang nấu
+Điểm thưởng: 0</code></pre></figure><p>Lời gọi đầu tiên ném lỗi, nên hai dòng sau không chạy. Đơn đã hoàn tất, nhưng màn hình bếp vẫn ghi &quot;đang nấu&quot; và khách mất 12 điểm. Chuyện mạng của khách chẳng liên quan gì tới điểm thưởng, vậy mà cái này làm hỏng cái kia.</p><p>Nhìn lại lớp <code>Order</code>, còn hai chỗ yếu nữa:</p><ul class="list"><li>Thêm một nơi nhận tin là thêm tham số vào constructor, thêm một trường, thêm một dòng gọi. Mọi chỗ tạo <code>Order</code>, kể cả trong test, đều phải sửa theo.</li><li>Không ai <b>thôi nghe</b> được. Bếp nấu xong rồi vẫn bị gọi, vì danh sách nằm cứng trong code.</li></ul></section><section class="sec" id="y-tuong"><h2>Ý tưởng</h2><p>Đảo chiều quan hệ. Đơn hàng không đi tìm người nhận tin nữa. Nó chỉ giữ một <b>danh sách</b>, ai cần thì tự ghi tên vào. Khi có tin, nó đọc danh sách và gọi từng người bằng cùng một lời.</p><p>Giống như theo dõi một quán trên mạng xã hội. Quán đăng bài một lần, không cần biết bạn là ai. Bạn chán thì bỏ theo dõi, quán không phải sửa gì.</p><p class="tip">Người có tin không gọi tên ai. Ai cần nghe thì tự ghi tên.</p></section><section class="sec" id="hinh-dang-cua-mau"><h2>Hình dáng của mẫu</h2><figure class="dia"><div class="pan" tabindex="0" role="group" aria-label="Đơn hàng giữ danh sách người nghe và chỉ biết hợp đồng chung"><svg viewBox="0 0 737 281" width="737" height="281" role="img" aria-label="Đơn hàng giữ danh sách người nghe và chỉ biết hợp đồng chung"><g class="e-holds"><polyline points="190.4,61.5 301.4,61.5"/><polygon class="hollow" points="190.45,61.5 198.45,66.5 206.45,61.5 198.45,56.5"/><polyline class="tip" points="292.4,66.5 301.4,61.5 292.4,56.5"/></g><g class="e-implements"><polyline points="107.7,196.5 107.7,153.7 399.1,153.7 399.1,113.0"/><polygon class="hollow" points="399.1,101.0 406.1,113.0 392.1,113.0"/></g><g class="e-implements"><polyline points="399.1,196.5 399.1,113.0"/><polygon class="hollow" points="399.1,101.0 406.1,113.0 392.1,113.0"/></g><g class="e-implements"><polyline points="628.5,187.0 628.5,153.7 399.1,153.7 399.1,113.0"/><polygon class="hollow" points="399.1,101.0 406.1,113.0 392.1,113.0"/></g><g class="box"><rect x="24.9" y="10.0" width="165.6" height="103.0" rx="7"/><text x="107.7" y="33.0" class="nm" text-anchor="middle">Order</text><line x1="24.9" x2="190.4" y1="46" y2="46"/><text x="36.9" y="65.0" class="mb" text-anchor="start">listeners</text><text x="36.9" y="84.0" class="mb" text-anchor="start">subscribe(listener)</text><text x="36.9" y="103.0" class="mb" text-anchor="start">setStatus(status)</text></g><g class="box abs"><rect x="301.4" y="22.0" width="195.3" height="79.0" rx="7"/><text x="399.1" y="41.0" class="st" text-anchor="middle">«interface»</text><text x="399.1" y="59.0" class="nm" text-anchor="middle">StatusListener</text><line x1="301.4" x2="496.8" y1="68" y2="68"/><text x="313.4" y="87.0" class="mb" text-anchor="start">onChange(order, status)</text></g><g class="box"><rect x="10.0" y="196.5" width="195.3" height="65.0" rx="7"/><text x="107.7" y="219.5" class="nm" text-anchor="middle">CustomerApp</text><line x1="10.0" x2="205.3" y1="232.5" y2="232.5"/><text x="22.0" y="251.5" class="mb" text-anchor="start">onChange(order, status)</text></g><g class="box"><rect x="301.4" y="196.5" width="195.3" height="65.0" rx="7"/><text x="399.1" y="219.5" class="nm" text-anchor="middle">KitchenScreen</text><line x1="301.4" x2="496.8" y1="232.5" y2="232.5"/><text x="313.4" y="251.5" class="mb" text-anchor="start">onChange(order, status)</text></g><g class="box"><rect x="530.8" y="187.0" width="195.3" height="84.0" rx="7"/><text x="628.5" y="210.0" class="nm" text-anchor="middle">LoyaltyPoints</text><line x1="530.8" x2="726.1" y1="223" y2="223"/><text x="542.8" y="242.0" class="mb" text-anchor="start">total</text><text x="542.8" y="261.0" class="mb" text-anchor="start">onChange(order, status)</text></g><text x="245.9" y="54.5" class="lab" text-anchor="middle">giữ nhiều</text></svg></div><figcaption>Đơn hàng giữ danh sách người nghe và chỉ biết hợp đồng chung</figcaption></figure><table class="stack"><thead><tr><th>Vai trong mẫu</th><th>Ở Món Tới</th><th>Việc phải làm</th></tr></thead><tbody><tr><td>Subject (nơi có tin)</td><td data-l="Ở Món Tới"><code>Order</code></td><td data-l="Việc phải làm">Giữ danh sách, cho vào, cho ra, báo tin</td></tr><tr><td>Observer (hợp đồng)</td><td data-l="Ở Món Tới"><code>StatusListener</code></td><td data-l="Việc phải làm">Nói rõ tin đến dưới dạng nào</td></tr><tr><td>Concrete observer (người nghe cụ thể)</td><td data-l="Ở Món Tới"><code>CustomerApp</code>, <code>LoyaltyPoints</code>, màn hình bếp</td><td data-l="Việc phải làm">Tự quyết định làm gì với tin</td></tr></tbody></table><p>Trong bản Java, màn hình bếp chỉ có một dòng nên được viết bằng lambda.</p><figure class="dia"><div class="pan" tabindex="0" role="group" aria-label="Một người nghe bị lỗi, người còn lại vẫn nhận được tin"><svg viewBox="0 0 657 456" width="657" height="456" role="img" aria-label="Một người nghe bị lỗi, người còn lại vẫn nhận được tin"><line class="life" x1="54.4" x2="54.4" y1="42" y2="452"/><g class="box"><rect x="10" y="8" width="88.8" height="34" rx="7"/><text x="54.4" y="30.0" class="nm" text-anchor="middle">Ứng dụng</text></g><line class="life" x1="250.00000000000003" x2="250.00000000000003" y1="42" y2="452"/><g class="box"><rect x="208.00000000000003" y="8" width="84" height="34" rx="7"/><text x="250.0" y="30.0" class="nm" text-anchor="middle">Order</text></g><line class="life" x1="438.70000000000005" x2="438.70000000000005" y1="42" y2="452"/><g class="box"><rect x="382.15000000000003" y="8" width="113.1" height="34" rx="7"/><text x="438.7" y="30.0" class="nm" text-anchor="middle">CustomerApp</text></g><line class="life" x1="581.9000000000001" x2="581.9000000000001" y1="42" y2="452"/><g class="box"><rect x="517.2500000000001" y="8" width="129.3" height="34" rx="7"/><text x="581.9" y="30.0" class="nm" text-anchor="middle">LoyaltyPoints</text></g><g class="msg"><line x1="54.4" x2="250.00000000000003" y1="76" y2="76"/><polyline class="tip" points="241.00000000000003,71 250.00000000000003,76 241.00000000000003,81"/></g><text x="152.2" y="69.0" class="lab" text-anchor="middle">subscribe(CustomerApp)</text><g class="msg"><line x1="54.4" x2="250.00000000000003" y1="114" y2="114"/><polyline class="tip" points="241.00000000000003,109 250.00000000000003,114 241.00000000000003,119"/></g><text x="152.2" y="107.0" class="lab" text-anchor="middle">subscribe(LoyaltyPoints)</text><line class="cut" x1="10" x2="646.5500000000001" y1="148" y2="148"/><text x="14.0" y="142.0" class="st" text-anchor="start">đơn hoàn tất</text><g class="msg"><line x1="54.4" x2="250.00000000000003" y1="188" y2="188"/><polyline class="tip" points="241.00000000000003,183 250.00000000000003,188 241.00000000000003,193"/></g><text x="152.2" y="181.0" class="lab" text-anchor="middle">setStatus(hoàn tất)</text><g class="msg"><line x1="250.00000000000003" x2="438.70000000000005" y1="226" y2="226"/><polyline class="tip" points="429.70000000000005,221 438.70000000000005,226 429.70000000000005,231"/></g><text x="344.4" y="219.0" class="lab" text-anchor="middle">onChange(đơn, hoàn tất)</text><g class="msg back"><line x1="438.70000000000005" x2="250.00000000000003" y1="264" y2="264"/><polyline class="tip" points="259,259 250.00000000000003,264 259,269"/></g><text x="344.4" y="257.0" class="lab" text-anchor="middle">lỗi mất kết nối</text><g class="msg"><polyline points="250.00000000000003,296 274,296 274,312 250.00000000000003,312"/><polyline class="tip" points="258,307 250.00000000000003,312 258,317"/></g><text x="282.0" y="308.0" class="lab" text-anchor="start">ghi lỗi, đi tiếp</text><g class="msg"><line x1="250.00000000000003" x2="581.9000000000001" y1="348" y2="348"/><polyline class="tip" points="572.9000000000001,343 581.9000000000001,348 572.9000000000001,353"/></g><text x="416.0" y="341.0" class="lab" text-anchor="middle">onChange(đơn, hoàn tất)</text><g class="msg"><line x1="581.9000000000001" x2="250.00000000000003" y1="386" y2="386"/><polyline class="tip" points="259,381 250.00000000000003,386 259,391"/></g><text x="416.0" y="379.0" class="lab" text-anchor="middle">total()</text><g class="msg back"><line x1="250.00000000000003" x2="581.9000000000001" y1="424" y2="424"/><polyline class="tip" points="572.9000000000001,419 581.9000000000001,424 572.9000000000001,429"/></g><text x="416.0" y="417.0" class="lab" text-anchor="middle">120000</text></svg></div><figcaption>Một người nghe bị lỗi, người còn lại vẫn nhận được tin</figcaption></figure></section><section class="sec" id="viet-thanh-code"><h2>Viết thành code</h2><p><b>Bước 1.</b> Viết hợp đồng: có tin thì gọi hàm này.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">/** Ai muốn nghe tin thì có hàm này. Lời báo mang theo đơn và trạng thái mới. */</i>
+<i class="k">interface</i> <i class="t">StatusListener</i> {
+    <i class="k">void</i> onChange(<i class="t">Order</i> order, <i class="t">String</i> status);
+}</code></pre></figure><p><b>Bước 2.</b> Đơn hàng giữ danh sách và báo tin. Có bốn quyết định nhỏ trong đoạn này.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">Order</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i> code;
+    <i class="k">private</i> <i class="k">final</i> <i class="k">int</i> total;
+    <i class="k">private</i> <i class="t">String</i> status = <i class="s">&quot;mới&quot;</i>;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">List</i>&lt;<i class="t">StatusListener</i>&gt; listeners = <i class="k">new</i> <i class="t">ArrayList</i>&lt;&gt;();
+
+    <i class="t">Order</i>(<i class="t">String</i> code, <i class="k">int</i> total) {
+        <i class="k">this</i>.code = code;
+        <i class="k">this</i>.total = total;
+    }
+
+    <i class="c">/** Trả về một việc: gọi nó thì thôi nghe. */</i>
+    <i class="t">Runnable</i> subscribe(<i class="t">StatusListener</i> listener) {
+        listeners.add(listener);
+        <i class="k">return</i> () -&gt; listeners.remove(listener);
+    }
+
+    <i class="k">void</i> setStatus(<i class="t">String</i> status) {
+        <i class="k">if</i> (status.equals(<i class="k">this</i>.status)) <i class="k">return</i>;             <i class="c">// không có gì mới thì im lặng</i>
+        <i class="k">this</i>.status = status;
+        <i class="t">System</i>.out.println(code + <i class="s">&quot;: &quot;</i> + status);
+        <i class="k">for</i> (<i class="t">StatusListener</i> l : <i class="t">List</i>.copyOf(listeners)) {   <i class="c">// có người thôi nghe giữa chừng</i>
+            <i class="k">try</i> {
+                l.onChange(<i class="k">this</i>, status);
+            } <i class="k">catch</i> (<i class="t">RuntimeException</i> e) {                  <i class="c">// một người hỏng, người khác vẫn nghe</i>
+                <i class="t">System</i>.out.println(<i class="s">&quot;  Ghi lỗi: &quot;</i> + e.getMessage());
+            }
+        }
+    }
+
+    <i class="k">int</i> total() { <i class="k">return</i> total; }
+}</code></pre></figure><ul class="list"><li><code>subscribe</code> trả về thứ dùng để thôi nghe. Người gọi không cần giữ lại đúng đối tượng đã ghi tên, nên lambda cũng gỡ ra được.</li><li>Trạng thái không đổi thì im lặng, để không ai phải xử lý một tin thừa.</li><li><code>List.copyOf</code> chép danh sách trước khi duyệt. Có người thôi nghe ngay trong lúc đang nhận tin thì vòng lặp cũng không vấp.</li><li>Mỗi lời gọi nằm trong <code>try</code> riêng. Một người nghe hỏng không được làm người khác mất tin.</li></ul><p><b>Bước 3.</b> Viết những người nghe. Mỗi lớp chỉ lo chuyện của mình.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">CustomerApp</i> <i class="k">implements</i> <i class="t">StatusListener</i> {
+    <i class="k">boolean</i> online = <i class="k">true</i>;
+
+    <i class="k">public</i> <i class="k">void</i> onChange(<i class="t">Order</i> order, <i class="t">String</i> status) {
+        <i class="k">if</i> (!online) <i class="k">throw</i> <i class="k">new</i> <i class="t">IllegalStateException</i>(<i class="s">&quot;app khách mất kết nối&quot;</i>);
+        <i class="t">System</i>.out.println(<i class="s">&quot;  App khách: &quot;</i> + status);
+    }
+}
+
+<i class="c">/** Mỗi 10.000đ được 1 điểm, chỉ cộng khi đơn hoàn tất. */</i>
+<i class="k">class</i> <i class="t">LoyaltyPoints</i> <i class="k">implements</i> <i class="t">StatusListener</i> {
+    <i class="k">int</i> total;
+
+    <i class="k">public</i> <i class="k">void</i> onChange(<i class="t">Order</i> order, <i class="t">String</i> status) {
+        <i class="k">if</i> (!status.equals(<i class="s">&quot;hoàn tất&quot;</i>)) <i class="k">return</i>;
+        <i class="k">int</i> earned = order.total() / <i class="n">10_000</i>;    <i class="c">// cần thêm số tiền thì hỏi lại đơn</i>
+        total += earned;
+        <i class="t">System</i>.out.println(<i class="s">&quot;  Điểm thưởng: +&quot;</i> + earned);
+    }
+}</code></pre></figure><p><b>Bước 4.</b> Ghép lại ở nơi khởi động.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+    <i class="t">Order</i> order = <i class="k">new</i> <i class="t">Order</i>(<i class="s">&quot;DH01&quot;</i>, <i class="n">120_000</i>);
+    <i class="t">CustomerApp</i> app = <i class="k">new</i> <i class="t">CustomerApp</i>();
+    <i class="t">LoyaltyPoints</i> points = <i class="k">new</i> <i class="t">LoyaltyPoints</i>();
+
+    order.subscribe(app);
+    <i class="c">// Bếp chỉ có một dòng nên viết lambda. Giữ lại thứ dùng để thôi nghe.</i>
+    <i class="t">Runnable</i> kitchenLeaves = order.subscribe((o, status) -&gt;
+        <i class="t">System</i>.out.println(<i class="s">&quot;  Màn hình bếp: &quot;</i> + status));
+    order.subscribe(points);
+
+    order.setStatus(<i class="s">&quot;đang nấu&quot;</i>);
+    order.setStatus(<i class="s">&quot;đang giao&quot;</i>);
+
+    <i class="t">System</i>.out.println(<i class="s">&quot;Bếp xong việc, thôi nghe&quot;</i>);
+    kitchenLeaves.run();
+
+    app.online = <i class="k">false</i>;                     <i class="c">// điện thoại khách mất mạng</i>
+    order.setStatus(<i class="s">&quot;hoàn tất&quot;</i>);
+    <i class="t">System</i>.out.println(<i class="s">&quot;Tổng điểm: &quot;</i> + points.total);
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>DH01: đang nấu
+  App khách: đang nấu
+  Màn hình bếp: đang nấu
+DH01: đang giao
+  App khách: đang giao
+  Màn hình bếp: đang giao
+Bếp xong việc, thôi nghe
+DH01: hoàn tất
+  Ghi lỗi: app khách mất kết nối
+  Điểm thưởng: +12
+Tổng điểm: 12</code></pre></figure><p>Vẫn là chiếc điện thoại mất mạng lúc nãy, nhưng lần này khách được cộng đủ 12 điểm. Bếp thôi nghe từ trước nên không bị gọi nữa. Muốn thêm bản đồ tài xế, bạn viết một lớp mới và một dòng <code>subscribe</code>, còn <code>Order</code> để nguyên.</p><h3>Đưa sẵn hay để hỏi lại</h3><p>Lời báo nên mang theo những gì? Có hai lối:</p><table class="stack"><thead><tr><th>Lối</th><th>Cách làm</th><th>Được</th><th>Mất</th></tr></thead><tbody><tr><td>Đẩy (push)</td><td data-l="Cách làm">Gửi kèm dữ liệu: trạng thái mới, số tiền</td><td data-l="Được">Người nghe không cần biết <code>Order</code></td><td data-l="Mất">Khó đoán ai cần gì, tin dễ phình ra</td></tr><tr><td>Kéo (pull)</td><td data-l="Cách làm">Chỉ báo &quot;có thay đổi&quot; kèm đơn hàng, ai cần gì thì hỏi</td><td data-l="Được">Hợp đồng ổn định</td><td data-l="Mất">Người nghe dính vào <code>Order</code>, và có thể hỏi khi đơn đã đổi tiếp</td></tr></tbody></table><p>Code ở trên dùng cả hai: trạng thái mới được đẩy đi vì ai cũng cần, còn số tiền thì điểm thưởng tự hỏi. Khi tin phải đi xa, ra khỏi chương trình này, hãy nghiêng hẳn về đẩy, vì ở nơi nhận không còn đối tượng <code>Order</code> nào để hỏi.</p><p class="more">Toàn bộ chương trình, chạy được ngay, ở 6 ngôn ngữ:</p><nav class="langs" aria-label="Ngôn ngữ"><a href="code/07-observer-java.html">Java</a><a href="code/07-observer-csharp.html">C#</a><a href="code/07-observer-python.html">Python</a><a href="code/07-observer-typescript.html">TypeScript</a><a href="code/07-observer-go.html">Go</a><a href="code/07-observer-rust.html">Rust</a></nav></section><section class="sec" id="sang-ngon-ngu-khac"><h2>Sang ngôn ngữ khác</h2><p>Mẫu này phổ biến tới mức nhiều ngôn ngữ và thư viện đã làm sẵn một phần.</p><table class="stack"><thead><tr><th>Ngôn ngữ</th><th>Khác Java ở đâu</th></tr></thead><tbody><tr><td>C#</td><td data-l="Khác Java ở đâu">Có từ khóa <code>event</code>: đăng ký bằng <code>+=</code>, thôi nghe bằng <code>-=</code>. Gọi thẳng cả danh sách thì một lỗi sẽ chặn những người sau, nên code trong chương duyệt từng người</td></tr><tr><td>Python</td><td data-l="Khác Java ở đâu">Người nghe là một hàm bất kỳ. Hàm gắn với đối tượng, như <code>app.on_change</code>, truyền thẳng vào được</td></tr><tr><td>TypeScript</td><td data-l="Khác Java ở đâu">Dùng <code>Set</code> các hàm. Cẩn thận với <code>this</code>: truyền một hàm thường của lớp đi nơi khác là mất <code>this</code></td></tr><tr><td>Go</td><td data-l="Khác Java ở đâu">Hai hàm không so sánh được với nhau, nên mỗi lần đăng ký được nhớ bằng một con trỏ. Lỗi là giá trị trả về</td></tr><tr><td>Rust</td><td data-l="Khác Java ở đâu">Đơn giữ người nghe bằng tham chiếu yếu <code>Weak</code>. Người nghe bị hủy thì tự rơi khỏi danh sách</td></tr></tbody></table><figure class="code"><figcaption>C#: event lo danh sách, ta lo chuyện lỗi</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">Order</i>(<i class="k">string</i> code, <i class="k">int</i> total)
+{
+    <i class="k">string</i> status = <i class="s">&quot;mới&quot;</i>;
+
+    <i class="k">public</i> <i class="k">int</i> <i class="t">Total</i> =&gt; total;
+
+    <i class="c">// Từ khóa event lo sẵn danh sách: bên ngoài chỉ được += và -=, không tự báo tin được.</i>
+    <i class="k">public</i> <i class="k">event</i> <i class="t">Action</i>&lt;<i class="t">Order</i>, <i class="k">string</i>&gt;? <i class="t">StatusChanged</i>;
+
+    <i class="k">public</i> <i class="k">void</i> <i class="t">SetStatus</i>(<i class="k">string</i> next)
+    {
+        <i class="k">if</i> (next == status) <i class="k">return</i>;         <i class="c">// không có gì mới thì im lặng</i>
+        status = next;
+        <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;{code}: {status}&quot;</i>);
+
+        <i class="c">// Gọi thẳng StatusChanged?.Invoke(...) thì một người hỏng là những người sau mất tin.</i>
+        <i class="k">foreach</i> (<i class="k">var</i> listener <i class="k">in</i> <i class="t">Delegate</i>.<i class="t">EnumerateInvocationList</i>(<i class="t">StatusChanged</i>))
+        {
+            <i class="k">try</i>
+            {
+                listener(<i class="k">this</i>, status);
+            }
+            <i class="k">catch</i> (<i class="t">Exception</i> e)
+            {
+                <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;  Ghi lỗi: {e.Message}&quot;</i>);
+            }
+        }
+    }
+}</code></pre></figure><p>Java từng có sẵn <code>java.util.Observable</code>, nhưng lớp này đã bị đánh dấu không nên dùng từ Java 9. <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Observable.html" rel="noopener">Tài liệu</a> giải thích rằng nó khá hạn chế, và không nói trước thứ tự báo tin. Tự viết như trên cũng chỉ vài dòng.</p></section><section class="sec" id="khi-nao-dung-khi-nao-dung"><h2>Khi nào dùng, khi nào đừng</h2><p>Nên dùng khi:</p><ul class="list"><li>Một chuyện xảy ra, nhiều nơi phải làm gì đó, và danh sách nơi ấy còn thay đổi.</li><li>Nơi có tin không nên biết những nơi nhận, vì chúng thuộc phần khác của hệ thống.</li><li>Cần thêm bớt người nghe lúc đang chạy, như màn hình được mở ra rồi đóng lại.</li></ul><p>Đừng dùng khi:</p><ul class="list"><li>Chỉ có một nơi cần biết và sẽ mãi như vậy. Gọi thẳng thì người đọc theo dấu được ngay.</li><li>Các bước phải chạy theo thứ tự, bước sau cần kết quả bước trước. Đó là một quy trình, hãy viết nó thành một hàm rõ ràng.</li><li>Người nghe <b>bắt buộc</b> phải thành công thì việc chính mới được coi là xong, như trừ tiền.</li></ul><p>Cái giá phải trả là <b>khó lần dấu</b>. Đọc <code>setStatus</code> không biết được chuyện gì sẽ xảy ra tiếp theo, phải đi tìm mọi nơi gọi <code>subscribe</code>. Ngoài ra còn bốn cái bẫy hay gặp:</p><ul class="list"><li><b>Quên thôi nghe.</b> Đơn hàng giữ tham chiếu tới người nghe, nên màn hình đã đóng vẫn nằm trong bộ nhớ và vẫn bị gọi. Mở đóng một trăm lần là có một trăm màn hình cũ cùng nhận tin. Hãy ghép <code>subscribe</code> với một chỗ dọn dẹp chắc chắn được chạy.</li><li><b>Người nghe chậm.</b> Ở đây lời gọi chạy lần lượt và ngay tại chỗ. Một người nghe mất hai giây thì <code>setStatus</code> cũng mất hai giây. Việc nặng nên bỏ vào hàng đợi rồi trả về ngay.</li><li><b>Báo vòng tròn.</b> Người nghe lại đổi trạng thái của chính đơn đó, thế là sinh ra một lượt tin mới ngay bên trong lượt cũ, và người nghe sau nhận tin ngược thứ tự.</li><li><b>Báo quá sớm.</b> Báo tin khi dữ liệu chưa lưu xong, rồi lưu thất bại, thì khách nhận được một tin không có thật. Hãy lưu trước, báo sau.</li></ul></section><section class="sec" id="gap-ngoai-doi"><h2>Gặp ngoài đời</h2><table class="stack"><thead><tr><th>Ở đâu</th><th>Ai báo, ai nghe</th></tr></thead><tbody><tr><td><a href="https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener" rel="noopener"><code>addEventListener</code> trên trình duyệt</a></td><td data-l="Ai báo, ai nghe">Nút bấm báo, hàm của bạn nghe. Đưa vào một <code>signal</code> là gỡ được bằng một lời gọi <code>abort()</code></td></tr><tr><td><a href="https://nodejs.org/api/events.html" rel="noopener"><code>EventEmitter</code> của Node.js</a></td><td data-l="Ai báo, ai nghe">Gọi người nghe lần lượt, đúng thứ tự đăng ký. Quá nhiều người nghe cho một sự kiện thì in cảnh báo, vì có thể ai đó quên gỡ</td></tr><tr><td><a href="https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/events/how-to-subscribe-to-and-unsubscribe-from-events" rel="noopener"><code>event</code> của C#</a></td><td data-l="Ai báo, ai nghe">Tài liệu nhắc phải thôi nghe trước khi bỏ người nghe đi, nếu không nó còn bị giữ lại</td></tr><tr><td><a href="https://developer.android.com/topic/libraries/architecture/livedata" rel="noopener"><code>LiveData</code> của Android</a></td><td data-l="Ai báo, ai nghe">Người nghe gắn với vòng đời của màn hình. Màn hình bị hủy thì tự được gỡ</td></tr></tbody></table></section><section class="sec" id="ho-hang-va-cho-hay-nham"><h2>Họ hàng và chỗ hay nhầm</h2><ul class="list"><li><b>Pub/sub qua message broker</b> (Kafka, RabbitMQ...) cùng tinh thần nhưng khác tầng. Trong Observer, nơi có tin tự giữ danh sách và gọi hàm trực tiếp trong cùng chương trình. Qua broker, hai bên không biết nhau, chạy ở máy khác nhau, và tin có thể tới trễ, tới hai lần. Hỏi &quot;chương trình này tắt thì tin có còn không?&quot;: với Observer thì không.</li><li><b><a href="08-mediator.html">Mediator</a></b> cũng gỡ các đối tượng rời nhau, nhưng nó <b>hiểu</b> chuyện và quyết định ai phải làm gì. Subject của Observer chỉ báo, không ra lệnh.</li><li><b><a href="05-state.html">State</a></b> quyết định đơn được chuyển sang đâu. Observer lo phần sau đó: ai cần biết.</li><li><b><a href="09-chain-of-responsibility.html">Chain of Responsibility</a></b> cũng đi qua một danh sách, nhưng một mắt xích có thể chặn lại. Trong Observer, ai cũng nhận được tin.</li></ul><p><a href="02-nguyen-ly.html">Nguyên lý</a> nằm phía sau: giữ các đối tượng gắn lỏng với nhau. <code>Order</code> và điểm thưởng vẫn làm việc cùng nhau, mà không bên nào phải sửa khi bên kia đổi cách làm.</p></section><section class="keep" id="gap-sach-lai-van-phai-nho"><h2>Gấp sách lại vẫn phải nhớ</h2><ol class="list"><li>Nơi có tin giữ một danh sách và một hợp đồng, không giữ tên ai.</li><li>Đã có đăng ký thì phải có thôi nghe, và phải có chỗ chắc chắn gọi nó.</li><li>Một người nghe hỏng không được làm người khác mất tin.</li><li>Đừng dựa vào thứ tự người nghe. Cần thứ tự thì viết thành quy trình.</li><li>Lưu xong rồi mới báo.</li></ol></section><section class="sec" id="tu-hoi-tu-tra-loi"><h2>Tự hỏi, tự trả lời</h2><details class="qa"><summary>Người nghe bị lỗi thì chỉ ghi nhật ký thôi sao?</summary><p>Với đơn hàng thì đúng, vì trạng thái đã đổi thật rồi và không nên đổi ngược chỉ vì một tin nhắn. Nhưng &quot;mất điểm thưởng&quot; là chuyện lớn hơn &quot;mất một tin nhắn&quot;. Tin nào không được phép mất thì ghi vào cơ sở dữ liệu hoặc hàng đợi để thử lại, đừng chỉ gọi hàm.</p></details><details class="qa"><summary>Có nên gửi luôn trạng thái cũ?</summary><p>Nên, nếu có người cần biết đơn chuyển <b>từ đâu</b> sang đâu. Người nghe tự nhớ trạng thái cũ thì dễ lệch, vì có thể nó đăng ký giữa chừng.</p></details><details class="qa"><summary>Dùng tham chiếu yếu như bản Rust thì khỏi lo quên thôi nghe?</summary><p>Đỡ lo, nhưng có mặt trái. Đăng ký một người nghe mà không ai khác giữ nó thì nó biến mất ngay, và bạn sẽ thắc mắc sao không có tin. Ở những ngôn ngữ có bộ dọn rác, lúc nó biến mất còn không đoán trước được. Gọi thôi nghe rõ ràng vẫn dễ hiểu hơn.</p></details><details class="qa"><summary>Một người nghe cho mọi đơn hàng thì đăng ký vào từng đơn sao?</summary><p>Không cần. Hãy đặt danh sách ở một nơi chung, ví dụ một đối tượng <code>OrderEvents</code>, và mọi đơn báo tin qua đó. Mẫu vẫn vậy, chỉ là nơi có tin giờ là cả hệ thống đơn hàng.</p></details></section>
+<button class="mark" id="mark" aria-pressed="false">Đánh dấu đã nắm</button>
+<nav class="pager" aria-label="Chương khác"><a href="06-command.html"><small>Phần 1 · Chương 6</small>Command: Mệnh lệnh</a><a href="08-mediator.html"><small>Phần 2 · Chương 8</small>Mediator: Người điều phối</a></nav></main></div>
+<script>
+{
+const b = document.getElementById("mark"), key = "dpbook-done", id = "07-observer";
+let done = [];
+try { done = JSON.parse(localStorage.getItem(key)) || []; } catch {}
+const draw = () => { const on = done.includes(id); b.setAttribute("aria-pressed", on); b.textContent = on ? "Đã nắm chương này" : "Đánh dấu đã nắm"; };
+b.onclick = () => { done = done.includes(id) ? done.filter((x) => x !== id) : [...done, id]; try { localStorage.setItem(key, JSON.stringify(done)); } catch {} draw(); };
+draw();
+}
+</script>
+</body>
+</html>

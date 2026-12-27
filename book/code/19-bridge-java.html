@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bridge: Cầu nối, Java · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Bridge design pattern in Java, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../19-bridge.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 19</small><h1>Bridge<span>Java</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/19-bridge-java.html" aria-current="page">Java</a><a href="../code/19-bridge-csharp.html">C#</a><a href="../code/19-bridge-python.html">Python</a><a href="../code/19-bridge-typescript.html">TypeScript</a><a href="../code/19-bridge-go.html">Go</a><a href="../code/19-bridge-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần JDK 21 trở lên. Trong thư mục <code>chapters/19-bridge/java</code>, chạy <code>java Main.java</code>.</p>
+<figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">import</i> java.util.<i class="t">List</i>;
+
+<i class="c">// Món Tới: loại tin và kênh gửi nối nhau bằng Bridge. Chạy: java Main.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Main</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">List</i>&lt;<i class="t">Channel</i>&gt; channels = <i class="t">List</i>.of(<i class="k">new</i> <i class="t">Sms</i>(), <i class="k">new</i> <i class="t">Email</i>(), <i class="k">new</i> <i class="t">App</i>());
+
+        <i class="t">System</i>.out.println(<i class="s">&quot;Tin thường qua ba kênh&quot;</i>);
+        <i class="k">for</i> (<i class="t">Channel</i> c : channels) <i class="k">new</i> <i class="t">PlainNotice</i>(c).send(<i class="s">&quot;tài xế đang tới&quot;</i>);
+
+        <i class="t">System</i>.out.println(<i class="s">&quot;Tin khẩn qua ba kênh&quot;</i>);
+        <i class="k">for</i> (<i class="t">Channel</i> c : channels) <i class="k">new</i> <i class="t">UrgentNotice</i>(c).send(<i class="s">&quot;quán hết món&quot;</i>);
+    }
+}
+
+<i class="c">/** Phía kênh: chỉ biết đưa một dòng chữ đi, và báo lại đã tới hay chưa. */</i>
+<i class="k">interface</i> <i class="t">Channel</i> {
+    <i class="k">boolean</i> deliver(<i class="t">String</i> line);
+}
+
+<i class="k">class</i> <i class="t">Sms</i> <i class="k">implements</i> <i class="t">Channel</i> {
+    <i class="k">public</i> <i class="k">boolean</i> deliver(<i class="t">String</i> line) {
+        <i class="t">System</i>.out.println(<i class="s">&quot;  SMS: &quot;</i> + line);
+        <i class="k">return</i> <i class="k">true</i>;
+    }
+}
+
+<i class="k">class</i> <i class="t">Email</i> <i class="k">implements</i> <i class="t">Channel</i> {
+    <i class="k">public</i> <i class="k">boolean</i> deliver(<i class="t">String</i> line) {
+        <i class="t">System</i>.out.println(<i class="s">&quot;  Email: &quot;</i> + line);
+        <i class="k">return</i> <i class="k">true</i>;
+    }
+}
+
+<i class="c">/** Giả lập máy khách hay ngủ: ba lần gửi mới tới một lần. */</i>
+<i class="k">class</i> <i class="t">App</i> <i class="k">implements</i> <i class="t">Channel</i> {
+    <i class="k">private</i> <i class="k">int</i> count = <i class="n">0</i>;
+
+    <i class="k">public</i> <i class="k">boolean</i> deliver(<i class="t">String</i> line) {
+        <i class="k">boolean</i> arrived = ++count % <i class="n">3</i> == <i class="n">0</i>;
+        <i class="t">System</i>.out.println(<i class="s">&quot;  Ứng dụng: &quot;</i> + line + (arrived ? <i class="s">&quot;&quot;</i> : <i class="s">&quot; (chưa tới)&quot;</i>));
+        <i class="k">return</i> arrived;
+    }
+}
+
+<i class="c">/** Phía loại tin: quyết định nói gì và gửi thế nào. Giữ một kênh, không biết kênh nào. */</i>
+<i class="k">abstract</i> <i class="k">class</i> <i class="t">Notice</i> {
+    <i class="k">protected</i> <i class="k">final</i> <i class="t">Channel</i> channel;
+    <i class="t">Notice</i>(<i class="t">Channel</i> channel) { <i class="k">this</i>.channel = channel; }
+    <i class="k">abstract</i> <i class="k">void</i> send(<i class="t">String</i> text);
+}
+
+<i class="c">/** Gửi một lần, trượt thì thôi. */</i>
+<i class="k">class</i> <i class="t">PlainNotice</i> <i class="k">extends</i> <i class="t">Notice</i> {
+    <i class="t">PlainNotice</i>(<i class="t">Channel</i> channel) { <i class="k">super</i>(channel); }
+    <i class="k">void</i> send(<i class="t">String</i> text) { channel.deliver(text); }
+}
+
+<i class="c">/** Ghi chữ KHẨN, và gửi lại tới khi khách nhận được, tối đa ba lần. */</i>
+<i class="k">class</i> <i class="t">UrgentNotice</i> <i class="k">extends</i> <i class="t">Notice</i> {
+    <i class="t">UrgentNotice</i>(<i class="t">Channel</i> channel) { <i class="k">super</i>(channel); }
+    <i class="k">void</i> send(<i class="t">String</i> text) {
+        <i class="k">for</i> (<i class="k">int</i> i = <i class="n">0</i>; i &lt; <i class="n">3</i>; i++) {
+            <i class="k">if</i> (channel.deliver(<i class="s">&quot;KHẨN, &quot;</i> + text)) <i class="k">return</i>;
+        }
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Tin thường qua ba kênh
+  SMS: tài xế đang tới
+  Email: tài xế đang tới
+  Ứng dụng: tài xế đang tới (chưa tới)
+Tin khẩn qua ba kênh
+  SMS: KHẨN, quán hết món
+  Email: KHẨN, quán hết món
+  Ứng dụng: KHẨN, quán hết món (chưa tới)
+  Ứng dụng: KHẨN, quán hết món</code></pre></figure>
+<h2>Bản đầu tiên, trước khi dùng mẫu</h2><figure class="code"><figcaption>Before.java</figcaption><pre tabindex="0"><code><i class="c">// Món Tới, bản đầu tiên: mỗi cặp loại tin và kênh là một lớp. Chạy: java Before.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Before</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">String</i> text = <i class="s">&quot;quán hết món, mời đổi món&quot;</i>;
+        <i class="k">for</i> (<i class="t">String</i> channel : <i class="k">new</i> <i class="t">String</i>[] {<i class="s">&quot;sms&quot;</i>, <i class="s">&quot;email&quot;</i>, <i class="s">&quot;app&quot;</i>}) {
+            <i class="t">Notices</i>.pick(<i class="k">true</i>, channel).send(text);     <i class="c">// true: tin khẩn</i>
+        }
+    }
+}
+
+<i class="k">class</i> <i class="t">Notices</i> {
+    <i class="k">static</i> <i class="t">Notice</i> pick(<i class="k">boolean</i> urgent, <i class="t">String</i> channel) {
+        <i class="k">if</i> (channel.equals(<i class="s">&quot;sms&quot;</i>)) <i class="k">return</i> urgent ? <i class="k">new</i> <i class="t">UrgentSmsNotice</i>() : <i class="k">new</i> <i class="t">SmsNotice</i>();
+        <i class="k">if</i> (channel.equals(<i class="s">&quot;email&quot;</i>)) <i class="k">return</i> urgent ? <i class="k">new</i> <i class="t">UrgentEmailNotice</i>() : <i class="k">new</i> <i class="t">EmailNotice</i>();
+        <i class="k">return</i> <i class="k">new</i> <i class="t">AppNotice</i>();     <i class="c">// kênh mới thêm, chưa ai viết UrgentAppNotice</i>
+    }
+}
+
+<i class="k">abstract</i> <i class="k">class</i> <i class="t">Notice</i> {
+    <i class="k">abstract</i> <i class="k">void</i> send(<i class="t">String</i> text);
+}
+
+<i class="k">class</i> <i class="t">SmsNotice</i> <i class="k">extends</i> <i class="t">Notice</i> {
+    <i class="k">void</i> send(<i class="t">String</i> text) { <i class="t">System</i>.out.println(<i class="s">&quot;SMS: &quot;</i> + text); }
+}
+
+<i class="k">class</i> <i class="t">UrgentSmsNotice</i> <i class="k">extends</i> <i class="t">Notice</i> {
+    <i class="k">void</i> send(<i class="t">String</i> text) { <i class="t">System</i>.out.println(<i class="s">&quot;SMS: KHẨN, &quot;</i> + text); }
+}
+
+<i class="k">class</i> <i class="t">EmailNotice</i> <i class="k">extends</i> <i class="t">Notice</i> {
+    <i class="k">void</i> send(<i class="t">String</i> text) { <i class="t">System</i>.out.println(<i class="s">&quot;Email: &quot;</i> + text); }
+}
+
+<i class="k">class</i> <i class="t">UrgentEmailNotice</i> <i class="k">extends</i> <i class="t">Notice</i> {
+    <i class="k">void</i> send(<i class="t">String</i> text) { <i class="t">System</i>.out.println(<i class="s">&quot;Email: KHẨN, &quot;</i> + text); }
+}
+
+<i class="k">class</i> <i class="t">AppNotice</i> <i class="k">extends</i> <i class="t">Notice</i> {
+    <i class="k">void</i> send(<i class="t">String</i> text) { <i class="t">System</i>.out.println(<i class="s">&quot;Ứng dụng: &quot;</i> + text); }
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>SMS: KHẨN, quán hết món, mời đổi món
+Email: KHẨN, quán hết món, mời đổi món
+Ứng dụng: quán hết món, mời đổi món</code></pre></figure>
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/19-bridge/java">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

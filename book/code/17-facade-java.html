@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facade: Mặt tiền, Java · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Facade design pattern in Java, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../17-facade.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 17</small><h1>Facade<span>Java</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/17-facade-java.html" aria-current="page">Java</a><a href="../code/17-facade-csharp.html">C#</a><a href="../code/17-facade-python.html">Python</a><a href="../code/17-facade-typescript.html">TypeScript</a><a href="../code/17-facade-go.html">Go</a><a href="../code/17-facade-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần JDK 21 trở lên. Trong thư mục <code>chapters/17-facade/java</code>, chạy <code>java Main.java</code>.</p>
+<figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: đặt hàng qua một Facade. Chạy: java Main.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Main</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">Kitchen</i> kitchen = <i class="k">new</i> <i class="t">Kitchen</i>();
+        <i class="t">OrderDesk</i> desk = <i class="k">new</i> <i class="t">OrderDesk</i>(
+                kitchen, <i class="k">new</i> <i class="t">Pricing</i>(), <i class="k">new</i> <i class="t">Payment</i>(), <i class="k">new</i> <i class="t">Delivery</i>(), <i class="k">new</i> <i class="t">Notice</i>());
+
+        <i class="c">// Ứng dụng và web giờ gọi cùng một hàm.</i>
+        print(<i class="s">&quot;Ứng dụng&quot;</i>, desk.place(<i class="s">&quot;Cơm Cô Ba&quot;</i>, <i class="n">2</i>, <i class="s">&quot;Q1&quot;</i>));
+        print(<i class="s">&quot;Web&quot;</i>, desk.place(<i class="s">&quot;Bún Chú Tư&quot;</i>, <i class="n">2</i>, <i class="s">&quot;Q1&quot;</i>));
+        print(<i class="s">&quot;Web&quot;</i>, desk.place(<i class="s">&quot;Cơm Cô Ba&quot;</i>, <i class="n">1</i>, <i class="s">&quot;Q9&quot;</i>));
+
+        <i class="c">// Trang danh sách quán chỉ cần một câu hỏi nhỏ, nên hỏi thẳng bộ phận bếp.</i>
+        <i class="t">System</i>.out.println(<i class="s">&quot;Cơm Cô Ba &quot;</i> + (kitchen.isOpen(<i class="s">&quot;Cơm Cô Ba&quot;</i>) ? <i class="s">&quot;mở cửa&quot;</i> : <i class="s">&quot;đóng cửa&quot;</i>));
+    }
+
+    <i class="k">static</i> <i class="k">void</i> print(<i class="t">String</i> who, <i class="t">String</i> answer) {
+        <i class="t">System</i>.out.println(who + <i class="s">&quot; nhận: &quot;</i> + answer);
+    }
+}
+
+<i class="c">/** Mặt tiền: một câu &quot;đặt hàng&quot; cho năm bộ phận phía sau. */</i>
+<i class="k">class</i> <i class="t">OrderDesk</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Kitchen</i> kitchen;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Pricing</i> pricing;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Payment</i> payment;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Delivery</i> delivery;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Notice</i> notice;
+
+    <i class="t">OrderDesk</i>(<i class="t">Kitchen</i> k, <i class="t">Pricing</i> pr, <i class="t">Payment</i> pay, <i class="t">Delivery</i> d, <i class="t">Notice</i> n) {
+        kitchen = k;
+        pricing = pr;
+        payment = pay;
+        delivery = d;
+        notice = n;
+    }
+
+    <i class="t">String</i> place(<i class="t">String</i> shop, <i class="k">int</i> portions, <i class="t">String</i> area) {
+        <i class="k">if</i> (!kitchen.isOpen(shop)) <i class="k">return</i> <i class="s">&quot;quán đã đóng cửa&quot;</i>;   <i class="c">// hỏi quán trước khi thu tiền</i>
+        <i class="k">int</i> total = pricing.total(portions);
+        payment.charge(total);
+        <i class="k">if</i> (!delivery.findDriver(area)) {
+            payment.refund(total);                              <i class="c">// hỏng giữa chừng thì trả tiền</i>
+            <i class="k">return</i> <i class="s">&quot;không có tài xế, đã hoàn tiền&quot;</i>;
+        }
+        kitchen.cook(shop, portions);
+        notice.send(<i class="s">&quot;đơn &quot;</i> + total + <i class="s">&quot;đ đang được nấu&quot;</i>);
+        <i class="k">return</i> <i class="s">&quot;đã đặt, &quot;</i> + total + <i class="s">&quot;đ&quot;</i>;
+    }
+}
+
+<i class="k">class</i> <i class="t">Kitchen</i> {
+    <i class="k">boolean</i> isOpen(<i class="t">String</i> shop) { <i class="k">return</i> shop.equals(<i class="s">&quot;Cơm Cô Ba&quot;</i>); }
+    <i class="k">void</i> cook(<i class="t">String</i> shop, <i class="k">int</i> portions) {
+        <i class="t">System</i>.out.println(<i class="s">&quot;  bếp: &quot;</i> + shop + <i class="s">&quot; nấu &quot;</i> + portions + <i class="s">&quot; phần&quot;</i>);
+    }
+}
+
+<i class="k">class</i> <i class="t">Pricing</i> {
+    <i class="k">int</i> total(<i class="k">int</i> portions) { <i class="k">return</i> portions * <i class="n">50_000</i> + <i class="n">15_000</i>; }
+}
+
+<i class="k">class</i> <i class="t">Payment</i> {
+    <i class="k">void</i> charge(<i class="k">int</i> amount) { <i class="t">System</i>.out.println(<i class="s">&quot;  thanh toán: thu &quot;</i> + amount + <i class="s">&quot;đ&quot;</i>); }
+    <i class="k">void</i> refund(<i class="k">int</i> amount) { <i class="t">System</i>.out.println(<i class="s">&quot;  thanh toán: hoàn &quot;</i> + amount + <i class="s">&quot;đ&quot;</i>); }
+}
+
+<i class="k">class</i> <i class="t">Delivery</i> {
+    <i class="k">boolean</i> findDriver(<i class="t">String</i> area) {
+        <i class="k">boolean</i> found = area.equals(<i class="s">&quot;Q1&quot;</i>);
+        <i class="t">System</i>.out.println(<i class="s">&quot;  giao hàng: &quot;</i> + (found ? <i class="s">&quot;có tài xế&quot;</i> : <i class="s">&quot;không có ai&quot;</i>) + <i class="s">&quot; ở &quot;</i> + area);
+        <i class="k">return</i> found;
+    }
+}
+
+<i class="k">class</i> <i class="t">Notice</i> {
+    <i class="k">void</i> send(<i class="t">String</i> text) { <i class="t">System</i>.out.println(<i class="s">&quot;  tin nhắn: &quot;</i> + text); }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>thanh toán: thu 115000đ
+  giao hàng: có tài xế ở Q1
+  bếp: Cơm Cô Ba nấu 2 phần
+  tin nhắn: đơn 115000đ đang được nấu
+Ứng dụng nhận: đã đặt, 115000đ
+Web nhận: quán đã đóng cửa
+  thanh toán: thu 65000đ
+  giao hàng: không có ai ở Q9
+  thanh toán: hoàn 65000đ
+Web nhận: không có tài xế, đã hoàn tiền
+Cơm Cô Ba mở cửa</code></pre></figure>
+<h2>Bản đầu tiên, trước khi dùng mẫu</h2><figure class="code"><figcaption>Before.java</figcaption><pre tabindex="0"><code><i class="c">// Món Tới, bản đầu tiên: mỗi màn hình tự gọi từng bộ phận. Chạy: java Before.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Before</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">System</i>.out.println(<i class="s">&quot;Khách đặt trên ứng dụng, quán vừa đóng cửa:&quot;</i>);
+        <i class="k">new</i> <i class="t">AppScreen</i>().order(<i class="s">&quot;Bún Chú Tư&quot;</i>, <i class="n">2</i>);
+        <i class="t">System</i>.out.println(<i class="s">&quot;Khách đặt trên web, cũng quán đó:&quot;</i>);
+        <i class="k">new</i> <i class="t">WebPage</i>().order(<i class="s">&quot;Bún Chú Tư&quot;</i>, <i class="n">2</i>);
+    }
+}
+
+<i class="k">class</i> <i class="t">AppScreen</i> {
+    <i class="k">void</i> order(<i class="t">String</i> shop, <i class="k">int</i> portions) {
+        <i class="k">if</i> (!<i class="k">new</i> <i class="t">Kitchen</i>().isOpen(shop)) {
+            <i class="t">System</i>.out.println(<i class="s">&quot;  báo khách: quán đã đóng cửa&quot;</i>);
+            <i class="k">return</i>;
+        }
+        <i class="k">int</i> total = <i class="k">new</i> <i class="t">Pricing</i>().total(portions);
+        <i class="k">new</i> <i class="t">Payment</i>().charge(total);
+        <i class="k">new</i> <i class="t">Delivery</i>().findDriver();
+        <i class="k">new</i> <i class="t">Notice</i>().send(<i class="s">&quot;Đã nhận đơn &quot;</i> + total + <i class="s">&quot;đ&quot;</i>);
+    }
+}
+
+<i class="k">class</i> <i class="t">WebPage</i> {
+    <i class="k">void</i> order(<i class="t">String</i> shop, <i class="k">int</i> portions) {
+        <i class="k">int</i> total = <i class="k">new</i> <i class="t">Pricing</i>().total(portions);
+        <i class="k">new</i> <i class="t">Payment</i>().charge(total);            <i class="c">// thu tiền trước</i>
+        <i class="k">if</i> (!<i class="k">new</i> <i class="t">Kitchen</i>().isOpen(shop)) {      <i class="c">// rồi mới hỏi quán</i>
+            <i class="t">System</i>.out.println(<i class="s">&quot;  báo khách: quán đã đóng cửa&quot;</i>);
+            <i class="k">return</i>;                             <i class="c">// và quên hoàn tiền</i>
+        }
+        <i class="k">new</i> <i class="t">Delivery</i>().findDriver();
+        <i class="k">new</i> <i class="t">Notice</i>().send(<i class="s">&quot;Đã nhận đơn &quot;</i> + total + <i class="s">&quot;đ&quot;</i>);
+    }
+}
+
+<i class="k">class</i> <i class="t">Kitchen</i> {
+    <i class="k">boolean</i> isOpen(<i class="t">String</i> shop) { <i class="k">return</i> shop.equals(<i class="s">&quot;Cơm Cô Ba&quot;</i>); }
+}
+
+<i class="k">class</i> <i class="t">Pricing</i> {
+    <i class="k">int</i> total(<i class="k">int</i> portions) { <i class="k">return</i> portions * <i class="n">50_000</i> + <i class="n">15_000</i>; }
+}
+
+<i class="k">class</i> <i class="t">Payment</i> {
+    <i class="k">void</i> charge(<i class="k">int</i> amount) { <i class="t">System</i>.out.println(<i class="s">&quot;  thanh toán: thu &quot;</i> + amount + <i class="s">&quot;đ&quot;</i>); }
+}
+
+<i class="k">class</i> <i class="t">Delivery</i> {
+    <i class="k">void</i> findDriver() { <i class="t">System</i>.out.println(<i class="s">&quot;  giao hàng: đã có tài xế&quot;</i>); }
+}
+
+<i class="k">class</i> <i class="t">Notice</i> {
+    <i class="k">void</i> send(<i class="t">String</i> text) { <i class="t">System</i>.out.println(<i class="s">&quot;  tin nhắn: &quot;</i> + text); }
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách đặt trên ứng dụng, quán vừa đóng cửa:
+  báo khách: quán đã đóng cửa
+Khách đặt trên web, cũng quán đó:
+  thanh toán: thu 115000đ
+  báo khách: quán đã đóng cửa</code></pre></figure>
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/17-facade/java">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

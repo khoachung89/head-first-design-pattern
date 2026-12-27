@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proxy: Người đại diện, Java · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Proxy design pattern in Java, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../18-proxy.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 18</small><h1>Proxy<span>Java</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/18-proxy-java.html" aria-current="page">Java</a><a href="../code/18-proxy-csharp.html">C#</a><a href="../code/18-proxy-python.html">Python</a><a href="../code/18-proxy-typescript.html">TypeScript</a><a href="../code/18-proxy-go.html">Go</a><a href="../code/18-proxy-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần JDK 21 trở lên. Trong thư mục <code>chapters/18-proxy/java</code>, chạy <code>java Main.java</code>.</p>
+<figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">import</i> java.util.<i class="t">HashMap</i>;
+<i class="k">import</i> java.util.<i class="t">List</i>;
+<i class="k">import</i> java.util.<i class="t">Map</i>;
+
+<i class="c">// Món Tới: ba kiểu Proxy cho ảnh món và doanh thu. Chạy: java Main.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Main</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">System</i>.out.println(<i class="s">&quot;Khách mở thực đơn ba món&quot;</i>);
+        <i class="t">List</i>&lt;<i class="t">Photo</i>&gt; menu = <i class="t">List</i>.of(
+                <i class="k">new</i> <i class="t">LazyPhoto</i>(<i class="s">&quot;cơm tấm&quot;</i>), <i class="k">new</i> <i class="t">LazyPhoto</i>(<i class="s">&quot;bún bò&quot;</i>), <i class="k">new</i> <i class="t">LazyPhoto</i>(<i class="s">&quot;chè&quot;</i>));
+        <i class="t">System</i>.out.println(<i class="s">&quot;Khách bấm vào bún bò, hai lần&quot;</i>);
+        menu.get(<i class="n">1</i>).show();
+        menu.get(<i class="n">1</i>).show();
+
+        <i class="t">Revenue</i> shared = <i class="k">new</i> <i class="t">CachedRevenue</i>(<i class="k">new</i> <i class="t">RevenueTable</i>());     <i class="c">// cả hai người dùng chung</i>
+        print(<i class="s">&quot;chủ quán&quot;</i>, <i class="k">new</i> <i class="t">GuardedRevenue</i>(shared, <i class="s">&quot;chủ quán&quot;</i>));
+        print(<i class="s">&quot;chủ quán&quot;</i>, <i class="k">new</i> <i class="t">GuardedRevenue</i>(shared, <i class="s">&quot;chủ quán&quot;</i>));
+        print(<i class="s">&quot;tài xế&quot;</i>, <i class="k">new</i> <i class="t">GuardedRevenue</i>(shared, <i class="s">&quot;tài xế&quot;</i>));
+    }
+
+    <i class="k">static</i> <i class="k">void</i> print(<i class="t">String</i> who, <i class="t">Revenue</i> revenue) {
+        <i class="k">try</i> {
+            <i class="t">System</i>.out.println(who + <i class="s">&quot; xem tháng 5: &quot;</i> + revenue.of(<i class="n">5</i>) + <i class="s">&quot;đ&quot;</i>);
+        } <i class="k">catch</i> (<i class="t">SecurityException</i> e) {
+            <i class="t">System</i>.out.println(who + <i class="s">&quot; xem tháng 5: &quot;</i> + e.getMessage());
+        }
+    }
+}
+
+<i class="k">interface</i> <i class="t">Photo</i> {
+    <i class="k">void</i> show();
+}
+
+<i class="c">/** Ảnh thật. Tạo ra là phải tải, nên tốn. */</i>
+<i class="k">class</i> <i class="t">RealPhoto</i> <i class="k">implements</i> <i class="t">Photo</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i> dish;
+
+    <i class="t">RealPhoto</i>(<i class="t">String</i> dish) {
+        <i class="k">this</i>.dish = dish;
+        <i class="t">System</i>.out.println(<i class="s">&quot;  tải ảnh &quot;</i> + dish);
+    }
+
+    <i class="k">public</i> <i class="k">void</i> show() { <i class="t">System</i>.out.println(<i class="s">&quot;  hiện ảnh &quot;</i> + dish); }
+}
+
+<i class="c">/** Đứng thay ảnh thật, tới lúc có người xem mới tải. */</i>
+<i class="k">class</i> <i class="t">LazyPhoto</i> <i class="k">implements</i> <i class="t">Photo</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i> dish;
+    <i class="k">private</i> <i class="t">Photo</i> real;
+
+    <i class="t">LazyPhoto</i>(<i class="t">String</i> dish) { <i class="k">this</i>.dish = dish; }
+
+    <i class="k">public</i> <i class="k">void</i> show() {
+        <i class="k">if</i> (real == <i class="k">null</i>) real = <i class="k">new</i> <i class="t">RealPhoto</i>(dish);
+        real.show();
+    }
+}
+
+<i class="k">interface</i> <i class="t">Revenue</i> {
+    <i class="k">int</i> of(<i class="k">int</i> month);
+}
+
+<i class="c">/** Đối tượng thật: cộng sổ mỗi lần được hỏi. */</i>
+<i class="k">class</i> <i class="t">RevenueTable</i> <i class="k">implements</i> <i class="t">Revenue</i> {
+    <i class="k">public</i> <i class="k">int</i> of(<i class="k">int</i> month) {
+        <i class="t">System</i>.out.println(<i class="s">&quot;  cộng sổ tháng &quot;</i> + month);
+        <i class="k">return</i> <i class="n">84_000_000</i>;
+    }
+}
+
+<i class="c">/** Đã hỏi tháng nào thì nhớ tháng đó. */</i>
+<i class="k">class</i> <i class="t">CachedRevenue</i> <i class="k">implements</i> <i class="t">Revenue</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Revenue</i> real;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Map</i>&lt;<i class="t">Integer</i>, <i class="t">Integer</i>&gt; known = <i class="k">new</i> <i class="t">HashMap</i>&lt;&gt;();
+
+    <i class="t">CachedRevenue</i>(<i class="t">Revenue</i> real) { <i class="k">this</i>.real = real; }
+
+    <i class="k">public</i> <i class="k">int</i> of(<i class="k">int</i> month) { <i class="k">return</i> known.computeIfAbsent(month, real::of); }
+}
+
+<i class="c">/** Canh cửa: không phải chủ quán thì dừng ở đây. */</i>
+<i class="k">class</i> <i class="t">GuardedRevenue</i> <i class="k">implements</i> <i class="t">Revenue</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Revenue</i> real;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i> role;
+
+    <i class="t">GuardedRevenue</i>(<i class="t">Revenue</i> real, <i class="t">String</i> role) {
+        <i class="k">this</i>.real = real;
+        <i class="k">this</i>.role = role;
+    }
+
+    <i class="k">public</i> <i class="k">int</i> of(<i class="k">int</i> month) {
+        <i class="k">if</i> (!role.equals(<i class="s">&quot;chủ quán&quot;</i>)) <i class="k">throw</i> <i class="k">new</i> <i class="t">SecurityException</i>(<i class="s">&quot;không có quyền&quot;</i>);
+        <i class="k">return</i> real.of(month);
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách mở thực đơn ba món
+Khách bấm vào bún bò, hai lần
+  tải ảnh bún bò
+  hiện ảnh bún bò
+  hiện ảnh bún bò
+  cộng sổ tháng 5
+chủ quán xem tháng 5: 84000000đ
+chủ quán xem tháng 5: 84000000đ
+tài xế xem tháng 5: không có quyền</code></pre></figure>
+<h2>Bản đầu tiên, trước khi dùng mẫu</h2><figure class="code"><figcaption>Before.java</figcaption><pre tabindex="0"><code><i class="k">import</i> java.util.<i class="t">List</i>;
+
+<i class="c">// Món Tới, bản đầu tiên: ai dùng cũng phải tự nhớ. Chạy: java Before.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Before</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">System</i>.out.println(<i class="s">&quot;Khách mở thực đơn, chỉ xem ảnh bún bò:&quot;</i>);
+        <i class="t">List</i>&lt;<i class="t">Photo</i>&gt; menu = <i class="t">List</i>.of(
+                <i class="k">new</i> <i class="t">Photo</i>(<i class="s">&quot;cơm tấm&quot;</i>), <i class="k">new</i> <i class="t">Photo</i>(<i class="s">&quot;bún bò&quot;</i>), <i class="k">new</i> <i class="t">Photo</i>(<i class="s">&quot;chè&quot;</i>));
+        menu.get(<i class="n">1</i>).show();
+
+        <i class="t">System</i>.out.println(<i class="s">&quot;Tài xế mở phần doanh thu:&quot;</i>);
+        <i class="k">new</i> <i class="t">ReportScreen</i>().open(<i class="s">&quot;tài xế&quot;</i>);
+        <i class="k">new</i> <i class="t">ExportButton</i>().click(<i class="s">&quot;tài xế&quot;</i>);
+    }
+}
+
+<i class="k">class</i> <i class="t">Photo</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i> dish;
+
+    <i class="t">Photo</i>(<i class="t">String</i> dish) {
+        <i class="k">this</i>.dish = dish;
+        <i class="t">System</i>.out.println(<i class="s">&quot;  tải ảnh &quot;</i> + dish);     <i class="c">// tạo ra là tải ngay</i>
+    }
+
+    <i class="k">void</i> show() { <i class="t">System</i>.out.println(<i class="s">&quot;  hiện ảnh &quot;</i> + dish); }
+}
+
+<i class="k">class</i> <i class="t">RevenueTable</i> {
+    <i class="k">int</i> of(<i class="k">int</i> month) { <i class="k">return</i> <i class="n">84_000_000</i>; }
+}
+
+<i class="k">class</i> <i class="t">ReportScreen</i> {
+    <i class="k">void</i> open(<i class="t">String</i> role) {
+        <i class="k">if</i> (!role.equals(<i class="s">&quot;chủ quán&quot;</i>)) {
+            <i class="t">System</i>.out.println(<i class="s">&quot;  màn hình báo cáo: không có quyền xem&quot;</i>);
+            <i class="k">return</i>;
+        }
+        <i class="t">System</i>.out.println(<i class="s">&quot;  màn hình báo cáo: &quot;</i> + <i class="k">new</i> <i class="t">RevenueTable</i>().of(<i class="n">5</i>) + <i class="s">&quot;đ&quot;</i>);
+    }
+}
+
+<i class="k">class</i> <i class="t">ExportButton</i> {
+    <i class="k">void</i> click(<i class="t">String</i> role) {       <i class="c">// viết sau, quên hỏi quyền</i>
+        <i class="t">System</i>.out.println(<i class="s">&quot;  nút xuất file: &quot;</i> + <i class="k">new</i> <i class="t">RevenueTable</i>().of(<i class="n">5</i>) + <i class="s">&quot;đ&quot;</i>);
+    }
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách mở thực đơn, chỉ xem ảnh bún bò:
+  tải ảnh cơm tấm
+  tải ảnh bún bò
+  tải ảnh chè
+  hiện ảnh bún bò
+Tài xế mở phần doanh thu:
+  màn hình báo cáo: không có quyền xem
+  nút xuất file: 84000000đ</code></pre></figure>
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/18-proxy/java">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

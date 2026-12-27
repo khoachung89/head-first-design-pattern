@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interpreter: Bộ thông dịch, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Interpreter design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../23-interpreter.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 23</small><h1>Interpreter<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/23-interpreter-java.html">Java</a><a href="../code/23-interpreter-csharp.html">C#</a><a href="../code/23-interpreter-python.html">Python</a><a href="../code/23-interpreter-typescript.html">TypeScript</a><a href="../code/23-interpreter-go.html">Go</a><a href="../code/23-interpreter-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/23-interpreter/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: luật khuyến mãi viết bằng câu ngắn, dùng Interpreter. Chạy: rustc main.rs &amp;&amp; ./main</i>
+
+<i class="k">struct</i> <i class="t">Order</i> {
+    total: <i class="k">u32</i>,
+    km: <i class="k">u32</i>,
+    area: &amp;'static <i class="k">str</i>,
+    rank: &amp;'static <i class="k">str</i>,
+}
+
+<i class="c">/// Đổi tên trường ngay lúc đọc câu, nên lúc chạy không còn chữ nào để gõ sai.</i>
+<i class="k">enum</i> <i class="t">Number</i> { <i class="t">Total</i>, <i class="t">Km</i> }
+<i class="k">enum</i> <i class="t">Text</i> { <i class="t">Area</i>, <i class="t">Rank</i> }
+
+<i class="c">/// Một luật, hoặc một mẩu của luật.</i>
+<i class="k">enum</i> <i class="t">Rule</i> {
+    <i class="t">AtLeast</i>(<i class="t">Number</i>, <i class="k">u32</i>),
+    <i class="t">Is</i>(<i class="t">Text</i>, <i class="t">String</i>),
+    <i class="t">And</i>(<i class="t">Box</i>&lt;<i class="t">Rule</i>&gt;, <i class="t">Box</i>&lt;<i class="t">Rule</i>&gt;), <i class="c">// Box vì kiểu này chứa chính nó</i>
+    <i class="t">Or</i>(<i class="t">Box</i>&lt;<i class="t">Rule</i>&gt;, <i class="t">Box</i>&lt;<i class="t">Rule</i>&gt;),
+}
+
+<i class="k">impl</i> <i class="t">Rule</i> {
+    <i class="k">fn</i> matches(&amp;<i class="k">self</i>, o: &amp;<i class="t">Order</i>) -&gt; <i class="k">bool</i> {
+        <i class="k">match</i> <i class="k">self</i> {
+            <i class="t">Rule</i>::<i class="t">AtLeast</i>(<i class="t">Number</i>::<i class="t">Total</i>, min) =&gt; o.total &gt;= *min,
+            <i class="t">Rule</i>::<i class="t">AtLeast</i>(<i class="t">Number</i>::<i class="t">Km</i>, min) =&gt; o.km &gt;= *min,
+            <i class="t">Rule</i>::<i class="t">Is</i>(<i class="t">Text</i>::<i class="t">Area</i>, text) =&gt; o.area == text,
+            <i class="t">Rule</i>::<i class="t">Is</i>(<i class="t">Text</i>::<i class="t">Rank</i>, text) =&gt; o.rank == text,
+            <i class="t">Rule</i>::<i class="t">And</i>(left, right) =&gt; left.matches(o) &amp;&amp; right.matches(o),
+            <i class="t">Rule</i>::<i class="t">Or</i>(left, right) =&gt; left.matches(o) || right.matches(o),
+        }
+    }
+}
+
+<i class="c">/// luật      = nhóm { &quot;hoặc&quot; nhóm }</i>
+<i class="c">/// nhóm      = điều kiện { &quot;và&quot; điều kiện }</i>
+<i class="c">/// điều kiện = &quot;(&quot; luật &quot;)&quot; | trường &quot;&gt;=&quot; số | trường &quot;=&quot; chữ</i>
+<i class="k">struct</i> <i class="t">Parser</i>&lt;'a&gt; {
+    words: std::iter::<i class="t">Peekable</i>&lt;std::<i class="k">str</i>::<i class="t">SplitWhitespace</i>&lt;'a&gt;&gt;,
+}
+
+<i class="k">fn</i> parse(sentence: &amp;<i class="k">str</i>) -&gt; <i class="t">Result</i>&lt;<i class="t">Rule</i>, <i class="t">String</i>&gt; {
+    <i class="k">let</i> spaced = sentence.replace(<i class="s">'('</i>, <i class="s">&quot; ( &quot;</i>).replace(<i class="s">')'</i>, <i class="s">&quot; ) &quot;</i>);
+    <i class="k">let</i> <i class="k">mut</i> p = <i class="t">Parser</i> { words: spaced.split_whitespace().peekable() };
+    <i class="k">let</i> rule = p.rule()?;
+    <i class="k">match</i> p.words.next() {
+        <i class="t">Some</i>(word) =&gt; <i class="t">Err</i>(format!(<i class="s">&quot;thừa \&quot;{word}\&quot;&quot;</i>)),
+        <i class="t">None</i> =&gt; <i class="t">Ok</i>(rule),
+    }
+}
+
+<i class="k">impl</i>&lt;'a&gt; <i class="t">Parser</i>&lt;'a&gt; {
+    <i class="k">fn</i> rule(&amp;<i class="k">mut</i> <i class="k">self</i>) -&gt; <i class="t">Result</i>&lt;<i class="t">Rule</i>, <i class="t">String</i>&gt; {
+        <i class="k">let</i> <i class="k">mut</i> left = <i class="k">self</i>.group()?;
+        <i class="k">while</i> <i class="k">self</i>.take(<i class="s">&quot;hoặc&quot;</i>) {
+            left = <i class="t">Rule</i>::<i class="t">Or</i>(<i class="t">Box</i>::new(left), <i class="t">Box</i>::new(<i class="k">self</i>.group()?));
+        }
+        <i class="t">Ok</i>(left)
+    }
+
+    <i class="k">fn</i> group(&amp;<i class="k">mut</i> <i class="k">self</i>) -&gt; <i class="t">Result</i>&lt;<i class="t">Rule</i>, <i class="t">String</i>&gt; {
+        <i class="k">let</i> <i class="k">mut</i> left = <i class="k">self</i>.condition()?;
+        <i class="k">while</i> <i class="k">self</i>.take(<i class="s">&quot;và&quot;</i>) {
+            left = <i class="t">Rule</i>::<i class="t">And</i>(<i class="t">Box</i>::new(left), <i class="t">Box</i>::new(<i class="k">self</i>.condition()?));
+        }
+        <i class="t">Ok</i>(left)
+    }
+
+    <i class="k">fn</i> condition(&amp;<i class="k">mut</i> <i class="k">self</i>) -&gt; <i class="t">Result</i>&lt;<i class="t">Rule</i>, <i class="t">String</i>&gt; {
+        <i class="k">if</i> <i class="k">self</i>.take(<i class="s">&quot;(&quot;</i>) {
+            <i class="k">let</i> inside = <i class="k">self</i>.rule()?;
+            <i class="k">return</i> <i class="k">if</i> <i class="k">self</i>.take(<i class="s">&quot;)&quot;</i>) { <i class="t">Ok</i>(inside) } <i class="k">else</i> { <i class="t">Err</i>(<i class="s">&quot;thiếu dấu )&quot;</i>.into()) };
+        }
+        <i class="k">let</i> (field, op, value) = (<i class="k">self</i>.next()?, <i class="k">self</i>.next()?, <i class="k">self</i>.next()?);
+        <i class="k">let</i> number = || value.parse().map_err(|_| format!(<i class="s">&quot;\&quot;{value}\&quot; không phải là số&quot;</i>));
+        <i class="k">match</i> (field, op) {
+            (<i class="s">&quot;tổng&quot;</i>, <i class="s">&quot;&gt;=&quot;</i>) =&gt; <i class="t">Ok</i>(<i class="t">Rule</i>::<i class="t">AtLeast</i>(<i class="t">Number</i>::<i class="t">Total</i>, number()?)),
+            (<i class="s">&quot;km&quot;</i>, <i class="s">&quot;&gt;=&quot;</i>) =&gt; <i class="t">Ok</i>(<i class="t">Rule</i>::<i class="t">AtLeast</i>(<i class="t">Number</i>::<i class="t">Km</i>, number()?)),
+            (<i class="s">&quot;khu&quot;</i>, <i class="s">&quot;=&quot;</i>) =&gt; <i class="t">Ok</i>(<i class="t">Rule</i>::<i class="t">Is</i>(<i class="t">Text</i>::<i class="t">Area</i>, value.into())),
+            (<i class="s">&quot;hạng&quot;</i>, <i class="s">&quot;=&quot;</i>) =&gt; <i class="t">Ok</i>(<i class="t">Rule</i>::<i class="t">Is</i>(<i class="t">Text</i>::<i class="t">Rank</i>, value.into())),
+            _ =&gt; <i class="t">Err</i>(format!(<i class="s">&quot;không hiểu \&quot;{field} {op}\&quot;&quot;</i>)),
+        }
+    }
+
+    <i class="c">/// Đúng chữ đang chờ thì đi tiếp.</i>
+    <i class="k">fn</i> take(&amp;<i class="k">mut</i> <i class="k">self</i>, word: &amp;<i class="k">str</i>) -&gt; <i class="k">bool</i> {
+        <i class="k">self</i>.words.next_if(|w| *w == word).is_some()
+    }
+
+    <i class="k">fn</i> next(&amp;<i class="k">mut</i> <i class="k">self</i>) -&gt; <i class="t">Result</i>&lt;&amp;'a <i class="k">str</i>, <i class="t">String</i>&gt; {
+        <i class="k">self</i>.words.next().ok_or_else(|| <i class="s">&quot;câu chưa viết hết&quot;</i>.into())
+    }
+}
+
+<i class="k">fn</i> main() {
+    <i class="k">let</i> a = <i class="t">Order</i> { total: <i class="n">180_000</i>, km: <i class="n">2</i>, area: <i class="s">&quot;Q1&quot;</i>, rank: <i class="s">&quot;thường&quot;</i> };
+    <i class="k">let</i> b = <i class="t">Order</i> { total: <i class="n">120_000</i>, km: <i class="n">3</i>, area: <i class="s">&quot;Q3&quot;</i>, rank: <i class="s">&quot;vàng&quot;</i> };
+    <i class="k">let</i> verdict = |ok| <i class="k">if</i> ok { <i class="s">&quot;được giảm&quot;</i> } <i class="k">else</i> { <i class="s">&quot;không&quot;</i> };
+
+    <i class="k">let</i> sentences = [
+        <i class="c">// thật ra đọc từ cơ sở dữ liệu</i>
+        <i class="s">&quot;tổng &gt;= 150000 và khu = Q1&quot;</i>,
+        <i class="s">&quot;hạng = vàng hoặc tổng &gt;= 150000 và khu = Q1&quot;</i>,
+        <i class="s">&quot;(hạng = vàng hoặc tổng &gt;= 150000) và khu = Q1&quot;</i>,
+        <i class="s">&quot;tuổi &gt;= 18&quot;</i>,
+    ];
+    <i class="k">for</i> s <i class="k">in</i> sentences {
+        println!(<i class="s">&quot;{s}&quot;</i>);
+        <i class="k">match</i> parse(s) {
+            <i class="c">// đọc một lần, dùng cho mọi đơn</i>
+            <i class="t">Ok</i>(rule) =&gt; {
+                println!(<i class="s">&quot;  đơn A: {}&quot;</i>, verdict(rule.matches(&amp;a)));
+                println!(<i class="s">&quot;  đơn B: {}&quot;</i>, verdict(rule.matches(&amp;b)));
+            }
+            <i class="t">Err</i>(e) =&gt; println!(<i class="s">&quot;  luật sai: {e}&quot;</i>),
+        }
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>tổng &gt;= 150000 và khu = Q1
+  đơn A: được giảm
+  đơn B: không
+hạng = vàng hoặc tổng &gt;= 150000 và khu = Q1
+  đơn A: được giảm
+  đơn B: được giảm
+(hạng = vàng hoặc tổng &gt;= 150000) và khu = Q1
+  đơn A: được giảm
+  đơn B: không
+tuổi &gt;= 18
+  luật sai: không hiểu &quot;tuổi &gt;=&quot;</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/23-interpreter/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

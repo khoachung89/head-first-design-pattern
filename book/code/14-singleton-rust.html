@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Singleton: Đối tượng duy nhất, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Singleton design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../14-singleton.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 14</small><h1>Singleton<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/14-singleton-java.html">Java</a><a href="../code/14-singleton-csharp.html">C#</a><a href="../code/14-singleton-python.html">Python</a><a href="../code/14-singleton-typescript.html">TypeScript</a><a href="../code/14-singleton-go.html">Go</a><a href="../code/14-singleton-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/14-singleton/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: bộ đếm số đơn và cấu hình, mỗi thứ một bản duy nhất. Chạy: rustc main.rs &amp;&amp; ./main</i>
+<i class="k">use</i> std::collections::<i class="t">HashSet</i>;
+<i class="k">use</i> std::sync::atomic::{<i class="t">AtomicI32</i>, <i class="t">Ordering</i>::<i class="t">Relaxed</i>};
+<i class="k">use</i> std::sync::{<i class="t">LazyLock</i>, <i class="t">OnceLock</i>};
+<i class="k">use</i> std::thread;
+
+<i class="k">static</i> <i class="t">COUNTERS_MADE</i>: <i class="t">AtomicI32</i> = <i class="t">AtomicI32</i>::new(<i class="n">0</i>);
+<i class="k">static</i> <i class="t">CONFIG_READS</i>: <i class="t">AtomicI32</i> = <i class="t">AtomicI32</i>::new(<i class="n">0</i>);
+
+<i class="k">struct</i> <i class="t">OrderNumbers</i> {
+    last: <i class="t">AtomicI32</i>,
+}
+
+<i class="k">impl</i> <i class="t">OrderNumbers</i> {
+    <i class="c">/// Cộng nguyên khối, nên hai luồng không bao giờ nhận cùng một số.</i>
+    <i class="k">fn</i> next(&amp;<i class="k">self</i>) -&gt; <i class="k">i32</i> {
+        <i class="k">self</i>.last.fetch_add(<i class="n">1</i>, <i class="t">Relaxed</i>) + <i class="n">1</i>
+    }
+}
+
+<i class="c">/// LazyLock: khai báo luôn cách tạo, lần dùng đầu tiên mới chạy.</i>
+<i class="k">static</i> <i class="t">NUMBERS</i>: <i class="t">LazyLock</i>&lt;<i class="t">OrderNumbers</i>&gt; = <i class="t">LazyLock</i>::new(|| {
+    <i class="t">COUNTERS_MADE</i>.fetch_add(<i class="n">1</i>, <i class="t">Relaxed</i>);
+    <i class="t">OrderNumbers</i> { last: <i class="t">AtomicI32</i>::new(<i class="n">1000</i>) }
+});
+
+<i class="k">struct</i> <i class="t">AppConfig</i> {
+    open_hour: <i class="k">i32</i>,
+}
+
+<i class="c">/// OnceLock: một ô trống, ai tới trước thì điền, sau đó chỉ đọc.</i>
+<i class="k">fn</i> config() -&gt; &amp;'static <i class="t">AppConfig</i> {
+    <i class="k">static</i> <i class="t">CONFIG</i>: <i class="t">OnceLock</i>&lt;<i class="t">AppConfig</i>&gt; = <i class="t">OnceLock</i>::new();
+    <i class="t">CONFIG</i>.get_or_init(|| {
+        <i class="t">CONFIG_READS</i>.fetch_add(<i class="n">1</i>, <i class="t">Relaxed</i>);
+        <i class="t">AppConfig</i> { open_hour: <i class="n">7</i> } <i class="c">// thật ra thì đọc từ file</i>
+    })
+}
+
+<i class="c">/// Chỉ cần một hàm cho ra số, không cần biết số đến từ đâu.</i>
+<i class="k">struct</i> <i class="t">Checkout</i>&lt;<i class="t">F</i>: <i class="t">Fn</i>() -&gt; <i class="k">i32</i>&gt; {
+    next_number: <i class="t">F</i>,
+}
+
+<i class="k">impl</i>&lt;<i class="t">F</i>: <i class="t">Fn</i>() -&gt; <i class="k">i32</i>&gt; <i class="t">Checkout</i>&lt;<i class="t">F</i>&gt; {
+    <i class="k">fn</i> place_order(&amp;<i class="k">self</i>) -&gt; <i class="t">String</i> {
+        format!(<i class="s">&quot;số {}&quot;</i>, (<i class="k">self</i>.next_number)())
+    }
+}
+
+<i class="k">fn</i> take_numbers() -&gt; <i class="t">Vec</i>&lt;<i class="k">i32</i>&gt; {
+    config();
+    (<i class="n">0</i>..<i class="n">250</i>).map(|_| <i class="t">NUMBERS</i>.next()).collect()
+}
+
+<i class="k">fn</i> main() {
+    <i class="c">// app, web, tổng đài, quầy</i>
+    <i class="k">let</i> places: <i class="t">Vec</i>&lt;_&gt; = (<i class="n">0</i>..<i class="n">4</i>).map(|_| thread::spawn(take_numbers)).collect();
+    <i class="k">let</i> numbers: <i class="t">HashSet</i>&lt;<i class="k">i32</i>&gt; = places.into_iter().flat_map(|t| t.join().unwrap()).collect();
+
+    println!(<i class="s">&quot;Số bộ đếm đã tạo: {}&quot;</i>, <i class="t">COUNTERS_MADE</i>.load(<i class="t">Relaxed</i>));
+    println!(<i class="s">&quot;4 nơi nhận đơn lấy 1000 số, khác nhau: {}&quot;</i>, numbers.len());
+    <i class="k">let</i> open_hour = config().open_hour;
+    println!(<i class="s">&quot;Cấu hình đọc {} lần, mở cửa lúc {open_hour} giờ&quot;</i>, <i class="t">CONFIG_READS</i>.load(<i class="t">Relaxed</i>));
+
+    <i class="k">let</i> real = <i class="t">Checkout</i> { next_number: || <i class="t">NUMBERS</i>.next() }; <i class="c">// chỉ một nơi biết tới NUMBERS</i>
+    println!(<i class="s">&quot;Đơn của khách: {}&quot;</i>, real.place_order());
+
+    <i class="k">let</i> test = <i class="t">Checkout</i> { next_number: || <i class="n">7</i> }; <i class="c">// kiểm thử: đưa số giả vào</i>
+    println!(<i class="s">&quot;Đơn trong bài kiểm thử: {}&quot;</i>, test.place_order());
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Số bộ đếm đã tạo: 1
+4 nơi nhận đơn lấy 1000 số, khác nhau: 1000
+Cấu hình đọc 1 lần, mở cửa lúc 7 giờ
+Đơn của khách: số 2001
+Đơn trong bài kiểm thử: số 7</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/14-singleton/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

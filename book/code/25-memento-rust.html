@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memento: Bản ghi nhớ, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Memento design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../25-memento.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 25</small><h1>Memento<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/25-memento-java.html">Java</a><a href="../code/25-memento-csharp.html">C#</a><a href="../code/25-memento-python.html">Python</a><a href="../code/25-memento-typescript.html">TypeScript</a><a href="../code/25-memento-go.html">Go</a><a href="../code/25-memento-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/25-memento/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: lưu nháp giỏ hàng và quay lại bằng Memento. Chạy: rustc main.rs &amp;&amp; ./main</i>
+<i class="k">use</i> std::collections::<i class="t">VecDeque</i>;
+
+<i class="k">mod</i> cart {
+    <i class="k">use</i> std::fmt;
+
+    #[derive(<i class="t">Clone</i>)]
+    <i class="k">pub</i> <i class="k">struct</i> <i class="t">Item</i> {
+        <i class="k">pub</i> name: &amp;'static <i class="k">str</i>,
+        <i class="k">pub</i> price: <i class="k">i32</i>,
+    }
+
+    #[derive(<i class="t">Clone</i>)]
+    <i class="k">pub</i> <i class="k">struct</i> <i class="t">Voucher</i> {
+        <i class="k">pub</i> code: &amp;'static <i class="k">str</i>,
+        <i class="k">pub</i> amount: <i class="k">i32</i>,
+    }
+
+    #[derive(<i class="t">Clone</i>, <i class="t">Default</i>)]
+    <i class="k">pub</i> <i class="k">struct</i> <i class="t">Cart</i> {
+        items: <i class="t">Vec</i>&lt;<i class="t">Item</i>&gt;,
+        note: <i class="t">String</i>,
+        voucher: <i class="t">Option</i>&lt;<i class="t">Voucher</i>&gt;,
+    }
+
+    <i class="c">/// Bản ghi nhớ. Trường bên trong không pub, nên ngoài mod này không ai đọc được.</i>
+    <i class="k">pub</i> <i class="k">struct</i> <i class="t">Draft</i>(<i class="t">Cart</i>);
+
+    <i class="k">impl</i> <i class="t">Cart</i> {
+        <i class="c">/// clone chép đủ mọi trường, kể cả trường sẽ thêm sau này.</i>
+        <i class="k">pub</i> <i class="k">fn</i> save(&amp;<i class="k">self</i>) -&gt; <i class="t">Draft</i> {
+            <i class="t">Draft</i>(<i class="k">self</i>.clone())
+        }
+
+        <i class="c">/// Nhận hẳn bản nháp chứ không mượn: dùng xong là hết.</i>
+        <i class="k">pub</i> <i class="k">fn</i> restore(&amp;<i class="k">mut</i> <i class="k">self</i>, draft: <i class="t">Draft</i>) {
+            *<i class="k">self</i> = draft.<i class="n">0</i>;
+        }
+
+        <i class="k">pub</i> <i class="k">fn</i> add(&amp;<i class="k">mut</i> <i class="k">self</i>, name: &amp;'static <i class="k">str</i>, price: <i class="k">i32</i>) {
+            <i class="k">self</i>.items.push(<i class="t">Item</i> { name, price });
+        }
+        <i class="k">pub</i> <i class="k">fn</i> remove(&amp;<i class="k">mut</i> <i class="k">self</i>, name: &amp;<i class="k">str</i>) {
+            <i class="k">self</i>.items.retain(|i| i.name != name);
+        }
+        <i class="k">pub</i> <i class="k">fn</i> set_note(&amp;<i class="k">mut</i> <i class="k">self</i>, note: &amp;<i class="k">str</i>) {
+            <i class="k">self</i>.note = note.to_string();
+        }
+        <i class="k">pub</i> <i class="k">fn</i> set_voucher(&amp;<i class="k">mut</i> <i class="k">self</i>, voucher: <i class="t">Option</i>&lt;<i class="t">Voucher</i>&gt;) {
+            <i class="k">self</i>.voucher = voucher;
+        }
+        <i class="k">pub</i> <i class="k">fn</i> to_pay(&amp;<i class="k">self</i>) -&gt; <i class="k">i32</i> {
+            <i class="k">let</i> sum: <i class="k">i32</i> = <i class="k">self</i>.items.iter().map(|i| i.price).sum();
+            (sum - <i class="k">self</i>.voucher.as_ref().map_or(<i class="n">0</i>, |v| v.amount)).max(<i class="n">0</i>)
+        }
+    }
+
+    <i class="k">impl</i> fmt::<i class="t">Display</i> <i class="k">for</i> <i class="t">Cart</i> {
+        <i class="k">fn</i> fmt(&amp;<i class="k">self</i>, f: &amp;<i class="k">mut</i> fmt::<i class="t">Formatter</i>) -&gt; fmt::<i class="t">Result</i> {
+            <i class="k">let</i> names: <i class="t">Vec</i>&lt;_&gt; = <i class="k">self</i>.items.iter().map(|i| i.name).collect();
+            <i class="k">let</i> code = <i class="k">self</i>.voucher.as_ref().map_or(<i class="s">&quot;không mã&quot;</i>, |v| v.code);
+            write!(f, <i class="s">&quot;{} | {} | {code} | {}đ&quot;</i>, names.join(<i class="s">&quot;, &quot;</i>), <i class="k">self</i>.note, <i class="k">self</i>.to_pay())
+        }
+    }
+}
+
+<i class="k">use</i> cart::{<i class="t">Cart</i>, <i class="t">Draft</i>, <i class="t">Voucher</i>};
+
+<i class="c">/// Người giữ: cất và trả lại đúng thứ tự, không biết bên trong bản nháp có gì.</i>
+<i class="k">struct</i> <i class="t">Drafts</i> {
+    stack: <i class="t">VecDeque</i>&lt;<i class="t">Draft</i>&gt;,
+    max: <i class="k">usize</i>,
+}
+
+<i class="k">impl</i> <i class="t">Drafts</i> {
+    <i class="k">fn</i> push(&amp;<i class="k">mut</i> <i class="k">self</i>, draft: <i class="t">Draft</i>) {
+        <i class="k">if</i> <i class="k">self</i>.stack.len() == <i class="k">self</i>.max {
+            <i class="k">self</i>.stack.pop_front(); <i class="c">// đầy thì bỏ bản cũ nhất</i>
+        }
+        <i class="k">self</i>.stack.push_back(draft);
+    }
+    <i class="k">fn</i> pop(&amp;<i class="k">mut</i> <i class="k">self</i>) -&gt; <i class="t">Option</i>&lt;<i class="t">Draft</i>&gt; {
+        <i class="k">self</i>.stack.pop_back()
+    }
+}
+
+<i class="k">fn</i> main() {
+    <i class="k">let</i> <i class="k">mut</i> cart = <i class="t">Cart</i>::default();
+    <i class="k">let</i> <i class="k">mut</i> drafts = <i class="t">Drafts</i> { stack: <i class="t">VecDeque</i>::new(), max: <i class="n">20</i> };
+    cart.add(<i class="s">&quot;Cơm tấm&quot;</i>, <i class="n">50_000</i>);
+    cart.add(<i class="s">&quot;Trà đào&quot;</i>, <i class="n">30_000</i>);
+    cart.set_note(<i class="s">&quot;ít cay&quot;</i>);
+    cart.set_voucher(<i class="t">Some</i>(<i class="t">Voucher</i> { code: <i class="s">&quot;TRUA20&quot;</i>, amount: <i class="n">20_000</i> }));
+    println!(<i class="s">&quot;Ban đầu:   {cart}&quot;</i>);
+
+    drafts.push(cart.save());
+    cart.add(<i class="s">&quot;Lẩu bò&quot;</i>, <i class="n">250_000</i>);
+    println!(<i class="s">&quot;Sửa lần 1: {cart}&quot;</i>);
+
+    drafts.push(cart.save());
+    cart.remove(<i class="s">&quot;Trà đào&quot;</i>);
+    cart.set_voucher(<i class="t">None</i>);
+    println!(<i class="s">&quot;Sửa lần 2: {cart}&quot;</i>);
+
+    <i class="k">while</i> <i class="k">let</i> <i class="t">Some</i>(draft) = drafts.pop() {
+        cart.restore(draft);
+        println!(<i class="s">&quot;Quay lại:  {cart}&quot;</i>);
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Ban đầu:   Cơm tấm, Trà đào | ít cay | TRUA20 | 60000đ
+Sửa lần 1: Cơm tấm, Trà đào, Lẩu bò | ít cay | TRUA20 | 310000đ
+Sửa lần 2: Cơm tấm, Lẩu bò | ít cay | không mã | 300000đ
+Quay lại:  Cơm tấm, Trà đào, Lẩu bò | ít cay | TRUA20 | 310000đ
+Quay lại:  Cơm tấm, Trà đào | ít cay | TRUA20 | 60000đ</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/25-memento/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

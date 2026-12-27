@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adapter: Bộ chuyển đổi, Go · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Adapter design pattern in Go, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../16-adapter.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 16</small><h1>Adapter<span>Go</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/16-adapter-java.html">Java</a><a href="../code/16-adapter-csharp.html">C#</a><a href="../code/16-adapter-python.html">Python</a><a href="../code/16-adapter-typescript.html">TypeScript</a><a href="../code/16-adapter-go.html" aria-current="page">Go</a><a href="../code/16-adapter-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Go 1.24 trở lên. Trong thư mục <code>chapters/16-adapter/go</code>, chạy <code>go run main.go</code>.</p>
+<figure class="code"><figcaption>main.go</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: nối cổng thanh toán SaoPay bằng Adapter. Chạy: go run main.go</i>
+<i class="k">package</i> main
+
+<i class="k">import</i> (
+	<i class="s">&quot;fmt&quot;</i>
+	<i class="s">&quot;strconv&quot;</i>
+)
+
+<i class="k">type</i> <i class="t">PayResult</i> <i class="k">string</i>
+
+<i class="k">const</i> (
+	<i class="t">OK</i>        <i class="t">PayResult</i> = <i class="s">&quot;thành công&quot;</i>
+	<i class="t">NotEnough</i> <i class="t">PayResult</i> = <i class="s">&quot;không đủ tiền&quot;</i>
+	<i class="t">Failed</i>    <i class="t">PayResult</i> = <i class="s">&quot;thất bại&quot;</i>
+)
+
+<i class="c">// PaymentGateway là hợp đồng do Món Tới viết: tiền là số nguyên đồng.</i>
+<i class="k">type</i> <i class="t">PaymentGateway</i> <i class="k">interface</i> {
+	<i class="t">Charge</i>(order <i class="k">string</i>, amount <i class="k">int64</i>) <i class="t">PayResult</i>
+	<i class="t">Refund</i>(order <i class="k">string</i>, amount <i class="k">int64</i>) <i class="t">PayResult</i>
+}
+
+
+<i class="c">// SaoPayAdapter giữ client của SaoPay và nói bằng lời của Món Tới.</i>
+<i class="k">type</i> <i class="t">SaoPayAdapter</i> <i class="k">struct</i>{ client *<i class="t">SaoPayClient</i> }
+
+<i class="k">func</i> (a <i class="t">SaoPayAdapter</i>) <i class="t">Charge</i>(order <i class="k">string</i>, amount <i class="k">int64</i>) <i class="t">PayResult</i> {
+	<i class="k">return</i> payResult(a.client.<i class="t">CreateTxn</i>(order, money(amount)))
+}
+
+<i class="k">func</i> (a <i class="t">SaoPayAdapter</i>) <i class="t">Refund</i>(order <i class="k">string</i>, amount <i class="k">int64</i>) <i class="t">PayResult</i> {
+	<i class="k">return</i> payResult(a.client.<i class="t">ReverseTxn</i>(order, money(amount)))
+}
+
+<i class="c">// SaoPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết.</i>
+<i class="k">func</i> money(amount <i class="k">int64</i>) <i class="k">string</i> { <i class="k">return</i> strconv.<i class="t">FormatInt</i>(amount*<i class="n">100</i>, <i class="n">10</i>) }
+
+<i class="k">func</i> payResult(code <i class="k">int</i>) <i class="t">PayResult</i> {
+	<i class="k">switch</i> code {
+	<i class="k">case</i> <i class="n">0</i>:
+		<i class="k">return</i> <i class="t">OK</i>
+	<i class="k">case</i> <i class="n">51</i>:
+		<i class="k">return</i> <i class="t">NotEnough</i>
+	<i class="k">default</i>:
+		<i class="k">return</i> <i class="t">Failed</i> <i class="c">// mã lạ thì không bao giờ coi là thành công</i>
+	}
+}
+
+
+<i class="c">// CashOnDelivery do Món Tới tự viết, nên khớp hợp đồng ngay từ đầu.</i>
+<i class="k">type</i> <i class="t">CashOnDelivery</i> <i class="k">struct</i>{}
+
+<i class="k">func</i> (<i class="t">CashOnDelivery</i>) <i class="t">Charge</i>(<i class="k">string</i>, <i class="k">int64</i>) <i class="t">PayResult</i> { <i class="k">return</i> <i class="t">OK</i> }
+<i class="k">func</i> (<i class="t">CashOnDelivery</i>) <i class="t">Refund</i>(<i class="k">string</i>, <i class="k">int64</i>) <i class="t">PayResult</i> { <i class="k">return</i> <i class="t">OK</i> }
+
+<i class="c">// SaoPayClient là thư viện của SaoPay, giả lập. Món Tới không được sửa file này.</i>
+<i class="k">type</i> <i class="t">SaoPayClient</i> <i class="k">struct</i>{ paid <i class="k">map</i>[<i class="k">string</i>]<i class="k">bool</i> }
+
+<i class="k">func</i> (c *<i class="t">SaoPayClient</i>) <i class="t">CreateTxn</i>(ref, amount <i class="k">string</i>) <i class="k">int</i> {
+	code := <i class="n">0</i>
+	<i class="k">if</i> value, err := strconv.<i class="t">ParseInt</i>(amount, <i class="n">10</i>, <i class="n">64</i>); err != <i class="k">nil</i> || value &gt; <i class="n">50_000_000</i> {
+		code = <i class="n">51</i> <i class="c">// thẻ thử chỉ có 500.000đ</i>
+	} <i class="k">else</i> {
+		c.paid[ref] = <i class="k">true</i>
+	}
+	<i class="k">return</i> logCall(<i class="s">&quot;createTxn&quot;</i>, ref, amount, code)
+}
+
+<i class="k">func</i> (c *<i class="t">SaoPayClient</i>) <i class="t">ReverseTxn</i>(ref, amount <i class="k">string</i>) <i class="k">int</i> {
+	<i class="k">if</i> c.paid[ref] {
+		<i class="k">return</i> logCall(<i class="s">&quot;reverseTxn&quot;</i>, ref, amount, <i class="n">0</i>)
+	}
+	<i class="k">return</i> logCall(<i class="s">&quot;reverseTxn&quot;</i>, ref, amount, <i class="n">91</i>)
+}
+
+<i class="k">func</i> logCall(name, ref, amount <i class="k">string</i>, code <i class="k">int</i>) <i class="k">int</i> {
+	fmt.<i class="t">Printf</i>(<i class="s">&quot;  SaoPay %s(%s, %q) = %d\n&quot;</i>, name, ref, amount, code)
+	<i class="k">return</i> code
+}
+
+<i class="k">func</i> show(what <i class="k">string</i>, r <i class="t">PayResult</i>) { fmt.<i class="t">Printf</i>(<i class="s">&quot;%s: %s\n&quot;</i>, what, r) }
+
+<i class="k">func</i> main() {
+	<i class="k">var</i> gateway <i class="t">PaymentGateway</i> = <i class="t">SaoPayAdapter</i>{&amp;<i class="t">SaoPayClient</i>{paid: <i class="k">map</i>[<i class="k">string</i>]<i class="k">bool</i>{}}}
+	show(<i class="s">&quot;Thu đơn A1&quot;</i>, gateway.<i class="t">Charge</i>(<i class="s">&quot;A1&quot;</i>, <i class="n">150_000</i>))
+	show(<i class="s">&quot;Thu đơn A2&quot;</i>, gateway.<i class="t">Charge</i>(<i class="s">&quot;A2&quot;</i>, <i class="n">900_000</i>))
+	show(<i class="s">&quot;Hoàn đơn A1&quot;</i>, gateway.<i class="t">Refund</i>(<i class="s">&quot;A1&quot;</i>, <i class="n">150_000</i>))
+	show(<i class="s">&quot;Hoàn đơn A9&quot;</i>, gateway.<i class="t">Refund</i>(<i class="s">&quot;A9&quot;</i>, <i class="n">80_000</i>))
+
+	gateway = <i class="t">CashOnDelivery</i>{} <i class="c">// khớp sẵn hợp đồng, không cần adapter</i>
+	show(<i class="s">&quot;Thu đơn A3&quot;</i>, gateway.<i class="t">Charge</i>(<i class="s">&quot;A3&quot;</i>, <i class="n">60_000</i>))
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>SaoPay createTxn(A1, &quot;15000000&quot;) = 0
+Thu đơn A1: thành công
+  SaoPay createTxn(A2, &quot;90000000&quot;) = 51
+Thu đơn A2: không đủ tiền
+  SaoPay reverseTxn(A1, &quot;15000000&quot;) = 0
+Hoàn đơn A1: thành công
+  SaoPay reverseTxn(A9, &quot;8000000&quot;) = 91
+Hoàn đơn A9: thất bại
+Thu đơn A3: thành công</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/16-adapter/go">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

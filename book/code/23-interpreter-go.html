@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interpreter: Bộ thông dịch, Go · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Interpreter design pattern in Go, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../23-interpreter.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 23</small><h1>Interpreter<span>Go</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/23-interpreter-java.html">Java</a><a href="../code/23-interpreter-csharp.html">C#</a><a href="../code/23-interpreter-python.html">Python</a><a href="../code/23-interpreter-typescript.html">TypeScript</a><a href="../code/23-interpreter-go.html" aria-current="page">Go</a><a href="../code/23-interpreter-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Go 1.24 trở lên. Trong thư mục <code>chapters/23-interpreter/go</code>, chạy <code>go run main.go</code>.</p>
+<figure class="code"><figcaption>main.go</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: luật khuyến mãi viết bằng câu ngắn, dùng Interpreter. Chạy: go run main.go</i>
+<i class="k">package</i> main
+
+<i class="k">import</i> (
+	<i class="s">&quot;errors&quot;</i>
+	<i class="s">&quot;fmt&quot;</i>
+	<i class="s">&quot;strconv&quot;</i>
+	<i class="s">&quot;strings&quot;</i>
+)
+
+<i class="k">type</i> <i class="t">Order</i> <i class="k">struct</i> {
+	<i class="t">Total</i>, <i class="t">Km</i>  <i class="k">int</i>
+	<i class="t">Area</i>, <i class="t">Rank</i> <i class="k">string</i>
+}
+
+
+<i class="c">// Rule là một luật, hoặc một mẩu của luật. Ở đây mỗi nút của cây là một hàm.</i>
+<i class="k">type</i> <i class="t">Rule</i> <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">bool</i>
+
+<i class="k">func</i> atLeast(read <i class="k">func</i>(<i class="t">Order</i>) <i class="k">int</i>, minimum <i class="k">int</i>) <i class="t">Rule</i> {
+	<i class="k">return</i> <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">bool</i> { <i class="k">return</i> read(o) &gt;= minimum }
+}
+
+<i class="k">func</i> is(read <i class="k">func</i>(<i class="t">Order</i>) <i class="k">string</i>, text <i class="k">string</i>) <i class="t">Rule</i> {
+	<i class="k">return</i> <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">bool</i> { <i class="k">return</i> read(o) == text }
+}
+
+<i class="k">func</i> and(left, right <i class="t">Rule</i>) <i class="t">Rule</i> {
+	<i class="k">return</i> <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">bool</i> { <i class="k">return</i> left(o) &amp;&amp; right(o) }
+}
+
+<i class="k">func</i> or(left, right <i class="t">Rule</i>) <i class="t">Rule</i> {
+	<i class="k">return</i> <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">bool</i> { <i class="k">return</i> left(o) || right(o) }
+}
+
+
+<i class="c">// Chỉ những trường có trong hai bảng này mới được viết trong luật.</i>
+<i class="k">var</i> numbers = <i class="k">map</i>[<i class="k">string</i>]<i class="k">func</i>(<i class="t">Order</i>) <i class="k">int</i>{
+	<i class="s">&quot;tổng&quot;</i>: <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">int</i> { <i class="k">return</i> o.<i class="t">Total</i> },
+	<i class="s">&quot;km&quot;</i>:   <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">int</i> { <i class="k">return</i> o.<i class="t">Km</i> },
+}
+
+<i class="k">var</i> texts = <i class="k">map</i>[<i class="k">string</i>]<i class="k">func</i>(<i class="t">Order</i>) <i class="k">string</i>{
+	<i class="s">&quot;khu&quot;</i>:  <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">string</i> { <i class="k">return</i> o.<i class="t">Area</i> },
+	<i class="s">&quot;hạng&quot;</i>: <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">string</i> { <i class="k">return</i> o.<i class="t">Rank</i> },
+}
+
+<i class="c">// parser đọc câu theo ba luật ngữ pháp:</i>
+<i class="c">//</i>
+<i class="c">//	luật      = nhóm { &quot;hoặc&quot; nhóm }</i>
+<i class="c">//	nhóm      = điều kiện { &quot;và&quot; điều kiện }</i>
+<i class="c">//	điều kiện = &quot;(&quot; luật &quot;)&quot; | trường &quot;&gt;=&quot; số | trường &quot;=&quot; chữ</i>
+<i class="k">type</i> parser <i class="k">struct</i>{ words []<i class="k">string</i> }
+
+<i class="k">func</i> <i class="t">Parse</i>(sentence <i class="k">string</i>) (<i class="t">Rule</i>, <i class="k">error</i>) {
+	spaced := strings.<i class="t">NewReplacer</i>(<i class="s">&quot;(&quot;</i>, <i class="s">&quot; ( &quot;</i>, <i class="s">&quot;)&quot;</i>, <i class="s">&quot; ) &quot;</i>).<i class="t">Replace</i>(sentence)
+	p := &amp;parser{strings.<i class="t">Fields</i>(spaced)}
+	rule, err := p.rule()
+	<i class="k">if</i> err == <i class="k">nil</i> &amp;&amp; len(p.words) &gt; <i class="n">0</i> {
+		<i class="k">return</i> <i class="k">nil</i>, fmt.<i class="t">Errorf</i>(<i class="s">&quot;thừa %q&quot;</i>, p.words[<i class="n">0</i>])
+	}
+	<i class="k">return</i> rule, err
+}
+
+<i class="k">func</i> (p *parser) rule() (<i class="t">Rule</i>, <i class="k">error</i>) { <i class="k">return</i> p.chain(<i class="s">&quot;hoặc&quot;</i>, or, p.group) }
+
+<i class="k">func</i> (p *parser) group() (<i class="t">Rule</i>, <i class="k">error</i>) { <i class="k">return</i> p.chain(<i class="s">&quot;và&quot;</i>, and, p.condition) }
+
+<i class="c">// chain đọc các mẩu nối với nhau bằng cùng một chữ: x và y và z.</i>
+<i class="k">func</i> (p *parser) chain(
+	word <i class="k">string</i>, join <i class="k">func</i>(a, b <i class="t">Rule</i>) <i class="t">Rule</i>, part <i class="k">func</i>() (<i class="t">Rule</i>, <i class="k">error</i>),
+) (<i class="t">Rule</i>, <i class="k">error</i>) {
+	left, err := part()
+	<i class="k">for</i> err == <i class="k">nil</i> &amp;&amp; p.take(word) {
+		<i class="k">var</i> right <i class="t">Rule</i>
+		<i class="k">if</i> right, err = part(); err == <i class="k">nil</i> {
+			left = join(left, right)
+		}
+	}
+	<i class="k">return</i> left, err
+}
+
+<i class="k">func</i> (p *parser) condition() (<i class="t">Rule</i>, <i class="k">error</i>) {
+	<i class="k">if</i> p.take(<i class="s">&quot;(&quot;</i>) {
+		inside, err := p.rule()
+		<i class="k">if</i> err == <i class="k">nil</i> &amp;&amp; !p.take(<i class="s">&quot;)&quot;</i>) {
+			<i class="k">return</i> <i class="k">nil</i>, errors.<i class="t">New</i>(<i class="s">&quot;thiếu dấu )&quot;</i>)
+		}
+		<i class="k">return</i> inside, err
+	}
+	<i class="k">if</i> len(p.words) &lt; <i class="n">3</i> {
+		<i class="k">return</i> <i class="k">nil</i>, errors.<i class="t">New</i>(<i class="s">&quot;câu chưa viết hết&quot;</i>)
+	}
+	field, op, value := p.words[<i class="n">0</i>], p.words[<i class="n">1</i>], p.words[<i class="n">2</i>]
+	p.words = p.words[<i class="n">3</i>:]
+	<i class="k">if</i> read, ok := numbers[field]; ok &amp;&amp; op == <i class="s">&quot;&gt;=&quot;</i> {
+		minimum, err := strconv.<i class="t">Atoi</i>(value)
+		<i class="k">if</i> err != <i class="k">nil</i> {
+			<i class="k">return</i> <i class="k">nil</i>, fmt.<i class="t">Errorf</i>(<i class="s">&quot;%q không phải là số&quot;</i>, value)
+		}
+		<i class="k">return</i> atLeast(read, minimum), <i class="k">nil</i>
+	}
+	<i class="k">if</i> read, ok := texts[field]; ok &amp;&amp; op == <i class="s">&quot;=&quot;</i> {
+		<i class="k">return</i> is(read, value), <i class="k">nil</i>
+	}
+	<i class="k">return</i> <i class="k">nil</i>, fmt.<i class="t">Errorf</i>(<i class="s">&quot;không hiểu \&quot;%s %s\&quot;&quot;</i>, field, op)
+}
+
+<i class="c">// take đi tiếp nếu gặp đúng chữ đang chờ.</i>
+<i class="k">func</i> (p *parser) take(word <i class="k">string</i>) <i class="k">bool</i> {
+	<i class="k">if</i> len(p.words) == <i class="n">0</i> || p.words[<i class="n">0</i>] != word {
+		<i class="k">return</i> <i class="k">false</i>
+	}
+	p.words = p.words[<i class="n">1</i>:]
+	<i class="k">return</i> <i class="k">true</i>
+}
+
+<i class="k">func</i> verdict(ok <i class="k">bool</i>) <i class="k">string</i> {
+	<i class="k">if</i> ok {
+		<i class="k">return</i> <i class="s">&quot;được giảm&quot;</i>
+	}
+	<i class="k">return</i> <i class="s">&quot;không&quot;</i>
+}
+
+<i class="k">func</i> main() {
+	a := <i class="t">Order</i>{<i class="n">180_000</i>, <i class="n">2</i>, <i class="s">&quot;Q1&quot;</i>, <i class="s">&quot;thường&quot;</i>}
+	b := <i class="t">Order</i>{<i class="n">120_000</i>, <i class="n">3</i>, <i class="s">&quot;Q3&quot;</i>, <i class="s">&quot;vàng&quot;</i>}
+	sentences := []<i class="k">string</i>{ <i class="c">// thật ra đọc từ cơ sở dữ liệu</i>
+		<i class="s">&quot;tổng &gt;= 150000 và khu = Q1&quot;</i>,
+		<i class="s">&quot;hạng = vàng hoặc tổng &gt;= 150000 và khu = Q1&quot;</i>,
+		<i class="s">&quot;(hạng = vàng hoặc tổng &gt;= 150000) và khu = Q1&quot;</i>,
+		<i class="s">&quot;tuổi &gt;= 18&quot;</i>,
+	}
+	<i class="k">for</i> _, s := <i class="k">range</i> sentences {
+		fmt.<i class="t">Println</i>(s)
+		rule, err := <i class="t">Parse</i>(s) <i class="c">// đọc một lần, dùng cho mọi đơn</i>
+		<i class="k">if</i> err != <i class="k">nil</i> {
+			fmt.<i class="t">Println</i>(<i class="s">&quot;  luật sai:&quot;</i>, err)
+			<i class="k">continue</i>
+		}
+		fmt.<i class="t">Println</i>(<i class="s">&quot;  đơn A:&quot;</i>, verdict(rule(a)))
+		fmt.<i class="t">Println</i>(<i class="s">&quot;  đơn B:&quot;</i>, verdict(rule(b)))
+	}
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>tổng &gt;= 150000 và khu = Q1
+  đơn A: được giảm
+  đơn B: không
+hạng = vàng hoặc tổng &gt;= 150000 và khu = Q1
+  đơn A: được giảm
+  đơn B: được giảm
+(hạng = vàng hoặc tổng &gt;= 150000) và khu = Q1
+  đơn A: được giảm
+  đơn B: không
+tuổi &gt;= 18
+  luật sai: không hiểu &quot;tuổi &gt;=&quot;</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/23-interpreter/go">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

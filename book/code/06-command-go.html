@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command: Mệnh lệnh, Go · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Command design pattern in Go, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p1">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../06-command.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 1 · Chương 6</small><h1>Command<span>Go</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/06-command-java.html">Java</a><a href="../code/06-command-csharp.html">C#</a><a href="../code/06-command-python.html">Python</a><a href="../code/06-command-typescript.html">TypeScript</a><a href="../code/06-command-go.html" aria-current="page">Go</a><a href="../code/06-command-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Go 1.24 trở lên. Trong thư mục <code>chapters/06-command/go</code>, chạy <code>go run main.go</code>.</p>
+<figure class="code"><figcaption>main.go</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: sửa đơn có hoàn tác và làm lại bằng Command. Chạy: go run main.go</i>
+<i class="k">package</i> main
+
+<i class="k">import</i> (
+	<i class="s">&quot;fmt&quot;</i>
+	<i class="s">&quot;slices&quot;</i>
+	<i class="s">&quot;strings&quot;</i>
+)
+
+<i class="k">type</i> line <i class="k">struct</i> {
+	dish <i class="k">string</i>
+	qty  <i class="k">int</i>
+}
+
+<i class="c">// Order là nơi làm thật, không biết gì về mệnh lệnh hay lịch sử.</i>
+<i class="k">type</i> <i class="t">Order</i> <i class="k">struct</i> {
+	lines []line <i class="c">// map của Go không giữ thứ tự, nên dùng slice</i>
+	note  <i class="k">string</i>
+}
+
+<i class="c">// at trả về dòng của món, tạo dòng mới với số 0 nếu chưa có.</i>
+<i class="k">func</i> (o *<i class="t">Order</i>) at(dish <i class="k">string</i>) *line {
+	i := slices.<i class="t">IndexFunc</i>(o.lines, <i class="k">func</i>(l line) <i class="k">bool</i> { <i class="k">return</i> l.dish == dish })
+	<i class="k">if</i> i &lt; <i class="n">0</i> {
+		o.lines = append(o.lines, line{dish: dish})
+		i = len(o.lines) - <i class="n">1</i>
+	}
+	<i class="k">return</i> &amp;o.lines[i]
+}
+
+<i class="k">func</i> (o *<i class="t">Order</i>) <i class="t">String</i>() <i class="k">string</i> {
+	<i class="k">var</i> parts []<i class="k">string</i>
+	<i class="k">for</i> _, l := <i class="k">range</i> o.lines {
+		<i class="k">if</i> l.qty &gt; <i class="n">0</i> {
+			parts = append(parts, fmt.<i class="t">Sprintf</i>(<i class="s">&quot;%s %d&quot;</i>, l.dish, l.qty))
+		}
+	}
+	text := strings.<i class="t">Join</i>(parts, <i class="s">&quot;, &quot;</i>)
+	<i class="k">if</i> o.note != <i class="s">&quot;&quot;</i> {
+		text += <i class="s">&quot; (&quot;</i> + o.note + <i class="s">&quot;)&quot;</i>
+	}
+	<i class="k">return</i> text
+}
+
+
+<i class="c">// Command: Run làm việc rồi trả về đúng cái hàm để quay lại.</i>
+<i class="k">type</i> <i class="t">Command</i> <i class="k">struct</i> {
+	<i class="t">Name</i> <i class="k">string</i>
+	<i class="t">Run</i>  <i class="k">func</i>() (undo <i class="k">func</i>())
+}
+
+<i class="k">func</i> <i class="t">SetQuantity</i>(o *<i class="t">Order</i>, dish <i class="k">string</i>, qty <i class="k">int</i>) <i class="t">Command</i> {
+	<i class="k">return</i> <i class="t">Command</i>{fmt.<i class="t">Sprintf</i>(<i class="s">&quot;đổi %s thành %d&quot;</i>, dish, qty), <i class="k">func</i>() <i class="k">func</i>() {
+		old := o.at(dish).qty <i class="c">// hàm trả về nhớ giúp số cũ</i>
+		o.at(dish).qty = qty
+		<i class="k">return</i> <i class="k">func</i>() { o.at(dish).qty = old }
+	}}
+}
+
+<i class="k">func</i> <i class="t">AddDish</i>(o *<i class="t">Order</i>, dish <i class="k">string</i>, qty <i class="k">int</i>) <i class="t">Command</i> {
+	<i class="k">return</i> <i class="t">Command</i>{fmt.<i class="t">Sprintf</i>(<i class="s">&quot;thêm %d %s&quot;</i>, qty, dish), <i class="k">func</i>() <i class="k">func</i>() {
+		<i class="k">return</i> <i class="t">SetQuantity</i>(o, dish, o.at(dish).qty+qty).<i class="t">Run</i>()
+	}}
+}
+
+<i class="k">func</i> <i class="t">SetNote</i>(o *<i class="t">Order</i>, note <i class="k">string</i>) <i class="t">Command</i> {
+	<i class="k">return</i> <i class="t">Command</i>{<i class="s">&quot;ghi chú: &quot;</i> + note, <i class="k">func</i>() <i class="k">func</i>() {
+		old := o.note
+		o.note = note
+		<i class="k">return</i> <i class="k">func</i>() { o.note = old }
+	}}
+}
+
+<i class="c">// Macro gộp nhiều mệnh lệnh thành một, nên hoàn tác một lần là hết.</i>
+<i class="k">func</i> <i class="t">Macro</i>(name <i class="k">string</i>, steps ...<i class="t">Command</i>) <i class="t">Command</i> {
+	<i class="k">return</i> <i class="t">Command</i>{name, <i class="k">func</i>() <i class="k">func</i>() {
+		<i class="k">var</i> undos []<i class="k">func</i>()
+		<i class="k">for</i> _, s := <i class="k">range</i> steps {
+			undos = append(undos, s.<i class="t">Run</i>())
+		}
+		<i class="k">return</i> <i class="k">func</i>() {
+			<i class="k">for</i> _, undo := <i class="k">range</i> slices.<i class="t">Backward</i>(undos) { <i class="c">// lùi từ việc cuối</i>
+				undo()
+			}
+		}
+	}}
+}
+
+
+<i class="k">type</i> entry <i class="k">struct</i> {
+	cmd  <i class="t">Command</i>
+	undo <i class="k">func</i>()
+}
+
+<i class="c">// History là nơi bấm nút. Nó không biết mệnh lệnh nào làm việc gì.</i>
+<i class="k">type</i> <i class="t">History</i> <i class="k">struct</i> {
+	done   []entry
+	undone []<i class="t">Command</i>
+}
+
+<i class="k">func</i> (h *<i class="t">History</i>) <i class="t">Run</i>(c <i class="t">Command</i>) {
+	h.done = append(h.done, entry{c, c.<i class="t">Run</i>()})
+	h.undone = <i class="k">nil</i> <i class="c">// đã rẽ sang hướng khác, hết đường làm lại</i>
+}
+
+<i class="k">func</i> (h *<i class="t">History</i>) <i class="t">Undo</i>() {
+	<i class="k">if</i> n := len(h.done); n &gt; <i class="n">0</i> {
+		last := h.done[n-<i class="n">1</i>]
+		h.done = h.done[:n-<i class="n">1</i>]
+		last.undo()
+		h.undone = append(h.undone, last.cmd)
+	}
+}
+
+<i class="k">func</i> (h *<i class="t">History</i>) <i class="t">Redo</i>() {
+	<i class="k">if</i> n := len(h.undone); n &gt; <i class="n">0</i> {
+		c := h.undone[n-<i class="n">1</i>]
+		h.undone = h.undone[:n-<i class="n">1</i>]
+		h.done = append(h.done, entry{c, c.<i class="t">Run</i>()})
+	}
+}
+
+<i class="k">func</i> (h *<i class="t">History</i>) <i class="t">String</i>() <i class="k">string</i> {
+	<i class="k">var</i> names []<i class="k">string</i>
+	<i class="k">for</i> _, e := <i class="k">range</i> h.done {
+		names = append(names, e.cmd.<i class="t">Name</i>)
+	}
+	<i class="k">return</i> strings.<i class="t">Join</i>(names, <i class="s">&quot; | &quot;</i>)
+}
+
+<i class="k">func</i> main() {
+	order, history := &amp;<i class="t">Order</i>{}, &amp;<i class="t">History</i>{}
+
+	history.<i class="t">Run</i>(<i class="t">AddDish</i>(order, <i class="s">&quot;Phở&quot;</i>, <i class="n">2</i>))
+	history.<i class="t">Run</i>(<i class="t">AddDish</i>(order, <i class="s">&quot;Trà đá&quot;</i>, <i class="n">3</i>))
+	history.<i class="t">Run</i>(<i class="t">SetQuantity</i>(order, <i class="s">&quot;Trà đá&quot;</i>, <i class="n">5</i>))
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Sau 3 lần sửa:&quot;</i>, order)
+
+	history.<i class="t">Undo</i>()
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Hoàn tác:&quot;</i>, order)
+	history.<i class="t">Undo</i>()
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Hoàn tác:&quot;</i>, order)
+	history.<i class="t">Redo</i>()
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Làm lại:&quot;</i>, order)
+
+	history.<i class="t">Run</i>(<i class="t">Macro</i>(<i class="s">&quot;Suất gia đình&quot;</i>, <i class="c">// một nút, ba việc</i>
+		<i class="t">AddDish</i>(order, <i class="s">&quot;Cơm gà&quot;</i>, <i class="n">4</i>),
+		<i class="t">AddDish</i>(order, <i class="s">&quot;Canh chua&quot;</i>, <i class="n">1</i>),
+		<i class="t">SetNote</i>(order, <i class="s">&quot;thêm 4 chén&quot;</i>)))
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Suất gia đình:&quot;</i>, order)
+	history.<i class="t">Undo</i>()
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Hoàn tác:&quot;</i>, order)
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Nhật ký:&quot;</i>, history)
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Sau 3 lần sửa: Phở 2, Trà đá 5
+Hoàn tác: Phở 2, Trà đá 3
+Hoàn tác: Phở 2
+Làm lại: Phở 2, Trà đá 3
+Suất gia đình: Phở 2, Trà đá 3, Cơm gà 4, Canh chua 1 (thêm 4 chén)
+Hoàn tác: Phở 2, Trà đá 3
+Nhật ký: thêm 2 Phở | thêm 3 Trà đá</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/06-command/go">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

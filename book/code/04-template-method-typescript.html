@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Template Method: Phương thức khuôn mẫu, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Template Method design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p1">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../04-template-method.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 1 · Chương 4</small><h1>Template Method<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/04-template-method-java.html">Java</a><a href="../code/04-template-method-csharp.html">C#</a><a href="../code/04-template-method-python.html">Python</a><a href="../code/04-template-method-typescript.html" aria-current="page">TypeScript</a><a href="../code/04-template-method-go.html">Go</a><a href="../code/04-template-method-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/04-template-method/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: báo cáo cuối ngày bằng Template Method. Chạy: node main.ts</i>
+
+<i class="k">type</i> <i class="t">Order</i> = { code: <i class="k">string</i>; total: <i class="k">number</i>; cancelled: <i class="k">boolean</i> }
+
+<i class="k">abstract</i> <i class="k">class</i> <i class="t">DailyReport</i> {
+  <i class="c">// TypeScript không có final: đây là lời hẹn, lớp con vẫn ghi đè được nếu cố ý.</i>
+  <i class="k">export</i>(orders: <i class="t">Order</i>[]): <i class="k">string</i> {
+    <i class="k">const</i> sold = orders.filter((o) =&gt; !o.cancelled)
+    <i class="k">const</i> sum = sold.reduce((s, o) =&gt; s + o.total, <i class="n">0</i>)
+    <i class="k">const</i> note = <i class="k">this</i>.note(orders.length - sold.length)
+    <i class="k">return</i> [
+      <i class="k">this</i>.header(),
+      ...sold.map((o) =&gt; <i class="k">this</i>.row(o)),
+      <i class="k">this</i>.total(sum),
+      ...(note ? [note] : []),
+    ].join(<i class="s">'\n'</i>)
+  }
+
+  <i class="c">// Ba bước bắt buộc.</i>
+  <i class="k">protected</i> <i class="k">abstract</i> header(): <i class="k">string</i>
+  <i class="k">protected</i> <i class="k">abstract</i> row(o: <i class="t">Order</i>): <i class="k">string</i>
+  <i class="k">protected</i> <i class="k">abstract</i> total(sum: <i class="k">number</i>): <i class="k">string</i>
+
+  <i class="c">// Bước tùy chọn: mặc định không ghi chú gì.</i>
+  <i class="k">protected</i> note(_cancelled: <i class="k">number</i>): <i class="k">string</i> {
+    <i class="k">return</i> <i class="s">''</i>
+  }
+}
+
+<i class="c">// Tin nhắn cho chủ quán đọc, nên nói rõ có đơn hủy.</i>
+<i class="k">class</i> <i class="t">TextReport</i> <i class="k">extends</i> <i class="t">DailyReport</i> {
+  <i class="k">protected</i> header() { <i class="k">return</i> <i class="s">'Báo cáo cuối ngày'</i> }
+  <i class="k">protected</i> row(o: <i class="t">Order</i>) { <i class="k">return</i> <i class="s">`${o.code}  ${o.total}đ`</i> }
+  <i class="k">protected</i> total(sum: <i class="k">number</i>) { <i class="k">return</i> <i class="s">`Tổng: ${sum}đ`</i> }
+
+  <i class="k">protected</i> override note(cancelled: <i class="k">number</i>) {
+    <i class="k">return</i> cancelled ? <i class="s">`Không tính ${cancelled} đơn hủy`</i> : <i class="s">''</i>
+  }
+}
+
+<i class="c">// File cho phần mềm kế toán, thêm một dòng lạ là đọc lỗi, nên không ghi chú.</i>
+<i class="k">class</i> <i class="t">CsvReport</i> <i class="k">extends</i> <i class="t">DailyReport</i> {
+  <i class="k">protected</i> header() { <i class="k">return</i> <i class="s">'ma,tien'</i> }
+  <i class="k">protected</i> row(o: <i class="t">Order</i>) { <i class="k">return</i> <i class="s">`${o.code},${o.total}`</i> }
+  <i class="k">protected</i> total(sum: <i class="k">number</i>) { <i class="k">return</i> <i class="s">`tong,${sum}`</i> }
+}
+
+<i class="c">// Bảng trên trang quản lý, thêm sau cùng.</i>
+<i class="k">class</i> <i class="t">HtmlReport</i> <i class="k">extends</i> <i class="t">DailyReport</i> {
+  <i class="k">protected</i> header() { <i class="k">return</i> <i class="s">'&lt;table&gt;'</i> }
+  <i class="k">protected</i> row(o: <i class="t">Order</i>) { <i class="k">return</i> <i class="s">`&lt;tr&gt;&lt;td&gt;${o.code}&lt;/td&gt;&lt;td&gt;${o.total}đ&lt;/td&gt;&lt;/tr&gt;`</i> }
+  <i class="k">protected</i> total(sum: <i class="k">number</i>) { <i class="k">return</i> <i class="s">`&lt;tr&gt;&lt;th&gt;Tổng&lt;/th&gt;&lt;th&gt;${sum}đ&lt;/th&gt;&lt;/tr&gt;&lt;/table&gt;`</i> }
+}
+
+<i class="k">const</i> orders: <i class="t">Order</i>[] = [
+  { code: <i class="s">'DH01'</i>, total: <i class="n">120_000</i>, cancelled: <i class="k">false</i> },
+  { code: <i class="s">'DH02'</i>, total: <i class="n">85_000</i>, cancelled: <i class="k">true</i> }, <i class="c">// khách đã hủy</i>
+  { code: <i class="s">'DH03'</i>, total: <i class="n">64_000</i>, cancelled: <i class="k">false</i> },
+]
+
+<i class="k">for</i> (<i class="k">const</i> report <i class="k">of</i> [<i class="k">new</i> <i class="t">TextReport</i>(), <i class="k">new</i> <i class="t">CsvReport</i>(), <i class="k">new</i> <i class="t">HtmlReport</i>()]) {
+  console.log(report.<i class="k">export</i>(orders))
+  console.log(<i class="s">'---'</i>)
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Báo cáo cuối ngày
+DH01  120000đ
+DH03  64000đ
+Tổng: 184000đ
+Không tính 1 đơn hủy
+---
+ma,tien
+DH01,120000
+DH03,64000
+tong,184000
+---
+&lt;table&gt;
+&lt;tr&gt;&lt;td&gt;DH01&lt;/td&gt;&lt;td&gt;120000đ&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;DH03&lt;/td&gt;&lt;td&gt;64000đ&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;th&gt;Tổng&lt;/th&gt;&lt;th&gt;184000đ&lt;/th&gt;&lt;/tr&gt;&lt;/table&gt;
+---</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/04-template-method/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

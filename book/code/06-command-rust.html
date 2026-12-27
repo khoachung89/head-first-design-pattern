@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command: Mệnh lệnh, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Command design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p1">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../06-command.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 1 · Chương 6</small><h1>Command<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/06-command-java.html">Java</a><a href="../code/06-command-csharp.html">C#</a><a href="../code/06-command-python.html">Python</a><a href="../code/06-command-typescript.html">TypeScript</a><a href="../code/06-command-go.html">Go</a><a href="../code/06-command-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/06-command/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: sửa đơn có hoàn tác và làm lại bằng Command. Chạy: rustc main.rs &amp;&amp; ./main</i>
+<i class="k">use</i> std::fmt;
+
+<i class="c">/// Nơi làm thật: đơn hàng không biết gì về mệnh lệnh hay lịch sử.</i>
+#[derive(<i class="t">Default</i>)]
+<i class="k">struct</i> <i class="t">Order</i> {
+    dishes: <i class="t">Vec</i>&lt;(&amp;'static <i class="k">str</i>, <i class="k">i32</i>)&gt;,
+    note: <i class="t">String</i>,
+}
+
+<i class="k">impl</i> <i class="t">Order</i> {
+    <i class="c">/// Số lượng của một món, tạo dòng mới với số 0 nếu chưa có.</i>
+    <i class="k">fn</i> quantity(&amp;<i class="k">mut</i> <i class="k">self</i>, dish: &amp;'static <i class="k">str</i>) -&gt; &amp;<i class="k">mut</i> <i class="k">i32</i> {
+        <i class="k">let</i> i = <i class="k">self</i>.dishes.iter().position(|(d, _)| *d == dish).unwrap_or_else(|| {
+            <i class="k">self</i>.dishes.push((dish, <i class="n">0</i>));
+            <i class="k">self</i>.dishes.len() - <i class="n">1</i>
+        });
+        &amp;<i class="k">mut</i> <i class="k">self</i>.dishes[i].<i class="n">1</i>
+    }
+}
+
+<i class="k">impl</i> fmt::<i class="t">Display</i> <i class="k">for</i> <i class="t">Order</i> {
+    <i class="k">fn</i> fmt(&amp;<i class="k">self</i>, f: &amp;<i class="k">mut</i> fmt::<i class="t">Formatter</i>) -&gt; fmt::<i class="t">Result</i> {
+        <i class="k">let</i> on = <i class="k">self</i>.dishes.iter().filter(|(_, n)| *n &gt; <i class="n">0</i>);
+        <i class="k">let</i> list: <i class="t">Vec</i>&lt;<i class="t">String</i>&gt; = on.map(|(d, n)| format!(<i class="s">&quot;{d} {n}&quot;</i>)).collect();
+        write!(f, <i class="s">&quot;{}&quot;</i>, list.join(<i class="s">&quot;, &quot;</i>))?;
+        <i class="k">if</i> <i class="k">self</i>.note.is_empty() { <i class="t">Ok</i>(()) } <i class="k">else</i> { write!(f, <i class="s">&quot; ({})&quot;</i>, <i class="k">self</i>.note) }
+    }
+}
+
+<i class="c">/// Mệnh lệnh không giữ đơn hàng. Ai chạy nó thì cho nó mượn đơn trong chốc lát.</i>
+<i class="k">trait</i> <i class="t">Command</i> {
+    <i class="k">fn</i> name(&amp;<i class="k">self</i>) -&gt; <i class="t">String</i>;
+    <i class="k">fn</i> run(&amp;<i class="k">mut</i> <i class="k">self</i>, order: &amp;<i class="k">mut</i> <i class="t">Order</i>);
+    <i class="k">fn</i> undo(&amp;<i class="k">mut</i> <i class="k">self</i>, order: &amp;<i class="k">mut</i> <i class="t">Order</i>);
+}
+
+<i class="k">struct</i> <i class="t">AddDish</i>(&amp;'static <i class="k">str</i>, <i class="k">i32</i>);
+<i class="k">impl</i> <i class="t">Command</i> <i class="k">for</i> <i class="t">AddDish</i> {
+    <i class="k">fn</i> name(&amp;<i class="k">self</i>) -&gt; <i class="t">String</i> {
+        format!(<i class="s">&quot;thêm {} {}&quot;</i>, <i class="k">self</i>.<i class="n">1</i>, <i class="k">self</i>.<i class="n">0</i>)
+    }
+    <i class="k">fn</i> run(&amp;<i class="k">mut</i> <i class="k">self</i>, order: &amp;<i class="k">mut</i> <i class="t">Order</i>) {
+        *order.quantity(<i class="k">self</i>.<i class="n">0</i>) += <i class="k">self</i>.<i class="n">1</i>;
+    }
+    <i class="k">fn</i> undo(&amp;<i class="k">mut</i> <i class="k">self</i>, order: &amp;<i class="k">mut</i> <i class="t">Order</i>) {
+        *order.quantity(<i class="k">self</i>.<i class="n">0</i>) -= <i class="k">self</i>.<i class="n">1</i>;
+    }
+}
+
+<i class="c">/// Sau khi chạy, `value` giữ số cũ; sau khi hoàn tác, nó lại giữ số mới.</i>
+<i class="k">struct</i> <i class="t">SetQuantity</i> { dish: &amp;'static <i class="k">str</i>, value: <i class="k">i32</i>, name: <i class="t">String</i> }
+<i class="k">impl</i> <i class="t">Command</i> <i class="k">for</i> <i class="t">SetQuantity</i> {
+    <i class="k">fn</i> name(&amp;<i class="k">self</i>) -&gt; <i class="t">String</i> {
+        <i class="k">self</i>.name.clone()
+    }
+    <i class="k">fn</i> run(&amp;<i class="k">mut</i> <i class="k">self</i>, order: &amp;<i class="k">mut</i> <i class="t">Order</i>) {
+        std::mem::swap(order.quantity(<i class="k">self</i>.dish), &amp;<i class="k">mut</i> <i class="k">self</i>.value);
+    }
+    <i class="k">fn</i> undo(&amp;<i class="k">mut</i> <i class="k">self</i>, order: &amp;<i class="k">mut</i> <i class="t">Order</i>) {
+        <i class="k">self</i>.run(order); <i class="c">// đổi chỗ thêm lần nữa là về như cũ</i>
+    }
+}
+
+<i class="k">struct</i> <i class="t">SetNote</i>(<i class="t">String</i>);
+<i class="k">impl</i> <i class="t">Command</i> <i class="k">for</i> <i class="t">SetNote</i> {
+    <i class="k">fn</i> name(&amp;<i class="k">self</i>) -&gt; <i class="t">String</i> {
+        <i class="s">&quot;ghi chú&quot;</i>.into()
+    }
+    <i class="k">fn</i> run(&amp;<i class="k">mut</i> <i class="k">self</i>, order: &amp;<i class="k">mut</i> <i class="t">Order</i>) {
+        std::mem::swap(&amp;<i class="k">mut</i> order.note, &amp;<i class="k">mut</i> <i class="k">self</i>.<i class="n">0</i>);
+    }
+    <i class="k">fn</i> undo(&amp;<i class="k">mut</i> <i class="k">self</i>, order: &amp;<i class="k">mut</i> <i class="t">Order</i>) {
+        <i class="k">self</i>.run(order);
+    }
+}
+
+<i class="c">/// Nhiều mệnh lệnh gộp thành một, nên hoàn tác một lần là hết.</i>
+<i class="k">struct</i> <i class="t">Macro</i> { name: &amp;'static <i class="k">str</i>, steps: <i class="t">Vec</i>&lt;<i class="t">Box</i>&lt;<i class="k">dyn</i> <i class="t">Command</i>&gt;&gt; }
+<i class="k">impl</i> <i class="t">Command</i> <i class="k">for</i> <i class="t">Macro</i> {
+    <i class="k">fn</i> name(&amp;<i class="k">self</i>) -&gt; <i class="t">String</i> {
+        <i class="k">self</i>.name.into()
+    }
+    <i class="k">fn</i> run(&amp;<i class="k">mut</i> <i class="k">self</i>, order: &amp;<i class="k">mut</i> <i class="t">Order</i>) {
+        <i class="k">self</i>.steps.iter_mut().for_each(|s| s.run(order));
+    }
+    <i class="k">fn</i> undo(&amp;<i class="k">mut</i> <i class="k">self</i>, order: &amp;<i class="k">mut</i> <i class="t">Order</i>) {
+        <i class="k">self</i>.steps.iter_mut().rev().for_each(|s| s.undo(order)); <i class="c">// lùi từ việc cuối</i>
+    }
+}
+
+<i class="c">/// Nơi bấm nút. Nó không biết mệnh lệnh nào làm việc gì.</i>
+#[derive(<i class="t">Default</i>)]
+<i class="k">struct</i> <i class="t">History</i> { order: <i class="t">Order</i>, done: <i class="t">Vec</i>&lt;<i class="t">Box</i>&lt;<i class="k">dyn</i> <i class="t">Command</i>&gt;&gt;, undone: <i class="t">Vec</i>&lt;<i class="t">Box</i>&lt;<i class="k">dyn</i> <i class="t">Command</i>&gt;&gt; }
+<i class="k">impl</i> <i class="t">History</i> {
+    <i class="k">fn</i> run(&amp;<i class="k">mut</i> <i class="k">self</i>, <i class="k">mut</i> c: <i class="k">impl</i> <i class="t">Command</i> + 'static) {
+        c.run(&amp;<i class="k">mut</i> <i class="k">self</i>.order);
+        <i class="k">self</i>.done.push(<i class="t">Box</i>::new(c));
+        <i class="k">self</i>.undone.clear(); <i class="c">// đã rẽ sang hướng khác, hết đường làm lại</i>
+    }
+    <i class="k">fn</i> undo(&amp;<i class="k">mut</i> <i class="k">self</i>) {
+        <i class="k">if</i> <i class="k">let</i> <i class="t">Some</i>(<i class="k">mut</i> c) = <i class="k">self</i>.done.pop() {
+            c.undo(&amp;<i class="k">mut</i> <i class="k">self</i>.order);
+            <i class="k">self</i>.undone.push(c);
+        }
+    }
+    <i class="k">fn</i> redo(&amp;<i class="k">mut</i> <i class="k">self</i>) {
+        <i class="k">if</i> <i class="k">let</i> <i class="t">Some</i>(<i class="k">mut</i> c) = <i class="k">self</i>.undone.pop() {
+            c.run(&amp;<i class="k">mut</i> <i class="k">self</i>.order);
+            <i class="k">self</i>.done.push(c);
+        }
+    }
+}
+
+<i class="k">fn</i> set_quantity(dish: &amp;'static <i class="k">str</i>, value: <i class="k">i32</i>) -&gt; <i class="t">SetQuantity</i> {
+    <i class="t">SetQuantity</i> { dish, value, name: format!(<i class="s">&quot;đổi {dish} thành {value}&quot;</i>) }
+}
+
+<i class="k">fn</i> main() {
+    <i class="k">let</i> <i class="k">mut</i> history = <i class="t">History</i>::default();
+    history.run(<i class="t">AddDish</i>(<i class="s">&quot;Phở&quot;</i>, <i class="n">2</i>));
+    history.run(<i class="t">AddDish</i>(<i class="s">&quot;Trà đá&quot;</i>, <i class="n">3</i>));
+    history.run(set_quantity(<i class="s">&quot;Trà đá&quot;</i>, <i class="n">5</i>));
+    println!(<i class="s">&quot;Sau 3 lần sửa: {}&quot;</i>, history.order);
+
+    history.undo();
+    println!(<i class="s">&quot;Hoàn tác: {}&quot;</i>, history.order);
+    history.undo();
+    println!(<i class="s">&quot;Hoàn tác: {}&quot;</i>, history.order);
+    history.redo();
+    println!(<i class="s">&quot;Làm lại: {}&quot;</i>, history.order);
+
+    <i class="k">let</i> family = <i class="t">Macro</i> { name: <i class="s">&quot;Suất gia đình&quot;</i>, steps: vec![ <i class="c">// một nút, ba việc</i>
+        <i class="t">Box</i>::new(<i class="t">AddDish</i>(<i class="s">&quot;Cơm gà&quot;</i>, <i class="n">4</i>)),
+        <i class="t">Box</i>::new(<i class="t">AddDish</i>(<i class="s">&quot;Canh chua&quot;</i>, <i class="n">1</i>)),
+        <i class="t">Box</i>::new(<i class="t">SetNote</i>(<i class="s">&quot;thêm 4 chén&quot;</i>.into())),
+    ] };
+    history.run(family);
+    println!(<i class="s">&quot;Suất gia đình: {}&quot;</i>, history.order);
+    history.undo();
+    println!(<i class="s">&quot;Hoàn tác: {}&quot;</i>, history.order);
+    <i class="k">let</i> names: <i class="t">Vec</i>&lt;<i class="t">String</i>&gt; = history.done.iter().map(|c| c.name()).collect();
+    println!(<i class="s">&quot;Nhật ký: {}&quot;</i>, names.join(<i class="s">&quot; | &quot;</i>));
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Sau 3 lần sửa: Phở 2, Trà đá 5
+Hoàn tác: Phở 2, Trà đá 3
+Hoàn tác: Phở 2
+Làm lại: Phở 2, Trà đá 3
+Suất gia đình: Phở 2, Trà đá 3, Cơm gà 4, Canh chua 1 (thêm 4 chén)
+Hoàn tác: Phở 2, Trà đá 3
+Nhật ký: thêm 2 Phở | thêm 3 Trà đá</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/06-command/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

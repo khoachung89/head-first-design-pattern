@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iterator: Bộ duyệt, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Iterator design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../21-iterator.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 21</small><h1>Iterator<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/21-iterator-java.html">Java</a><a href="../code/21-iterator-csharp.html">C#</a><a href="../code/21-iterator-python.html">Python</a><a href="../code/21-iterator-typescript.html">TypeScript</a><a href="../code/21-iterator-go.html">Go</a><a href="../code/21-iterator-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/21-iterator/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: đọc đơn từ ba nguồn bằng một vòng lặp. Chạy: rustc main.rs &amp;&amp; ./main</i>
+<i class="k">use</i> std::collections::<i class="t">BTreeMap</i>;
+
+<i class="k">struct</i> <i class="t">Order</i> {
+    code: &amp;'static <i class="k">str</i>,
+    total: <i class="k">i32</i>,
+}
+
+<i class="c">/// next là số trang kế tiếp, None nếu đây là trang cuối.</i>
+<i class="k">struct</i> <i class="t">Page</i> {
+    orders: <i class="t">Vec</i>&lt;<i class="t">Order</i>&gt;,
+    next: <i class="t">Option</i>&lt;<i class="k">u32</i>&gt;,
+}
+
+<i class="k">fn</i> order(code: &amp;'static <i class="k">str</i>, total: <i class="k">i32</i>) -&gt; <i class="t">Order</i> {
+    <i class="t">Order</i> { code, total }
+}
+
+<i class="c">/// Giả lập API của đối tác. In ra mỗi lần bị gọi để thấy lúc nào trang được tải.</i>
+<i class="k">fn</i> fetch(number: <i class="k">u32</i>) -&gt; <i class="t">Page</i> {
+    println!(<i class="s">&quot;  tải trang {number}&quot;</i>);
+    <i class="k">match</i> number {
+        <i class="n">1</i> =&gt; <i class="t">Page</i> { orders: vec![order(<i class="s">&quot;D1&quot;</i>, <i class="n">80_000</i>), order(<i class="s">&quot;D2&quot;</i>, <i class="n">95_000</i>)], next: <i class="t">Some</i>(<i class="n">2</i>) },
+        <i class="n">2</i> =&gt; <i class="t">Page</i> { orders: vec![order(<i class="s">&quot;D3&quot;</i>, <i class="n">210_000</i>), order(<i class="s">&quot;D4&quot;</i>, <i class="n">55_000</i>)], next: <i class="t">Some</i>(<i class="n">3</i>) },
+        _ =&gt; <i class="t">Page</i> { orders: vec![order(<i class="s">&quot;D5&quot;</i>, <i class="n">70_000</i>)], next: <i class="t">None</i> },
+    }
+}
+
+<i class="c">/// Bộ duyệt: nhớ các đơn còn lại của trang hiện tại, và trang sẽ tải tiếp.</i>
+<i class="k">struct</i> <i class="t">PartnerOrders</i> {
+    current: std::vec::<i class="t">IntoIter</i>&lt;<i class="t">Order</i>&gt;,
+    next_page: <i class="t">Option</i>&lt;<i class="k">u32</i>&gt;,
+}
+
+<i class="k">impl</i> <i class="t">PartnerOrders</i> {
+    <i class="k">fn</i> new() -&gt; <i class="k">Self</i> {
+        <i class="k">Self</i> { current: <i class="t">Vec</i>::new().into_iter(), next_page: <i class="t">Some</i>(<i class="n">1</i>) }
+    }
+}
+
+<i class="k">impl</i> <i class="t">Iterator</i> <i class="k">for</i> <i class="t">PartnerOrders</i> {
+    <i class="k">type</i> <i class="t">Item</i> = <i class="t">Order</i>;
+
+    <i class="c">/// Một hàm vừa hỏi &quot;còn không&quot; vừa lấy phần tử: hết thì trả về None.</i>
+    <i class="k">fn</i> next(&amp;<i class="k">mut</i> <i class="k">self</i>) -&gt; <i class="t">Option</i>&lt;<i class="t">Order</i>&gt; {
+        <i class="k">loop</i> {
+            <i class="k">if</i> <i class="k">let</i> <i class="t">Some</i>(order) = <i class="k">self</i>.current.next() {
+                <i class="k">return</i> <i class="t">Some</i>(order);
+            }
+            <i class="k">let</i> page = fetch(<i class="k">self</i>.next_page?); <i class="c">// hết trang thì ? trả về None</i>
+            <i class="k">self</i>.current = page.orders.into_iter();
+            <i class="k">self</i>.next_page = page.next;
+        }
+    }
+}
+
+<i class="c">/// Một vòng lặp cho mọi nguồn đơn.</i>
+<i class="k">fn</i> report(name: &amp;<i class="k">str</i>, orders: <i class="k">impl</i> <i class="t">IntoIterator</i>&lt;<i class="t">Item</i> = <i class="t">Order</i>&gt;) {
+    <i class="k">let</i> (<i class="k">mut</i> count, <i class="k">mut</i> sum) = (<i class="n">0</i>, <i class="n">0</i>);
+    <i class="k">for</i> order <i class="k">in</i> orders {
+        count += <i class="n">1</i>;
+        sum += order.total;
+    }
+    println!(<i class="s">&quot;{name}: {count} đơn, {sum}đ&quot;</i>);
+}
+
+<i class="k">fn</i> main() {
+    <i class="k">let</i> counter = [order(<i class="s">&quot;T1&quot;</i>, <i class="n">90_000</i>), order(<i class="s">&quot;T2&quot;</i>, <i class="n">75_000</i>)];
+    <i class="k">let</i> app = <i class="t">BTreeMap</i>::from([(<i class="s">&quot;A1&quot;</i>, order(<i class="s">&quot;A1&quot;</i>, <i class="n">120_000</i>)), (<i class="s">&quot;A2&quot;</i>, order(<i class="s">&quot;A2&quot;</i>, <i class="n">60_000</i>))]);
+
+    report(<i class="s">&quot;Tại quầy&quot;</i>, counter);
+    report(<i class="s">&quot;Trên app&quot;</i>, app.into_values());
+    report(<i class="s">&quot;Đối tác&quot;</i>, <i class="t">PartnerOrders</i>::new());
+
+    println!(<i class="s">&quot;Tìm đơn đầu tiên từ 200000đ của đối tác&quot;</i>);
+    <i class="c">// find dừng ngay khi thấy, trang sau không bị tải</i>
+    <i class="k">if</i> <i class="k">let</i> <i class="t">Some</i>(found) = <i class="t">PartnerOrders</i>::new().find(|o| o.total &gt;= <i class="n">200_000</i>) {
+        println!(<i class="s">&quot;Thấy {}&quot;</i>, found.code);
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Tại quầy: 2 đơn, 165000đ
+Trên app: 2 đơn, 180000đ
+  tải trang 1
+  tải trang 2
+  tải trang 3
+Đối tác: 5 đơn, 510000đ
+Tìm đơn đầu tiên từ 200000đ của đối tác
+  tải trang 1
+  tải trang 2
+Thấy D3</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/21-iterator/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

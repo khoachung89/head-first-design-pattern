@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mẫu kết hợp và MVC, Python · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Mẫu kết hợp và MVC design pattern in Python, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p6">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../26-mau-ket-hop.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 6 · Chương 26</small><h1>Mẫu kết hợp và MVC<span>Python</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/26-mau-ket-hop-java.html">Java</a><a href="../code/26-mau-ket-hop-csharp.html">C#</a><a href="../code/26-mau-ket-hop-python.html" aria-current="page">Python</a><a href="../code/26-mau-ket-hop-typescript.html">TypeScript</a><a href="../code/26-mau-ket-hop-go.html">Go</a><a href="../code/26-mau-ket-hop-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Python 3.12 trở lên. Trong thư mục <code>chapters/26-mau-ket-hop/python</code>, chạy <code>python main.py</code>.</p>
+<figure class="code"><figcaption>main.py</figcaption><pre tabindex="0"><code><i class="c"># Món Tới: bảng bếp viết theo MVC. Chạy: python main.py</i>
+<i class="k">from</i> collections.abc <i class="k">import</i> <i class="t">Callable</i>
+<i class="k">from</i> dataclasses <i class="k">import</i> dataclass
+
+<i class="t">STEPS</i> = [<i class="s">&quot;chờ nấu&quot;</i>, <i class="s">&quot;đang nấu&quot;</i>, <i class="s">&quot;xong&quot;</i>]
+
+
+<i class="k">@dataclass</i>
+<i class="k">class</i> <i class="t">Ticket</i>:
+    code: str
+    step: int = <i class="n">0</i>
+
+    <i class="k">@property</i>
+    <i class="k">def</i> status(<i class="k">self</i>) -&gt; str:
+        <i class="k">return</i> <i class="t">STEPS</i>[<i class="k">self</i>.step]
+
+    <i class="k">@property</i>
+    <i class="k">def</i> done(<i class="k">self</i>) -&gt; bool:
+        <i class="k">return</i> <i class="k">self</i>.step == len(<i class="t">STEPS</i>) - <i class="n">1</i>
+
+
+<i class="k">class</i> <i class="t">KitchenModel</i>:
+    <i class="s">&quot;&quot;&quot;Model: giữ dữ liệu và luật. Không biết có màn hình nào.&quot;&quot;&quot;</i>
+
+    <i class="k">def</i> __init__(<i class="k">self</i>, *codes: str) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.tickets = [<i class="t">Ticket</i>(c) <i class="k">for</i> c <i class="k">in</i> codes]
+        <i class="k">self</i>._watchers: list[<i class="t">Callable</i>[[], <i class="k">None</i>]] = []
+
+    <i class="k">def</i> watch(<i class="k">self</i>, watcher: <i class="t">Callable</i>[[], <i class="k">None</i>]) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>._watchers.append(watcher)
+
+    <i class="k">def</i> advance(<i class="k">self</i>, code: str) -&gt; <i class="k">None</i>:
+        <i class="k">for</i> t <i class="k">in</i> <i class="k">self</i>.tickets:
+            <i class="k">if</i> t.code == code <i class="k">and</i> <i class="k">not</i> t.done:
+                t.step += <i class="n">1</i>
+        <i class="k">for</i> watcher <i class="k">in</i> <i class="k">self</i>._watchers:      <i class="c"># Observer: báo là có thay đổi</i>
+            watcher()
+
+
+<i class="c"># Controller ở đây chỉ có một việc, nên là một hàm nhận mã phiếu.</i>
+<i class="t">Controller</i> = <i class="t">Callable</i>[[str], <i class="k">None</i>]
+
+
+<i class="k">def</i> read_only(code: str) -&gt; <i class="k">None</i>:
+    print(<i class="s">&quot;Màn hình này chỉ để xem&quot;</i>)
+
+
+<i class="k">class</i> <i class="t">ListScreen</i>:
+    <i class="s">&quot;&quot;&quot;View: vẽ model lên màn hình, chuyển thao tác cho controller.&quot;&quot;&quot;</i>
+
+    <i class="k">def</i> __init__(<i class="k">self</i>, model: <i class="t">KitchenModel</i>, controller: <i class="t">Controller</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>._model, <i class="k">self</i>._controller = model, controller
+
+    <i class="k">def</i> draw(<i class="k">self</i>) -&gt; <i class="k">None</i>:
+        print(<i class="s">&quot;[Danh sách]&quot;</i>, <i class="s">&quot; | &quot;</i>.join(<i class="s">f&quot;{t.code}: {t.status}&quot;</i> <i class="k">for</i> t <i class="k">in</i> <i class="k">self</i>._model.tickets))
+
+    <i class="k">def</i> tap(<i class="k">self</i>, code: str) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>._controller(code)
+
+
+<i class="k">class</i> <i class="t">CountScreen</i>:
+    <i class="k">def</i> __init__(<i class="k">self</i>, model: <i class="t">KitchenModel</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>._model = model
+
+    <i class="k">def</i> draw(<i class="k">self</i>) -&gt; <i class="k">None</i>:
+        print(<i class="s">f&quot;[Đếm] còn {sum(not t.done for t in self._model.tickets)} món&quot;</i>)
+
+
+<i class="k">if</i> __name__ == <i class="s">&quot;__main__&quot;</i>:
+    model = <i class="t">KitchenModel</i>(<i class="s">&quot;M1&quot;</i>, <i class="s">&quot;M2&quot;</i>)
+    chef_screen = <i class="t">ListScreen</i>(model, model.advance)  <i class="c"># đầu bếp: chạm là chuyển bước</i>
+    wall_screen = <i class="t">ListScreen</i>(model, read_only)
+    model.watch(chef_screen.draw)
+    model.watch(<i class="t">CountScreen</i>(model).draw)
+
+    chef_screen.draw()
+    print(<i class="s">&quot;-- đầu bếp chạm M1&quot;</i>)
+    chef_screen.tap(<i class="s">&quot;M1&quot;</i>)
+    print(<i class="s">&quot;-- đầu bếp chạm M1 lần nữa&quot;</i>)
+    chef_screen.tap(<i class="s">&quot;M1&quot;</i>)
+    print(<i class="s">&quot;-- chạm M2 trên màn hình treo tường&quot;</i>)
+    wall_screen.tap(<i class="s">&quot;M2&quot;</i>)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>[Danh sách] M1: chờ nấu | M2: chờ nấu
+-- đầu bếp chạm M1
+[Danh sách] M1: đang nấu | M2: chờ nấu
+[Đếm] còn 2 món
+-- đầu bếp chạm M1 lần nữa
+[Danh sách] M1: xong | M2: chờ nấu
+[Đếm] còn 1 món
+-- chạm M2 trên màn hình treo tường
+Màn hình này chỉ để xem</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/26-mau-ket-hop/python">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

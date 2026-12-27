@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory Method: Phương thức nhà máy, C# · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Factory Method design pattern in C#, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../10-factory-method.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 10</small><h1>Factory Method<span>C#</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/10-factory-method-java.html">Java</a><a href="../code/10-factory-method-csharp.html" aria-current="page">C#</a><a href="../code/10-factory-method-python.html">Python</a><a href="../code/10-factory-method-typescript.html">TypeScript</a><a href="../code/10-factory-method-go.html">Go</a><a href="../code/10-factory-method-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần .NET 10 trở lên. Trong thư mục <code>chapters/10-factory-method/csharp</code>, chạy <code>dotnet run main.cs</code>.</p>
+<figure class="code"><figcaption>main.cs</figcaption><pre tabindex="0"><code>#:property <i class="t">PublishAot</i>=<i class="k">false</i>
+<i class="c">// Món Tới: gửi tin bằng Factory Method. Chạy: dotnet run main.cs</i>
+<i class="t">Console</i>.<i class="t">OutputEncoding</i> = <i class="t">System</i>.<i class="t">Text</i>.<i class="t">Encoding</i>.<i class="t">UTF8</i>;
+
+<i class="k">const</i> <i class="k">string</i> text = <i class="s">&quot;Đơn D-31 còn khoảng 5 phút nữa tới. &quot;</i>
+    + <i class="s">&quot;Tài xế Nam sẽ chờ ở sảnh tòa B, bạn xuống nhận giúp nhé.&quot;</i>;
+<i class="k">foreach</i> (<i class="k">var</i> choice <i class="k">in</i> <i class="k">new</i>[] { <i class="s">&quot;sms&quot;</i>, <i class="s">&quot;email&quot;</i>, <i class="s">&quot;app&quot;</i> })
+{
+    <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;Khách chọn {choice}&quot;</i>);
+    <i class="t">NotifierFor</i>(choice).<i class="t">Send</i>(text);
+}
+
+<i class="c">// Đây là simple factory: một hàm gom việc chọn lớp vào một chỗ.</i>
+<i class="k">static</i> <i class="t">Notifier</i> <i class="t">NotifierFor</i>(<i class="k">string</i> choice) =&gt; choice <i class="k">switch</i>
+{
+    <i class="s">&quot;sms&quot;</i> =&gt; <i class="k">new</i> <i class="t">SmsNotifier</i>(),
+    <i class="s">&quot;email&quot;</i> =&gt; <i class="k">new</i> <i class="t">EmailNotifier</i>(),
+    <i class="s">&quot;app&quot;</i> =&gt; <i class="k">new</i> <i class="t">AppNotifier</i>(),
+    _ =&gt; <i class="k">throw</i> <i class="k">new</i> <i class="t">ArgumentException</i>(<i class="s">$&quot;Không có kênh {choice}&quot;</i>),
+};
+
+<i class="k">interface</i> <i class="t">IChannel</i>
+{
+    <i class="k">int</i> <i class="t">Limit</i> { <i class="k">get</i>; }                                  <i class="c">// số ký tự tối đa của một tin</i>
+    <i class="k">bool</i> <i class="t">Deliver</i>(<i class="k">string</i> text);                          <i class="c">// false khi gửi hỏng</i>
+}
+
+<i class="k">abstract</i> <i class="k">class</i> <i class="t">Notifier</i>
+{
+    <i class="c">// Factory method: lớp cha gọi, lớp con quyết định tạo kênh nào.</i>
+    <i class="k">protected</i> <i class="k">abstract</i> <i class="t">IChannel</i> <i class="t">CreateChannel</i>();
+
+    <i class="c">// Không có virtual, nên lớp con không đổi được luồng gửi.</i>
+    <i class="k">public</i> <i class="k">void</i> <i class="t">Send</i>(<i class="k">string</i> text)
+    {
+        <i class="k">for</i> (<i class="k">var</i> attempt = <i class="n">1</i>; attempt &lt;= <i class="n">2</i>; attempt++)
+        {
+            <i class="k">var</i> channel = <i class="t">CreateChannel</i>();              <i class="c">// kênh hỏng thì bỏ, lần sau kênh mới</i>
+            <i class="k">if</i> (channel.<i class="t">Deliver</i>(<i class="t">Shorten</i>(text, channel.<i class="t">Limit</i>))) <i class="k">return</i>;
+        }
+        <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">&quot;  Không gửi được, chuyển cho tổng đài&quot;</i>);
+    }
+
+    <i class="k">private</i> <i class="k">static</i> <i class="k">string</i> <i class="t">Shorten</i>(<i class="k">string</i> text, <i class="k">int</i> limit) =&gt;
+        text.<i class="t">Length</i> &lt;= limit ? text : text[..(limit - <i class="n">3</i>)] + <i class="s">&quot;...&quot;</i>;
+}
+
+<i class="k">class</i> <i class="t">SmsNotifier</i> : <i class="t">Notifier</i>
+{
+    <i class="k">private</i> <i class="k">int</i> opened;
+    <i class="k">protected</i> <i class="k">override</i> <i class="t">IChannel</i> <i class="t">CreateChannel</i>() =&gt; <i class="k">new</i> <i class="t">SmsChannel</i>(<i class="s">&quot;MONTOI&quot;</i>, ++opened);
+}
+
+<i class="k">class</i> <i class="t">EmailNotifier</i> : <i class="t">Notifier</i>
+{
+    <i class="k">protected</i> <i class="k">override</i> <i class="t">IChannel</i> <i class="t">CreateChannel</i>() =&gt; <i class="k">new</i> <i class="t">EmailChannel</i>(<i class="s">&quot;donhang@montoi.example&quot;</i>);
+}
+
+<i class="k">class</i> <i class="t">AppNotifier</i> : <i class="t">Notifier</i>
+{
+    <i class="k">protected</i> <i class="k">override</i> <i class="t">IChannel</i> <i class="t">CreateChannel</i>() =&gt; <i class="k">new</i> <i class="t">AppChannel</i>();
+}
+
+<i class="k">class</i> <i class="t">SmsChannel</i>(<i class="k">string</i> sender, <i class="k">int</i> line) : <i class="t">IChannel</i>
+{
+    <i class="k">public</i> <i class="k">int</i> <i class="t">Limit</i> =&gt; <i class="n">70</i>;                             <i class="c">// một tin SMS có dấu dài tối đa 70 ký tự</i>
+
+    <i class="k">public</i> <i class="k">bool</i> <i class="t">Deliver</i>(<i class="k">string</i> text)
+    {
+        <i class="k">var</i> busy = line == <i class="n">1</i>;                           <i class="c">// giả lập: đường truyền đầu tiên bận</i>
+        <i class="t">Console</i>.<i class="t">WriteLine</i>(busy ? <i class="s">&quot;  SMS đường 1: bận&quot;</i> : <i class="s">$&quot;  SMS từ {sender}: {text}&quot;</i>);
+        <i class="k">return</i> !busy;
+    }
+}
+
+<i class="k">class</i> <i class="t">EmailChannel</i>(<i class="k">string</i> from) : <i class="t">IChannel</i>
+{
+    <i class="k">public</i> <i class="k">int</i> <i class="t">Limit</i> =&gt; <i class="n">10_000</i>;
+
+    <i class="k">public</i> <i class="k">bool</i> <i class="t">Deliver</i>(<i class="k">string</i> text)
+    {
+        <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;  Email từ {from}: {text}&quot;</i>);
+        <i class="k">return</i> <i class="k">true</i>;
+    }
+}
+
+<i class="k">class</i> <i class="t">AppChannel</i> : <i class="t">IChannel</i>
+{
+    <i class="k">public</i> <i class="k">int</i> <i class="t">Limit</i> =&gt; <i class="n">45</i>;                             <i class="c">// vừa một dòng trên màn hình khóa</i>
+
+    <i class="k">public</i> <i class="k">bool</i> <i class="t">Deliver</i>(<i class="k">string</i> text)
+    {
+        <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;  Thông báo trên app: {text}&quot;</i>);
+        <i class="k">return</i> <i class="k">true</i>;
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách chọn sms
+  SMS đường 1: bận
+  SMS từ MONTOI: Đơn D-31 còn khoảng 5 phút nữa tới. Tài xế Nam sẽ chờ ở sảnh tòa B,...
+Khách chọn email
+  Email từ donhang@montoi.example: Đơn D-31 còn khoảng 5 phút nữa tới. Tài xế Nam sẽ chờ ở sảnh tòa B, bạn xuống nhận giúp nhé.
+Khách chọn app
+  Thông báo trên app: Đơn D-31 còn khoảng 5 phút nữa tới. Tài xế...</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/10-factory-method/csharp">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Template Method: Phương thức khuôn mẫu · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="The Template Method pattern explained in Vietnamese through end-of-day reports exported in several formats, with diagrams and code in six languages.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/book.css">
+</head>
+<body class="p1">
+<header class="bar"><div class="wrap"><a class="home" href="index.html">Sổ tay mẫu thiết kế</a><a class="go" href="03-strategy.html">‹ Trước</a><a href="05-state.html">Sau ›</a></div></header>
+<div class="wrap lead"><small>Phần 1 · Chương 4</small><h1>Template Method<span>Phương thức khuôn mẫu</span></h1><p>Lớp cha giữ <b>trình tự</b> của một công việc trong một hàm. Lớp con chỉ điền vào vài bước, và không đổi được trình tự đó.</p><dl class="facts"><div><dt>Tên gốc</dt><dd>Template Method</dd></div><div><dt>Nhóm GoF</dt><dd>Hành vi</dd></div><div><dt>Đọc kèm</dt><dd>Head First Design Patterns, chương 8</dd></div></dl></div>
+<div class="wrap cols"><aside><nav aria-label="Trong chương này"><ol><li><a href="#chuyen-o-mon-toi">Chuyện ở Món Tới</a></li><li><a href="#cach-viet-dau-tien-va-cho-no-gay">Cách viết đầu tiên và chỗ nó gãy</a></li><li><a href="#y-tuong">Ý tưởng</a></li><li><a href="#hinh-dang-cua-mau">Hình dáng của mẫu</a></li><li><a href="#viet-thanh-code">Viết thành code</a></li><li><a href="#sang-ngon-ngu-khac">Sang ngôn ngữ khác</a></li><li><a href="#khi-nao-dung-khi-nao-dung">Khi nào dùng, khi nào đừng</a></li><li><a href="#gap-ngoai-doi">Gặp ngoài đời</a></li><li><a href="#ho-hang-va-cho-hay-nham">Họ hàng và chỗ hay nhầm</a></li><li><a href="#gap-sach-lai-van-phai-nho">Gấp sách lại vẫn phải nhớ</a></li><li><a href="#tu-hoi-tu-tra-loi">Tự hỏi, tự trả lời</a></li></ol></nav></aside><main><section class="sec" id="chuyen-o-mon-toi"><h2>Chuyện ở Món Tới</h2><p>Mười giờ tối, mỗi quán nhận một báo cáo cuối ngày. Lúc đầu nó là một tin nhắn: tên báo cáo, từng đơn một dòng, cuối cùng là tổng tiền. Chủ quán đọc trên điện thoại là đủ.</p><p>Sau đó có quán thuê kế toán, và kế toán cần file CSV để nạp vào phần mềm. Rồi trang quản lý trên web cần một bảng HTML. Ba bản trông rất khác nhau, nhưng cách làm ra chúng thì giống: bỏ các đơn đã hủy, viết phần đầu, viết từng đơn, cộng tổng.</p><p>Lần này thứ đứng yên là <b>trình tự</b>. Thứ thay đổi là cách viết từng bước.</p></section><section class="sec" id="cach-viet-dau-tien-va-cho-no-gay"><h2>Cách viết đầu tiên và chỗ nó gãy</h2><p>Đã có một lớp chạy tốt, cách nhanh nhất để có bản CSV là chép lớp đó ra rồi sửa vài dòng chữ. Ai cũng từng làm vậy, và ngày hôm đó nó đúng.</p><p>Tháng trước, có quán phàn nàn rằng tổng tiền tính cả đơn khách đã hủy. Người sửa mở bản tin nhắn, thêm một dòng <code>if</code>, thử lại thấy đúng, rồi đóng việc.</p><figure class="code"><figcaption>Bản tin nhắn, đã sửa</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">TextReport</i> {
+    <i class="t">String</i> export(<i class="t">List</i>&lt;<i class="t">Order</i>&gt; orders) {
+        <i class="t">String</i> out = <i class="s">&quot;Báo cáo cuối ngày\n&quot;</i>;
+        <i class="k">int</i> sum = <i class="n">0</i>;
+        <i class="k">for</i> (<i class="t">Order</i> o : orders) {
+            <i class="k">if</i> (o.cancelled()) <i class="k">continue</i>;            <i class="c">// thêm tháng trước</i>
+            out += o.code() + <i class="s">&quot;  &quot;</i> + o.total() + <i class="s">&quot;đ\n&quot;</i>;
+            sum += o.total();
+        }
+        <i class="k">return</i> out + <i class="s">&quot;Tổng: &quot;</i> + sum + <i class="s">&quot;đ&quot;</i>;
+    }
+}</code></pre></figure><figure class="code"><figcaption>Bản CSV, chép ra từ trước đó</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">CsvReport</i> {
+    <i class="t">String</i> export(<i class="t">List</i>&lt;<i class="t">Order</i>&gt; orders) {
+        <i class="t">String</i> out = <i class="s">&quot;ma,tien\n&quot;</i>;
+        <i class="k">int</i> sum = <i class="n">0</i>;
+        <i class="k">for</i> (<i class="t">Order</i> o : orders) {                    <i class="c">// chép từ trước khi có luật bỏ đơn hủy</i>
+            out += o.code() + <i class="s">&quot;,&quot;</i> + o.total() + <i class="s">&quot;\n&quot;</i>;
+            sum += o.total();
+        }
+        <i class="k">return</i> out + <i class="s">&quot;tong,&quot;</i> + sum;
+    }
+}</code></pre></figure><p>Hai bản đọc cùng ba đơn. Đơn DH02 trị giá 85.000đ đã bị hủy.</p><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Báo cáo cuối ngày
+DH01  120000đ
+DH03  64000đ
+Tổng: 184000đ
+
+ma,tien
+DH01,120000
+DH02,85000
+DH03,64000
+tong,269000</code></pre></figure><p>Chủ quán thấy 184.000đ, kế toán thấy 269.000đ, lệch đúng một đơn DH02. Cả hai lớp đều chạy không lỗi, nên không ai biết cho tới lúc đối sổ.</p><p>Đừng vội trách người sửa. Luật &quot;bỏ đơn hủy&quot; thuộc về <b>mọi</b> báo cáo, nhưng trong code không có chỗ nào đại diện cho &quot;mọi báo cáo&quot;. Nó chỉ tồn tại dưới dạng nhiều bản chép, và người sửa phải tự nhớ có bao nhiêu bản.</p></section><section class="sec" id="y-tuong"><h2>Ý tưởng</h2><p>Viết trình tự <b>một lần</b>, ở lớp cha. Chỗ nào mỗi định dạng làm mỗi khác thì lớp cha không tự viết, mà gọi một hàm để trống. Lớp con điền vào chỗ trống đó.</p><p>Điều đáng để ý là chiều của lời gọi. Bình thường lớp con gọi hàm của lớp cha để dùng nhờ. Ở đây thì ngược lại: lớp cha đang chạy, tới đúng lúc thì nó gọi xuống lớp con. Lớp con không biết bước nào chạy trước, bước nào chạy sau, và cũng không cần biết.</p><p class="tip">Đừng gọi chúng tôi, chúng tôi sẽ gọi bạn.</p></section><section class="sec" id="hinh-dang-cua-mau"><h2>Hình dáng của mẫu</h2><figure class="dia"><div class="pan" tabindex="0" role="group" aria-label="Lớp cha giữ trình tự, mỗi lớp con điền các bước"><svg viewBox="0 0 469 371" width="469" height="371" role="img" aria-label="Lớp cha giữ trình tự, mỗi lớp con điền các bước"><g class="e-extends"><polyline points="77.9,239.0 77.9,205.7 247.6,205.7 247.6,177.0"/><polygon class="hollow" points="247.6,165.0 254.6,177.0 240.6,177.0"/></g><g class="e-extends"><polyline points="247.6,248.5 247.6,177.0"/><polygon class="hollow" points="247.6,165.0 254.6,177.0 240.6,177.0"/></g><g class="e-extends"><polyline points="404.0,248.5 404.0,205.7 247.6,205.7 247.6,177.0"/><polygon class="hollow" points="247.6,165.0 254.6,177.0 240.6,177.0"/></g><g class="box abs"><rect x="179.8" y="10.0" width="135.8" height="155.0" rx="7"/><text x="247.6" y="29.0" class="st" text-anchor="middle">«abstract»</text><text x="247.6" y="47.0" class="nm" text-anchor="middle">DailyReport</text><line x1="179.8" x2="315.5" y1="56" y2="56"/><text x="191.8" y="75.0" class="mb" text-anchor="start">export(orders)</text><text x="191.8" y="94.0" class="mb" text-anchor="start">header()</text><text x="191.8" y="113.0" class="mb" text-anchor="start">row(order)</text><text x="191.8" y="132.0" class="mb" text-anchor="start">total(sum)</text><text x="191.8" y="151.0" class="mb" text-anchor="start">note(cancelled)</text></g><g class="box"><rect x="10.0" y="239.0" width="135.8" height="122.0" rx="7"/><text x="77.9" y="262.0" class="nm" text-anchor="middle">TextReport</text><line x1="10.0" x2="145.8" y1="275" y2="275"/><text x="22.0" y="294.0" class="mb" text-anchor="start">header()</text><text x="22.0" y="313.0" class="mb" text-anchor="start">row(order)</text><text x="22.0" y="332.0" class="mb" text-anchor="start">total(sum)</text><text x="22.0" y="351.0" class="mb" text-anchor="start">note(cancelled)</text></g><g class="box"><rect x="197.2" y="248.5" width="100.9" height="103.0" rx="7"/><text x="247.6" y="271.5" class="nm" text-anchor="middle">CsvReport</text><line x1="197.2" x2="298.1" y1="284.5" y2="284.5"/><text x="209.2" y="303.5" class="mb" text-anchor="start">header()</text><text x="209.2" y="322.5" class="mb" text-anchor="start">row(order)</text><text x="209.2" y="341.5" class="mb" text-anchor="start">total(sum)</text></g><g class="box"><rect x="349.5" y="248.5" width="109.0" height="103.0" rx="7"/><text x="404.0" y="271.5" class="nm" text-anchor="middle">HtmlReport</text><line x1="349.5" x2="458.5" y1="284.5" y2="284.5"/><text x="361.5" y="303.5" class="mb" text-anchor="start">header()</text><text x="361.5" y="322.5" class="mb" text-anchor="start">row(order)</text><text x="361.5" y="341.5" class="mb" text-anchor="start">total(sum)</text></g></svg></div><figcaption>Lớp cha giữ trình tự, mỗi lớp con điền các bước</figcaption></figure><table class="stack"><thead><tr><th>Vai trong mẫu</th><th>Ở Món Tới</th><th>Việc phải làm</th></tr></thead><tbody><tr><td>Template method (hàm khuôn)</td><td data-l="Ở Món Tới"><code>export</code></td><td data-l="Việc phải làm">Giữ trình tự, không cho ghi đè</td></tr><tr><td>Primitive operation (bước bắt buộc)</td><td data-l="Ở Món Tới"><code>header</code>, <code>row</code>, <code>total</code></td><td data-l="Việc phải làm">Lớp cha để trống, lớp con nào cũng phải viết</td></tr><tr><td>Hook (bước tùy chọn)</td><td data-l="Ở Món Tới"><code>note</code></td><td data-l="Việc phải làm">Có sẵn cách làm mặc định, lớp con thích thì ghi đè</td></tr><tr><td>Concrete class (lớp cụ thể)</td><td data-l="Ở Món Tới"><code>TextReport</code>, <code>CsvReport</code>, <code>HtmlReport</code></td><td data-l="Việc phải làm">Chỉ lo cách viết của riêng mình</td></tr></tbody></table><p>Lúc chạy chỉ có một đối tượng <code>CsvReport</code>. Sơ đồ dưới tách nó thành hai cột để thấy phần nào do lớp cha viết, phần nào do lớp con viết.</p><figure class="dia"><div class="pan" tabindex="0" role="group" aria-label="Phần code của lớp cha gọi xuống phần code của lớp con"><svg viewBox="0 0 441 352" width="441" height="352" role="img" aria-label="Phần code của lớp cha gọi xuống phần code của lớp con"><line class="life" x1="54.4" x2="54.4" y1="42" y2="348"/><g class="box"><rect x="10" y="8" width="88.8" height="34" rx="7"/><text x="54.4" y="30.0" class="nm" text-anchor="middle">Ứng dụng</text></g><line class="life" x1="181" x2="181" y1="42" y2="348"/><g class="box"><rect x="124.45" y="8" width="113.1" height="34" rx="7"/><text x="181.0" y="30.0" class="nm" text-anchor="middle">DailyReport</text></g><line class="life" x1="381.9" x2="381.9" y1="42" y2="348"/><g class="box"><rect x="333.45" y="8" width="96.89999999999999" height="34" rx="7"/><text x="381.9" y="30.0" class="nm" text-anchor="middle">CsvReport</text></g><g class="msg"><line x1="54.4" x2="181" y1="76" y2="76"/><polyline class="tip" points="172,71 181,76 172,81"/></g><text x="117.7" y="69.0" class="lab" text-anchor="middle">export(orders)</text><g class="msg"><polyline points="181,108 205,108 205,124 181,124"/><polyline class="tip" points="189,119 181,124 189,129"/></g><text x="213.0" y="120.0" class="lab" text-anchor="start">bỏ đơn đã hủy</text><g class="msg"><line x1="181" x2="381.9" y1="160" y2="160"/><polyline class="tip" points="372.9,155 381.9,160 372.9,165"/></g><text x="281.4" y="153.0" class="lab" text-anchor="middle">header()</text><g class="msg"><line x1="181" x2="381.9" y1="198" y2="198"/><polyline class="tip" points="372.9,193 381.9,198 372.9,203"/></g><text x="281.4" y="191.0" class="lab" text-anchor="middle">row(DH01), row(DH03)</text><g class="msg"><line x1="181" x2="381.9" y1="236" y2="236"/><polyline class="tip" points="372.9,231 381.9,236 372.9,241"/></g><text x="281.4" y="229.0" class="lab" text-anchor="middle">total(184000)</text><g class="msg"><polyline points="181,268 205,268 205,284 181,284"/><polyline class="tip" points="189,279 181,284 189,289"/></g><text x="213.0" y="280.0" class="lab" text-anchor="start">note(1), bản mặc định</text><g class="msg back"><line x1="181" x2="54.4" y1="320" y2="320"/><polyline class="tip" points="63.4,315 54.4,320 63.4,325"/></g><text x="117.7" y="313.0" class="lab" text-anchor="middle">cả báo cáo</text></svg></div><figcaption>Phần code của lớp cha gọi xuống phần code của lớp con</figcaption></figure></section><section class="sec" id="viet-thanh-code"><h2>Viết thành code</h2><p><b>Bước 1.</b> Viết hàm khuôn. Mọi luật chung nằm ở đây: bỏ đơn hủy, cộng tổng, ghép các dòng. Từ khóa <code>final</code> khóa trình tự lại, còn <code>protected</code> cho biết các bước chỉ để điền, không phải để bên ngoài gọi lẻ.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">abstract</i> <i class="k">class</i> <i class="t">DailyReport</i> {
+    <i class="c">/** Trình tự chung. final: lớp con không được đổi thứ tự hay bỏ bước. */</i>
+    <i class="k">final</i> <i class="t">String</i> export(<i class="t">List</i>&lt;<i class="t">Order</i>&gt; orders) {
+        <i class="t">List</i>&lt;<i class="t">Order</i>&gt; sold = orders.stream().filter(o -&gt; !o.cancelled()).toList();
+        <i class="t">List</i>&lt;<i class="t">String</i>&gt; lines = <i class="k">new</i> <i class="t">ArrayList</i>&lt;&gt;();
+        <i class="k">int</i> sum = <i class="n">0</i>;
+
+        lines.add(header());
+        <i class="k">for</i> (<i class="t">Order</i> o : sold) {
+            lines.add(row(o));
+            sum += o.total();
+        }
+        lines.add(total(sum));
+
+        <i class="t">String</i> note = note(orders.size() - sold.size());
+        <i class="k">if</i> (!note.isEmpty()) lines.add(note);
+        <i class="k">return</i> <i class="t">String</i>.join(<i class="s">&quot;\n&quot;</i>, lines);
+    }
+
+    <i class="c">// Ba bước bắt buộc: thiếu một bước là không biên dịch được.</i>
+    <i class="k">protected</i> <i class="k">abstract</i> <i class="t">String</i> header();
+    <i class="k">protected</i> <i class="k">abstract</i> <i class="t">String</i> row(<i class="t">Order</i> o);
+    <i class="k">protected</i> <i class="k">abstract</i> <i class="t">String</i> total(<i class="k">int</i> sum);
+
+    <i class="c">/** Bước tùy chọn: mặc định không ghi chú gì. */</i>
+    <i class="k">protected</i> <i class="t">String</i> note(<i class="k">int</i> cancelled) { <i class="k">return</i> <i class="s">&quot;&quot;</i>; }
+}</code></pre></figure><p><b>Bước 2.</b> Mỗi định dạng là một lớp con. Trong đó không còn dòng nào lo chuyện đơn hủy hay cộng tiền.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">/** Tin nhắn cho chủ quán đọc, nên nói rõ có đơn hủy. */</i>
+<i class="k">class</i> <i class="t">TextReport</i> <i class="k">extends</i> <i class="t">DailyReport</i> {
+    <i class="k">protected</i> <i class="t">String</i> header() { <i class="k">return</i> <i class="s">&quot;Báo cáo cuối ngày&quot;</i>; }
+    <i class="k">protected</i> <i class="t">String</i> row(<i class="t">Order</i> o) { <i class="k">return</i> o.code() + <i class="s">&quot;  &quot;</i> + o.total() + <i class="s">&quot;đ&quot;</i>; }
+    <i class="k">protected</i> <i class="t">String</i> total(<i class="k">int</i> sum) { <i class="k">return</i> <i class="s">&quot;Tổng: &quot;</i> + sum + <i class="s">&quot;đ&quot;</i>; }
+
+    <i class="k">@Override</i>
+    <i class="k">protected</i> <i class="t">String</i> note(<i class="k">int</i> cancelled) {
+        <i class="k">return</i> cancelled == <i class="n">0</i> ? <i class="s">&quot;&quot;</i> : <i class="s">&quot;Không tính &quot;</i> + cancelled + <i class="s">&quot; đơn hủy&quot;</i>;
+    }
+}
+
+<i class="c">/** File cho phần mềm kế toán, thêm một dòng lạ là đọc lỗi, nên không ghi chú. */</i>
+<i class="k">class</i> <i class="t">CsvReport</i> <i class="k">extends</i> <i class="t">DailyReport</i> {
+    <i class="k">protected</i> <i class="t">String</i> header() { <i class="k">return</i> <i class="s">&quot;ma,tien&quot;</i>; }
+    <i class="k">protected</i> <i class="t">String</i> row(<i class="t">Order</i> o) { <i class="k">return</i> o.code() + <i class="s">&quot;,&quot;</i> + o.total(); }
+    <i class="k">protected</i> <i class="t">String</i> total(<i class="k">int</i> sum) { <i class="k">return</i> <i class="s">&quot;tong,&quot;</i> + sum; }
+}</code></pre></figure><p>Hàm <code>note</code> là một <b>hook</b>. Chủ quán đọc tin nhắn thì nên biết có đơn bị bỏ ra, nên <code>TextReport</code> ghi đè nó. Phần mềm kế toán gặp một dòng lạ thì đọc lỗi, nên <code>CsvReport</code> để yên.</p><p><b>Bước 3.</b> Thêm định dạng mới chỉ là điền ba chỗ trống.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">/** Bảng trên trang quản lý, thêm sau cùng. */</i>
+<i class="k">class</i> <i class="t">HtmlReport</i> <i class="k">extends</i> <i class="t">DailyReport</i> {
+    <i class="k">protected</i> <i class="t">String</i> header() { <i class="k">return</i> <i class="s">&quot;&lt;table&gt;&quot;</i>; }
+    <i class="k">protected</i> <i class="t">String</i> row(<i class="t">Order</i> o) {
+        <i class="k">return</i> <i class="s">&quot;&lt;tr&gt;&lt;td&gt;&quot;</i> + o.code() + <i class="s">&quot;&lt;/td&gt;&lt;td&gt;&quot;</i> + o.total() + <i class="s">&quot;đ&lt;/td&gt;&lt;/tr&gt;&quot;</i>;
+    }
+    <i class="k">protected</i> <i class="t">String</i> total(<i class="k">int</i> sum) {
+        <i class="k">return</i> <i class="s">&quot;&lt;tr&gt;&lt;th&gt;Tổng&lt;/th&gt;&lt;th&gt;&quot;</i> + sum + <i class="s">&quot;đ&lt;/th&gt;&lt;/tr&gt;&lt;/table&gt;&quot;</i>;
+    }
+}</code></pre></figure><p><b>Bước 4.</b> Nơi gọi chỉ biết <code>DailyReport</code>.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+    <i class="t">List</i>&lt;<i class="t">Order</i>&gt; orders = <i class="t">List</i>.of(
+        <i class="k">new</i> <i class="t">Order</i>(<i class="s">&quot;DH01&quot;</i>, <i class="n">120_000</i>, <i class="k">false</i>),
+        <i class="k">new</i> <i class="t">Order</i>(<i class="s">&quot;DH02&quot;</i>, <i class="n">85_000</i>, <i class="k">true</i>),        <i class="c">// khách đã hủy</i>
+        <i class="k">new</i> <i class="t">Order</i>(<i class="s">&quot;DH03&quot;</i>, <i class="n">64_000</i>, <i class="k">false</i>));
+
+    <i class="t">List</i>&lt;<i class="t">DailyReport</i>&gt; reports = <i class="t">List</i>.of(<i class="k">new</i> <i class="t">TextReport</i>(), <i class="k">new</i> <i class="t">CsvReport</i>(), <i class="k">new</i> <i class="t">HtmlReport</i>());
+    <i class="k">for</i> (<i class="t">DailyReport</i> report : reports) {
+        <i class="t">System</i>.out.println(report.export(orders));
+        <i class="t">System</i>.out.println(<i class="s">&quot;---&quot;</i>);
+    }
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Báo cáo cuối ngày
+DH01  120000đ
+DH03  64000đ
+Tổng: 184000đ
+Không tính 1 đơn hủy
+---
+ma,tien
+DH01,120000
+DH03,64000
+tong,184000
+---
+&lt;table&gt;
+&lt;tr&gt;&lt;td&gt;DH01&lt;/td&gt;&lt;td&gt;120000đ&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;DH03&lt;/td&gt;&lt;td&gt;64000đ&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;th&gt;Tổng&lt;/th&gt;&lt;th&gt;184000đ&lt;/th&gt;&lt;/tr&gt;&lt;/table&gt;
+---</code></pre></figure><p>Ba bản giờ cùng ra 184.000đ. Quan trọng hơn, <code>HtmlReport</code> viết sau cùng, người viết nó có thể chưa từng nghe về luật đơn hủy, mà kết quả vẫn đúng.</p><h3>Bao nhiêu chỗ trống là vừa</h3><p>Mỗi bước bắt buộc là một việc bạn giao cho người viết lớp con. Ba bước thì dễ, mười hai bước thì chẳng ai muốn viết lớp con nữa. Nếu phần lớn lớp con điền giống nhau, hãy biến bước đó thành hook với cách làm mặc định.</p><p>Cũng nên tránh kiểu hook bắt lớp con nhớ gọi <code>super.note()</code>. Quên gọi thì không có lỗi nào báo. Khi lớp cha có việc nhất định phải làm, hãy để nó tự làm trong hàm khuôn rồi mới gọi hook.</p><p class="more">Toàn bộ chương trình, chạy được ngay, ở 6 ngôn ngữ:</p><nav class="langs" aria-label="Ngôn ngữ"><a href="code/04-template-method-java.html">Java</a><a href="code/04-template-method-csharp.html">C#</a><a href="code/04-template-method-python.html">Python</a><a href="code/04-template-method-typescript.html">TypeScript</a><a href="code/04-template-method-go.html">Go</a><a href="code/04-template-method-rust.html">Rust</a></nav></section><section class="sec" id="sang-ngon-ngu-khac"><h2>Sang ngôn ngữ khác</h2><p>Mẫu này dựa vào kế thừa, nên nó đổi hình khá nhiều ở những ngôn ngữ không có kế thừa lớp.</p><table class="stack"><thead><tr><th>Ngôn ngữ</th><th>Khác Java ở đâu</th></tr></thead><tbody><tr><td>C#</td><td data-l="Khác Java ở đâu">Hàm không ghi <code>virtual</code> thì lớp con không override được, nên <code>Export</code> tự khóa mà không cần từ khóa nào. Hook là hàm <code>virtual</code></td></tr><tr><td>Python</td><td data-l="Khác Java ở đâu"><code>@abstractmethod</code> chặn việc tạo đối tượng khi thiếu bước. <code>@final</code> chỉ có tác dụng với công cụ kiểm tra kiểu, lúc chạy không ai cản</td></tr><tr><td>TypeScript</td><td data-l="Khác Java ở đâu">Có <code>abstract</code> và <code>protected</code>, không có <code>final</code>. Trình tự được giữ bằng lời hẹn trong nhóm</td></tr><tr><td>Go</td><td data-l="Khác Java ở đâu">Không có lớp cha. Trình tự là một hàm thường, nhận vào một interface gồm các bước</td></tr><tr><td>Rust</td><td data-l="Khác Java ở đâu">Trait có hàm viết sẵn: <code>export</code> và <code>note</code> có thân, ba hàm kia để trống. Kiểu cài đặt trait vẫn ghi đè được <code>export</code>; muốn khóa hẳn thì đưa nó ra thành một hàm rời</td></tr></tbody></table><p>Người mới sang Go hay thử bắt chước lớp cha bằng cách nhúng struct. Cách đó không chạy như mong đợi: hàm của struct được nhúng chỉ gọi hàm của chính nó, không gọi bản viết lại ở struct bên ngoài. Hãy đưa các bước vào qua tham số.</p><figure class="code"><figcaption>Go: trình tự là một hàm, các bước là một interface</figcaption><pre tabindex="0"><code><i class="c">// Format là những bước mỗi định dạng phải tự lo.</i>
+<i class="k">type</i> <i class="t">Format</i> <i class="k">interface</i> {
+	<i class="t">Header</i>() <i class="k">string</i>
+	<i class="t">Row</i>(o <i class="t">Order</i>) <i class="k">string</i>
+	<i class="t">Total</i>(sum <i class="k">int</i>) <i class="k">string</i>
+}
+
+<i class="c">// Noter là bước tùy chọn: định dạng nào có hàm Note thì được hỏi thêm.</i>
+<i class="k">type</i> <i class="t">Noter</i> <i class="k">interface</i> {
+	<i class="t">Note</i>(cancelled <i class="k">int</i>) <i class="k">string</i>
+}
+
+<i class="c">// Export giữ trình tự chung. Nó là hàm thường nên không ai ghi đè được.</i>
+<i class="k">func</i> <i class="t">Export</i>(f <i class="t">Format</i>, orders []<i class="t">Order</i>) <i class="k">string</i> {
+	lines := []<i class="k">string</i>{f.<i class="t">Header</i>()}
+	sum, cancelled := <i class="n">0</i>, <i class="n">0</i>
+	<i class="k">for</i> _, o := <i class="k">range</i> orders {
+		<i class="k">if</i> o.<i class="t">Cancelled</i> {
+			cancelled++
+			<i class="k">continue</i>
+		}
+		lines = append(lines, f.<i class="t">Row</i>(o))
+		sum += o.<i class="t">Total</i>
+	}
+	lines = append(lines, f.<i class="t">Total</i>(sum))
+	<i class="k">if</i> n, ok := f.(<i class="t">Noter</i>); ok &amp;&amp; cancelled &gt; <i class="n">0</i> {
+		lines = append(lines, n.<i class="t">Note</i>(cancelled))
+	}
+	<i class="k">return</i> strings.<i class="t">Join</i>(lines, <i class="s">&quot;\n&quot;</i>)
+}</code></pre></figure><p>Hook cũng khác. <code>Export</code> hỏi định dạng &quot;bạn có hàm <code>Note</code> không?&quot;, có thì gọi. Thư viện chuẩn dùng cách hỏi này trong <a href="https://pkg.go.dev/io#Copy" rel="noopener"><code>io.Copy</code></a>: nguồn nào có sẵn <code>WriteTo</code> thì được dùng thẳng hàm đó.</p></section><section class="sec" id="khi-nao-dung-khi-nao-dung"><h2>Khi nào dùng, khi nào đừng</h2><p>Nên dùng khi:</p><ul class="list"><li>Nhiều lớp làm cùng một trình tự, chỉ khác ở vài bước. Dấu hiệu rõ nhất là những lớp được chép từ nhau.</li><li>Có luật mà không bản nào được quên, như bỏ đơn hủy, ghi nhật ký, đóng kết nối.</li><li>Bạn viết một bộ khung cho người khác cắm code của họ vào.</li></ul><p>Đừng dùng khi:</p><ul class="list"><li>Trình tự giữa các bản thật ra khác nhau. Dấu hiệu là lớp cha đầy những hook kiểu <code>shouldSkipHeader()</code>.</li><li>Một lớp cần thay đổi theo hai chiều cùng lúc, ví dụ vừa theo định dạng vừa theo ngôn ngữ. Kế thừa sẽ sinh ra một lớp cho mỗi tổ hợp.</li><li>Cần đổi cách làm lúc đang chạy. Đối tượng đã tạo ra thì không đổi lớp được.</li></ul><p>Cái giá phải trả: lớp con dính chặt vào lớp cha. Sửa trình tự ở lớp cha là sửa hành vi của mọi lớp con, kể cả lớp do nhóm khác viết. Người đọc một lớp con cũng phải mở lớp cha mới biết hàm của mình được gọi lúc nào.</p><p>Vì vậy, khi các bước đứng riêng được, nhiều người dùng cách của Go ở mọi ngôn ngữ: một hàm giữ trình tự, nhận vào một đối tượng chứa các bước.</p></section><section class="sec" id="gap-ngoai-doi"><h2>Gặp ngoài đời</h2><table class="stack"><thead><tr><th>Ở đâu</th><th>Khung có sẵn và chỗ phải điền</th></tr></thead><tbody><tr><td><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/AbstractList.html" rel="noopener"><code>AbstractList</code> của Java</a></td><td data-l="Khung có sẵn và chỗ phải điền">Viết <code>get</code> và <code>size</code> là có một danh sách chỉ đọc, đủ cả duyệt và tìm kiếm. Hàm <code>set</code> là hook, mặc định ném ra lỗi &quot;không hỗ trợ&quot;</td></tr><tr><td><a href="https://docs.python.org/3/library/unittest.html#unittest.TestCase.setUp" rel="noopener"><code>unittest</code> của Python</a></td><td data-l="Khung có sẵn và chỗ phải điền">Thư viện quyết định lúc nào chạy <code>setUp</code>, hàm test và <code>tearDown</code>. Hai hàm đầu và cuối là hook, mặc định không làm gì</td></tr><tr><td><a href="https://learn.microsoft.com/en-us/dotnet/architecture/microservices/multi-container-microservice-net-applications/background-tasks-with-ihostedservice" rel="noopener"><code>BackgroundService</code> của .NET</a></td><td data-l="Khung có sẵn và chỗ phải điền">Phần khởi động và dừng đã viết sẵn. Bạn chỉ điền <code>ExecuteAsync</code></td></tr><tr><td><a href="https://pkg.go.dev/sort#Sort" rel="noopener"><code>sort.Sort</code> của Go</a></td><td data-l="Khung có sẵn và chỗ phải điền">Thuật toán sắp xếp có sẵn, các bước <code>Len</code>, <code>Less</code>, <code>Swap</code> đưa vào qua interface, không cần kế thừa</td></tr></tbody></table></section><section class="sec" id="ho-hang-va-cho-hay-nham"><h2>Họ hàng và chỗ hay nhầm</h2><ul class="list"><li><b><a href="03-strategy.html">Strategy</a></b> thay <b>cả cách làm</b> bằng một đối tượng rời, chọn lúc chạy. Template Method giữ nguyên cách làm, chỉ chừa vài bước cho lớp con, và đối tượng đã tạo ra thì không đổi bước được nữa. Hỏi &quot;ai giữ trình tự?&quot;: nếu là lớp cha thì đó là Template Method.</li><li><b><a href="10-factory-method.html">Factory Method</a></b> thường là một bước trong hàm khuôn, bước &quot;tạo ra một đối tượng&quot;. Hai mẫu này hay đi cùng nhau.</li><li><b><a href="15-decorator.html">Decorator</a></b> thêm việc vào trước và sau một đối tượng từ <b>bên ngoài</b>. Template Method chừa sẵn chỗ thêm việc ở <b>bên trong</b>, và chỉ ở những chỗ lớp cha cho phép.</li><li><b><a href="12-builder.html">Builder</a></b> cũng có nhiều bước, nhưng bên ngoài gọi từng bước và gọi theo ý mình. Ở đây lớp cha gọi, theo thứ tự đã định.</li></ul><p>Đứng sau mẫu này là <a href="02-nguyen-ly.html">nguyên lý</a> &quot;đừng gọi chúng tôi, chúng tôi sẽ gọi bạn&quot;. Nó cũng kéo ngược với một nguyên lý khác, &quot;ưu tiên ghép đối tượng hơn kế thừa&quot;, nên hãy cân nhắc trước khi dựng thêm một tầng lớp cha.</p></section><section class="keep" id="gap-sach-lai-van-phai-nho"><h2>Gấp sách lại vẫn phải nhớ</h2><ol class="list"><li>Trình tự viết một lần ở lớp cha, và khóa lại.</li><li>Luật chung nằm trong hàm khuôn, để lớp mới viết sau cũng không quên được.</li><li>Bước bắt buộc thì để trống, bước tùy chọn thì có cách làm mặc định.</li><li>Lớp cha gọi lớp con, không phải ngược lại.</li><li>Không muốn kế thừa thì đưa các bước vào qua một interface.</li></ol></section><section class="sec" id="tu-hoi-tu-tra-loi"><h2>Tự hỏi, tự trả lời</h2><details class="qa"><summary>Sao không viết một hàm chung <code>boDonHuy()</code> rồi cho mỗi báo cáo tự gọi?</summary><p>Đỡ chép hơn, nhưng người viết báo cáo mới vẫn phải nhớ gọi. Hàm khuôn thì không trông vào trí nhớ: luật chạy dù lớp con có biết tới nó hay không.</p></details><details class="qa"><summary>Khi nào một bước nên là hook, khi nào nên bắt buộc?</summary><p>Hãy hỏi: nếu lớp con quên viết bước này thì kết quả còn đúng không? Còn đúng, như thiếu dòng ghi chú, thì làm hook. Sai, như thiếu dòng tổng, thì bắt buộc, để trình biên dịch nhắc.</p></details><details class="qa"><summary>Lớp cha gọi một bước để trống ngay trong constructor được không?</summary><p>Đừng. Trong Java, constructor của lớp cha chạy trước khi các trường của lớp con được gán. Bước đó dễ đọc phải <code>null</code> hoặc số 0. Hãy gọi các bước từ một hàm thường, sau khi đối tượng đã tạo xong.</p></details><details class="qa"><summary>Kiểm thử hàm khuôn thế nào khi lớp cha không tạo được đối tượng?</summary><p>Viết trong test một lớp con nhỏ, trả về những chuỗi dễ nhận ra, rồi kiểm tra thứ tự và việc bỏ đơn hủy. Từng lớp con thật chỉ cần kiểm tra cách viết của riêng nó.</p></details></section>
+<button class="mark" id="mark" aria-pressed="false">Đánh dấu đã nắm</button>
+<nav class="pager" aria-label="Chương khác"><a href="03-strategy.html"><small>Phần 1 · Chương 3</small>Strategy: Chiến lược</a><a href="05-state.html"><small>Phần 1 · Chương 5</small>State: Trạng thái</a></nav></main></div>
+<script>
+{
+const b = document.getElementById("mark"), key = "dpbook-done", id = "04-template-method";
+let done = [];
+try { done = JSON.parse(localStorage.getItem(key)) || []; } catch {}
+const draw = () => { const on = done.includes(id); b.setAttribute("aria-pressed", on); b.textContent = on ? "Đã nắm chương này" : "Đánh dấu đã nắm"; };
+b.onclick = () => { done = done.includes(id) ? done.filter((x) => x !== id) : [...done, id]; try { localStorage.setItem(key, JSON.stringify(done)); } catch {} draw(); };
+draw();
+}
+</script>
+</body>
+</html>

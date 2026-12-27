@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memento: Bản ghi nhớ, Go · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Memento design pattern in Go, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../25-memento.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 25</small><h1>Memento<span>Go</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/25-memento-java.html">Java</a><a href="../code/25-memento-csharp.html">C#</a><a href="../code/25-memento-python.html">Python</a><a href="../code/25-memento-typescript.html">TypeScript</a><a href="../code/25-memento-go.html" aria-current="page">Go</a><a href="../code/25-memento-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Go 1.24 trở lên. Trong thư mục <code>chapters/25-memento/go</code>, chạy <code>go run main.go</code>.</p>
+<figure class="code"><figcaption>main.go</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: lưu nháp giỏ hàng và quay lại bằng Memento. Chạy: go run main.go</i>
+<i class="k">package</i> main
+
+<i class="k">import</i> (
+	<i class="s">&quot;fmt&quot;</i>
+	<i class="s">&quot;slices&quot;</i>
+	<i class="s">&quot;strings&quot;</i>
+)
+
+<i class="k">type</i> <i class="t">Item</i> <i class="k">struct</i> {
+	<i class="t">Name</i>  <i class="k">string</i>
+	<i class="t">Price</i> <i class="k">int</i>
+}
+
+<i class="k">type</i> <i class="t">Voucher</i> <i class="k">struct</i> {
+	<i class="t">Code</i>   <i class="k">string</i>
+	<i class="t">Amount</i> <i class="k">int</i>
+}
+
+
+<i class="c">// Cart là giỏ hàng đang sửa.</i>
+<i class="k">type</i> <i class="t">Cart</i> <i class="k">struct</i> {
+	state cartState
+}
+
+<i class="c">// cartState gom mọi thứ cần nhớ vào một chỗ, nên thêm trường mới không thể quên.</i>
+<i class="k">type</i> cartState <i class="k">struct</i> {
+	items   []<i class="t">Item</i>
+	note    <i class="k">string</i>
+	voucher *<i class="t">Voucher</i> <i class="c">// nil nếu không dùng mã; không ai sửa ruột của nó</i>
+}
+
+<i class="c">// clone chép struct, rồi chép riêng slice vì phép gán chỉ chép phần đầu của slice.</i>
+<i class="k">func</i> (s cartState) clone() cartState {
+	s.items = slices.<i class="t">Clone</i>(s.items)
+	<i class="k">return</i> s
+}
+
+<i class="c">// Draft là bản ghi nhớ. Trường viết thường nên gói khác không đọc được.</i>
+<i class="k">type</i> <i class="t">Draft</i> <i class="k">struct</i>{ state cartState }
+
+<i class="k">func</i> (c *<i class="t">Cart</i>) <i class="t">Save</i>() <i class="t">Draft</i>     { <i class="k">return</i> <i class="t">Draft</i>{c.state.clone()} }
+<i class="k">func</i> (c *<i class="t">Cart</i>) <i class="t">Restore</i>(d <i class="t">Draft</i>) { c.state = d.state.clone() }
+
+
+<i class="k">func</i> (c *<i class="t">Cart</i>) <i class="t">Add</i>(item <i class="t">Item</i>)         { c.state.items = append(c.state.items, item) }
+<i class="k">func</i> (c *<i class="t">Cart</i>) <i class="t">SetNote</i>(note <i class="k">string</i>)   { c.state.note = note }
+<i class="k">func</i> (c *<i class="t">Cart</i>) <i class="t">SetVoucher</i>(v *<i class="t">Voucher</i>) { c.state.voucher = v }
+
+<i class="k">func</i> (c *<i class="t">Cart</i>) <i class="t">Remove</i>(name <i class="k">string</i>) {
+	c.state.items = slices.<i class="t">DeleteFunc</i>(c.state.items, <i class="k">func</i>(i <i class="t">Item</i>) <i class="k">bool</i> { <i class="k">return</i> i.<i class="t">Name</i> == name })
+}
+
+<i class="k">func</i> (c *<i class="t">Cart</i>) <i class="t">ToPay</i>() <i class="k">int</i> {
+	sum := <i class="n">0</i>
+	<i class="k">for</i> _, item := <i class="k">range</i> c.state.items {
+		sum += item.<i class="t">Price</i>
+	}
+	<i class="k">if</i> c.state.voucher != <i class="k">nil</i> {
+		sum -= c.state.voucher.<i class="t">Amount</i>
+	}
+	<i class="k">return</i> max(<i class="n">0</i>, sum)
+}
+
+<i class="k">func</i> (c *<i class="t">Cart</i>) <i class="t">String</i>() <i class="k">string</i> {
+	names := make([]<i class="k">string</i>, <i class="n">0</i>, len(c.state.items))
+	<i class="k">for</i> _, item := <i class="k">range</i> c.state.items {
+		names = append(names, item.<i class="t">Name</i>)
+	}
+	code := <i class="s">&quot;không mã&quot;</i>
+	<i class="k">if</i> c.state.voucher != <i class="k">nil</i> {
+		code = c.state.voucher.<i class="t">Code</i>
+	}
+	dishes := strings.<i class="t">Join</i>(names, <i class="s">&quot;, &quot;</i>)
+	<i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;%s | %s | %s | %dđ&quot;</i>, dishes, c.state.note, code, c.<i class="t">ToPay</i>())
+}
+
+<i class="c">// Drafts là người giữ: cất và trả lại đúng thứ tự, không cần biết bên trong có gì.</i>
+<i class="k">type</i> <i class="t">Drafts</i> <i class="k">struct</i> {
+	stack []<i class="t">Draft</i>
+	max   <i class="k">int</i>
+}
+
+<i class="k">func</i> (d *<i class="t">Drafts</i>) <i class="t">Push</i>(draft <i class="t">Draft</i>) {
+	<i class="k">if</i> len(d.stack) == d.max {
+		d.stack = slices.<i class="t">Delete</i>(d.stack, <i class="n">0</i>, <i class="n">1</i>) <i class="c">// đầy thì bỏ bản cũ nhất</i>
+	}
+	d.stack = append(d.stack, draft)
+}
+
+<i class="k">func</i> (d *<i class="t">Drafts</i>) <i class="t">Pop</i>() (<i class="t">Draft</i>, <i class="k">bool</i>) {
+	<i class="k">if</i> len(d.stack) == <i class="n">0</i> {
+		<i class="k">return</i> <i class="t">Draft</i>{}, <i class="k">false</i>
+	}
+	last := d.stack[len(d.stack)-<i class="n">1</i>]
+	d.stack = d.stack[:len(d.stack)-<i class="n">1</i>]
+	<i class="k">return</i> last, <i class="k">true</i>
+}
+
+<i class="k">func</i> main() {
+	cart := &amp;<i class="t">Cart</i>{}
+	drafts := &amp;<i class="t">Drafts</i>{max: <i class="n">20</i>}
+	cart.<i class="t">Add</i>(<i class="t">Item</i>{<i class="s">&quot;Cơm tấm&quot;</i>, <i class="n">50_000</i>})
+	cart.<i class="t">Add</i>(<i class="t">Item</i>{<i class="s">&quot;Trà đào&quot;</i>, <i class="n">30_000</i>})
+	cart.<i class="t">SetNote</i>(<i class="s">&quot;ít cay&quot;</i>)
+	cart.<i class="t">SetVoucher</i>(&amp;<i class="t">Voucher</i>{<i class="s">&quot;TRUA20&quot;</i>, <i class="n">20_000</i>})
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Ban đầu:  &quot;</i>, cart)
+
+	drafts.<i class="t">Push</i>(cart.<i class="t">Save</i>())
+	cart.<i class="t">Add</i>(<i class="t">Item</i>{<i class="s">&quot;Lẩu bò&quot;</i>, <i class="n">250_000</i>})
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Sửa lần 1:&quot;</i>, cart)
+
+	drafts.<i class="t">Push</i>(cart.<i class="t">Save</i>())
+	cart.<i class="t">Remove</i>(<i class="s">&quot;Trà đào&quot;</i>)
+	cart.<i class="t">SetVoucher</i>(<i class="k">nil</i>)
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Sửa lần 2:&quot;</i>, cart)
+
+	<i class="k">for</i> draft, ok := drafts.<i class="t">Pop</i>(); ok; draft, ok = drafts.<i class="t">Pop</i>() {
+		cart.<i class="t">Restore</i>(draft)
+		fmt.<i class="t">Println</i>(<i class="s">&quot;Quay lại: &quot;</i>, cart)
+	}
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Ban đầu:   Cơm tấm, Trà đào | ít cay | TRUA20 | 60000đ
+Sửa lần 1: Cơm tấm, Trà đào, Lẩu bò | ít cay | TRUA20 | 310000đ
+Sửa lần 2: Cơm tấm, Lẩu bò | ít cay | không mã | 300000đ
+Quay lại:  Cơm tấm, Trà đào, Lẩu bò | ít cay | TRUA20 | 310000đ
+Quay lại:  Cơm tấm, Trà đào | ít cay | TRUA20 | 60000đ</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/25-memento/go">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observer: Người quan sát, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Observer design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p2">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../07-observer.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 2 · Chương 7</small><h1>Observer<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/07-observer-java.html">Java</a><a href="../code/07-observer-csharp.html">C#</a><a href="../code/07-observer-python.html">Python</a><a href="../code/07-observer-typescript.html" aria-current="page">TypeScript</a><a href="../code/07-observer-go.html">Go</a><a href="../code/07-observer-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/07-observer/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: báo tin đổi trạng thái đơn bằng Observer. Chạy: node main.ts</i>
+
+<i class="k">type</i> <i class="t">StatusListener</i> = (order: <i class="t">Order</i>, status: <i class="k">string</i>) =&gt; <i class="k">void</i>
+
+<i class="k">class</i> <i class="t">Order</i> {
+  <i class="k">readonly</i> code: <i class="k">string</i>
+  <i class="k">readonly</i> total: <i class="k">number</i>
+  <i class="k">#status</i> = <i class="s">'mới'</i>
+  <i class="k">#listeners</i> = <i class="k">new</i> <i class="t">Set</i>&lt;<i class="t">StatusListener</i>&gt;()
+
+  <i class="k">constructor</i>(code: <i class="k">string</i>, total: <i class="k">number</i>) {
+    <i class="k">this</i>.code = code
+    <i class="k">this</i>.total = total
+  }
+
+  <i class="c">// Trả về một hàm: gọi nó thì thôi nghe.</i>
+  subscribe(listener: <i class="t">StatusListener</i>): () =&gt; <i class="k">void</i> {
+    <i class="k">this</i>.<i class="k">#listeners</i>.add(listener)
+    <i class="k">return</i> () =&gt; <i class="k">this</i>.<i class="k">#listeners</i>.delete(listener)
+  }
+
+  setStatus(status: <i class="k">string</i>): <i class="k">void</i> {
+    <i class="k">if</i> (status === <i class="k">this</i>.<i class="k">#status</i>) <i class="k">return</i> <i class="c">// không có gì mới thì im lặng</i>
+    <i class="k">this</i>.<i class="k">#status</i> = status
+    console.log(<i class="s">`${this.code}: ${status}`</i>)
+    <i class="k">for</i> (<i class="k">const</i> listener <i class="k">of</i> [...<i class="k">this</i>.<i class="k">#listeners</i>]) { <i class="c">// chép ra: có người thêm bớt giữa chừng</i>
+      <i class="k">try</i> {
+        listener(<i class="k">this</i>, status)
+      } <i class="k">catch</i> (e) { <i class="c">// một người hỏng, người khác vẫn nghe</i>
+        console.log(<i class="s">`  Ghi lỗi: ${(e as Error).message}`</i>)
+      }
+    }
+  }
+}
+
+<i class="k">class</i> <i class="t">CustomerApp</i> {
+  online = <i class="k">true</i>
+
+  <i class="c">// Viết dạng mũi tên để this không bị mất khi truyền app.onChange đi nơi khác.</i>
+  onChange: <i class="t">StatusListener</i> = (_order, status) =&gt; {
+    <i class="k">if</i> (!<i class="k">this</i>.online) <i class="k">throw</i> <i class="k">new</i> <i class="t">Error</i>(<i class="s">'app khách mất kết nối'</i>)
+    console.log(<i class="s">`  App khách: ${status}`</i>)
+  }
+}
+
+<i class="c">// Mỗi 10.000đ được 1 điểm, chỉ cộng khi đơn hoàn tất.</i>
+<i class="k">class</i> <i class="t">LoyaltyPoints</i> {
+  total = <i class="n">0</i>
+
+  onChange: <i class="t">StatusListener</i> = (order, status) =&gt; {
+    <i class="k">if</i> (status !== <i class="s">'hoàn tất'</i>) <i class="k">return</i>
+    <i class="k">const</i> earned = <i class="t">Math</i>.floor(order.total / <i class="n">10_000</i>) <i class="c">// cần thêm số tiền thì hỏi lại đơn</i>
+    <i class="k">this</i>.total += earned
+    console.log(<i class="s">`  Điểm thưởng: +${earned}`</i>)
+  }
+}
+
+<i class="k">const</i> order = <i class="k">new</i> <i class="t">Order</i>(<i class="s">'DH01'</i>, <i class="n">120_000</i>)
+<i class="k">const</i> app = <i class="k">new</i> <i class="t">CustomerApp</i>()
+<i class="k">const</i> points = <i class="k">new</i> <i class="t">LoyaltyPoints</i>()
+
+order.subscribe(app.onChange)
+<i class="c">// Bếp chỉ có một dòng nên viết tại chỗ. Giữ lại thứ dùng để thôi nghe.</i>
+<i class="k">const</i> kitchenLeaves = order.subscribe((_order, status) =&gt; console.log(<i class="s">`  Màn hình bếp: ${status}`</i>))
+order.subscribe(points.onChange)
+
+order.setStatus(<i class="s">'đang nấu'</i>)
+order.setStatus(<i class="s">'đang giao'</i>)
+
+console.log(<i class="s">'Bếp xong việc, thôi nghe'</i>)
+kitchenLeaves()
+
+app.online = <i class="k">false</i> <i class="c">// điện thoại khách mất mạng</i>
+order.setStatus(<i class="s">'hoàn tất'</i>)
+console.log(<i class="s">`Tổng điểm: ${points.total}`</i>)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>DH01: đang nấu
+  App khách: đang nấu
+  Màn hình bếp: đang nấu
+DH01: đang giao
+  App khách: đang giao
+  Màn hình bếp: đang giao
+Bếp xong việc, thôi nghe
+DH01: hoàn tất
+  Ghi lỗi: app khách mất kết nối
+  Điểm thưởng: +12
+Tổng điểm: 12</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/07-observer/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

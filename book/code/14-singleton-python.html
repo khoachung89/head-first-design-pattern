@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Singleton: Đối tượng duy nhất, Python · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Singleton design pattern in Python, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../14-singleton.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 14</small><h1>Singleton<span>Python</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/14-singleton-java.html">Java</a><a href="../code/14-singleton-csharp.html">C#</a><a href="../code/14-singleton-python.html" aria-current="page">Python</a><a href="../code/14-singleton-typescript.html">TypeScript</a><a href="../code/14-singleton-go.html">Go</a><a href="../code/14-singleton-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Python 3.12 trở lên. Trong thư mục <code>chapters/14-singleton/python</code>, chạy <code>python main.py</code>.</p>
+<figure class="code"><figcaption>main.py</figcaption><pre tabindex="0"><code><i class="c"># Món Tới: bộ đếm số đơn và cấu hình, mỗi thứ một bản duy nhất. Chạy: python main.py</i>
+<i class="k">from</i> collections.abc <i class="k">import</i> <i class="t">Callable</i>
+<i class="k">from</i> threading <i class="k">import</i> <i class="t">Lock</i>, <i class="t">Thread</i>
+
+
+<i class="k">class</i> <i class="t">OrderNumbers</i>:
+    made = <i class="n">0</i>
+
+    <i class="k">def</i> __init__(<i class="k">self</i>, last: int) -&gt; <i class="k">None</i>:
+        <i class="t">OrderNumbers</i>.made += <i class="n">1</i>
+        <i class="k">self</i>._last = last
+        <i class="k">self</i>._lock = <i class="t">Lock</i>()
+
+    <i class="k">def</i> next(<i class="k">self</i>) -&gt; int:
+        <i class="k">with</i> <i class="k">self</i>._lock:                <i class="c"># đọc, cộng, ghi là ba việc, nên phải khóa</i>
+            <i class="k">self</i>._last += <i class="n">1</i>
+            <i class="k">return</i> <i class="k">self</i>._last
+
+
+<i class="c"># Python chỉ chạy nội dung một module ở lần import đầu tiên. Trong dự án thật,</i>
+<i class="c"># phần này nằm ở file riêng, nơi nào import cũng nhận đúng một đối tượng.</i>
+order_numbers = <i class="t">OrderNumbers</i>(<i class="n">1000</i>)
+
+
+<i class="k">class</i> <i class="t">AppConfig</i>:
+    reads = <i class="n">0</i>
+
+    <i class="k">def</i> __init__(<i class="k">self</i>) -&gt; <i class="k">None</i>:
+        <i class="t">AppConfig</i>.reads += <i class="n">1</i>
+        <i class="k">self</i>.open_hour = <i class="n">7</i>              <i class="c"># thật ra thì đọc từ file</i>
+
+
+_config: <i class="t">AppConfig</i> | <i class="k">None</i> = <i class="k">None</i>
+_config_lock = <i class="t">Lock</i>()
+
+
+<i class="k">def</i> get_config() -&gt; <i class="t">AppConfig</i>:
+    <i class="s">&quot;&quot;&quot;Chỉ đọc cấu hình khi có người cần. Khóa để hai luồng không cùng tạo.&quot;&quot;&quot;</i>
+    <i class="k">global</i> _config
+    <i class="k">with</i> _config_lock:
+        <i class="k">if</i> _config <i class="k">is</i> <i class="k">None</i>:
+            _config = <i class="t">AppConfig</i>()
+        <i class="k">return</i> _config
+
+
+<i class="k">class</i> <i class="t">Checkout</i>:
+    <i class="k">def</i> __init__(<i class="k">self</i>, next_number: <i class="t">Callable</i>[[], int]) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>._next_number = next_number
+
+    <i class="k">def</i> place_order(<i class="k">self</i>) -&gt; str:
+        <i class="k">return</i> <i class="s">f&quot;số {self._next_number()}&quot;</i>
+
+
+<i class="k">def</i> take_numbers(out: list[int]) -&gt; <i class="k">None</i>:
+    get_config()
+    out.extend(order_numbers.next() <i class="k">for</i> _ <i class="k">in</i> range(<i class="n">250</i>))
+
+
+<i class="k">if</i> __name__ == <i class="s">&quot;__main__&quot;</i>:
+    taken: list[list[int]] = [[], [], [], []]       <i class="c"># app, web, tổng đài, quầy</i>
+    places = [<i class="t">Thread</i>(target=take_numbers, args=(out,)) <i class="k">for</i> out <i class="k">in</i> taken]
+    <i class="k">for</i> t <i class="k">in</i> places:
+        t.start()
+    <i class="k">for</i> t <i class="k">in</i> places:
+        t.join()
+
+    print(<i class="s">f&quot;Số bộ đếm đã tạo: {OrderNumbers.made}&quot;</i>)
+    print(<i class="s">f&quot;4 nơi nhận đơn lấy 1000 số, khác nhau: {len(set(sum(taken, [])))}&quot;</i>)
+    print(<i class="s">f&quot;Cấu hình đọc {AppConfig.reads} lần, mở cửa lúc {get_config().open_hour} giờ&quot;</i>)
+
+    real = <i class="t">Checkout</i>(order_numbers.next)             <i class="c"># chỉ một nơi biết tới biến chung</i>
+    print(<i class="s">f&quot;Đơn của khách: {real.place_order()}&quot;</i>)
+
+    test = <i class="t">Checkout</i>(<i class="k">lambda</i>: <i class="n">7</i>)                      <i class="c"># kiểm thử: đưa số giả vào</i>
+    print(<i class="s">f&quot;Đơn trong bài kiểm thử: {test.place_order()}&quot;</i>)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Số bộ đếm đã tạo: 1
+4 nơi nhận đơn lấy 1000 số, khác nhau: 1000
+Cấu hình đọc 1 lần, mở cửa lúc 7 giờ
+Đơn của khách: số 2001
+Đơn trong bài kiểm thử: số 7</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/14-singleton/python">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

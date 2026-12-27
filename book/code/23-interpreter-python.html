@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interpreter: Bộ thông dịch, Python · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Interpreter design pattern in Python, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../23-interpreter.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 23</small><h1>Interpreter<span>Python</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/23-interpreter-java.html">Java</a><a href="../code/23-interpreter-csharp.html">C#</a><a href="../code/23-interpreter-python.html" aria-current="page">Python</a><a href="../code/23-interpreter-typescript.html">TypeScript</a><a href="../code/23-interpreter-go.html">Go</a><a href="../code/23-interpreter-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Python 3.12 trở lên. Trong thư mục <code>chapters/23-interpreter/python</code>, chạy <code>python main.py</code>.</p>
+<figure class="code"><figcaption>main.py</figcaption><pre tabindex="0"><code><i class="c"># Món Tới: luật khuyến mãi viết bằng câu ngắn, dùng Interpreter. Chạy: python main.py</i>
+<i class="k">from</i> dataclasses <i class="k">import</i> dataclass
+<i class="k">from</i> typing <i class="k">import</i> <i class="t">Protocol</i>
+
+
+<i class="k">@dataclass</i>(frozen=<i class="k">True</i>)
+<i class="k">class</i> <i class="t">Order</i>:
+    total: int
+    km: int
+    area: str
+    rank: str
+
+
+<i class="c"># Chỉ những trường có trong hai bảng này mới được viết trong luật.</i>
+<i class="t">NUMBERS</i> = {<i class="s">&quot;tổng&quot;</i>: <i class="s">&quot;total&quot;</i>, <i class="s">&quot;km&quot;</i>: <i class="s">&quot;km&quot;</i>}
+<i class="t">TEXTS</i> = {<i class="s">&quot;khu&quot;</i>: <i class="s">&quot;area&quot;</i>, <i class="s">&quot;hạng&quot;</i>: <i class="s">&quot;rank&quot;</i>}
+
+
+<i class="k">class</i> <i class="t">Rule</i>(<i class="t">Protocol</i>):
+    <i class="s">&quot;&quot;&quot;Một luật, hoặc một mẩu của luật. Tất cả trả lời cùng một câu hỏi.&quot;&quot;&quot;</i>
+
+    <i class="k">def</i> matches(<i class="k">self</i>, order: <i class="t">Order</i>) -&gt; bool: ...
+
+
+<i class="k">@dataclass</i>(frozen=<i class="k">True</i>)
+<i class="k">class</i> <i class="t">AtLeast</i>:
+    field: str
+    min: int
+
+    <i class="k">def</i> matches(<i class="k">self</i>, order: <i class="t">Order</i>) -&gt; bool:
+        <i class="k">return</i> getattr(order, <i class="t">NUMBERS</i>[<i class="k">self</i>.field]) &gt;= <i class="k">self</i>.min
+
+
+<i class="k">@dataclass</i>(frozen=<i class="k">True</i>)
+<i class="k">class</i> <i class="t">Is</i>:
+    field: str
+    text: str
+
+    <i class="k">def</i> matches(<i class="k">self</i>, order: <i class="t">Order</i>) -&gt; bool:
+        <i class="k">return</i> getattr(order, <i class="t">TEXTS</i>[<i class="k">self</i>.field]) == <i class="k">self</i>.text
+
+
+<i class="k">@dataclass</i>(frozen=<i class="k">True</i>)
+<i class="k">class</i> <i class="t">And</i>:
+    left: <i class="t">Rule</i>
+    right: <i class="t">Rule</i>
+
+    <i class="k">def</i> matches(<i class="k">self</i>, order: <i class="t">Order</i>) -&gt; bool:
+        <i class="k">return</i> <i class="k">self</i>.left.matches(order) <i class="k">and</i> <i class="k">self</i>.right.matches(order)
+
+
+<i class="k">@dataclass</i>(frozen=<i class="k">True</i>)
+<i class="k">class</i> <i class="t">Or</i>:
+    left: <i class="t">Rule</i>
+    right: <i class="t">Rule</i>
+
+    <i class="k">def</i> matches(<i class="k">self</i>, order: <i class="t">Order</i>) -&gt; bool:
+        <i class="k">return</i> <i class="k">self</i>.left.matches(order) <i class="k">or</i> <i class="k">self</i>.right.matches(order)
+
+
+<i class="k">class</i> <i class="t">Parser</i>:
+    <i class="s">&quot;&quot;&quot;
+    luật      = nhóm { &quot;hoặc&quot; nhóm }
+    nhóm      = điều kiện { &quot;và&quot; điều kiện }
+    điều kiện = &quot;(&quot; luật &quot;)&quot; | trường &quot;&gt;=&quot; số | trường &quot;=&quot; chữ
+    &quot;&quot;&quot;</i>
+
+    <i class="k">def</i> __init__(<i class="k">self</i>, sentence: str) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.words = sentence.replace(<i class="s">&quot;(&quot;</i>, <i class="s">&quot; ( &quot;</i>).replace(<i class="s">&quot;)&quot;</i>, <i class="s">&quot; ) &quot;</i>).split()
+        <i class="k">self</i>.at = <i class="n">0</i>                         <i class="c"># chữ sắp đọc</i>
+
+    <i class="k">def</i> parse(<i class="k">self</i>) -&gt; <i class="t">Rule</i>:
+        rule = <i class="k">self</i>.rule()
+        <i class="k">if</i> <i class="k">self</i>.at &lt; len(<i class="k">self</i>.words):
+            <i class="k">raise</i> <i class="t">ValueError</i>(<i class="s">f'thừa &quot;{self.words[self.at]}&quot;'</i>)
+        <i class="k">return</i> rule
+
+    <i class="k">def</i> rule(<i class="k">self</i>) -&gt; <i class="t">Rule</i>:
+        left = <i class="k">self</i>.group()
+        <i class="k">while</i> <i class="k">self</i>.take(<i class="s">&quot;hoặc&quot;</i>):
+            left = <i class="t">Or</i>(left, <i class="k">self</i>.group())
+        <i class="k">return</i> left
+
+    <i class="k">def</i> group(<i class="k">self</i>) -&gt; <i class="t">Rule</i>:
+        left = <i class="k">self</i>.condition()
+        <i class="k">while</i> <i class="k">self</i>.take(<i class="s">&quot;và&quot;</i>):
+            left = <i class="t">And</i>(left, <i class="k">self</i>.condition())
+        <i class="k">return</i> left
+
+    <i class="k">def</i> condition(<i class="k">self</i>) -&gt; <i class="t">Rule</i>:
+        <i class="k">if</i> <i class="k">self</i>.take(<i class="s">&quot;(&quot;</i>):
+            inside = <i class="k">self</i>.rule()
+            <i class="k">if</i> <i class="k">not</i> <i class="k">self</i>.take(<i class="s">&quot;)&quot;</i>):
+                <i class="k">raise</i> <i class="t">ValueError</i>(<i class="s">&quot;thiếu dấu )&quot;</i>)
+            <i class="k">return</i> inside
+        field, op, value = <i class="k">self</i>.next(), <i class="k">self</i>.next(), <i class="k">self</i>.next()
+        <i class="k">if</i> field <i class="k">in</i> <i class="t">NUMBERS</i> <i class="k">and</i> op == <i class="s">&quot;&gt;=&quot;</i>:
+            <i class="k">if</i> <i class="k">not</i> (value.isascii() <i class="k">and</i> value.isdigit()):
+                <i class="k">raise</i> <i class="t">ValueError</i>(<i class="s">f'&quot;{value}&quot; không phải là số'</i>)
+            <i class="k">return</i> <i class="t">AtLeast</i>(field, int(value))
+        <i class="k">if</i> field <i class="k">in</i> <i class="t">TEXTS</i> <i class="k">and</i> op == <i class="s">&quot;=&quot;</i>:
+            <i class="k">return</i> <i class="t">Is</i>(field, value)
+        <i class="k">raise</i> <i class="t">ValueError</i>(<i class="s">f'không hiểu &quot;{field} {op}&quot;'</i>)
+
+    <i class="k">def</i> take(<i class="k">self</i>, word: str) -&gt; bool:      <i class="c"># đúng chữ đang chờ thì đi tiếp</i>
+        <i class="k">if</i> <i class="k">self</i>.at == len(<i class="k">self</i>.words) <i class="k">or</i> <i class="k">self</i>.words[<i class="k">self</i>.at] != word:
+            <i class="k">return</i> <i class="k">False</i>
+        <i class="k">self</i>.at += <i class="n">1</i>
+        <i class="k">return</i> <i class="k">True</i>
+
+    <i class="k">def</i> next(<i class="k">self</i>) -&gt; str:
+        <i class="k">if</i> <i class="k">self</i>.at == len(<i class="k">self</i>.words):
+            <i class="k">raise</i> <i class="t">ValueError</i>(<i class="s">&quot;câu chưa viết hết&quot;</i>)
+        <i class="k">self</i>.at += <i class="n">1</i>
+        <i class="k">return</i> <i class="k">self</i>.words[<i class="k">self</i>.at - <i class="n">1</i>]
+
+
+<i class="k">if</i> __name__ == <i class="s">&quot;__main__&quot;</i>:
+    a = <i class="t">Order</i>(<i class="n">180_000</i>, <i class="n">2</i>, <i class="s">&quot;Q1&quot;</i>, <i class="s">&quot;thường&quot;</i>)
+    b = <i class="t">Order</i>(<i class="n">120_000</i>, <i class="n">3</i>, <i class="s">&quot;Q3&quot;</i>, <i class="s">&quot;vàng&quot;</i>)
+    sentences = [                           <i class="c"># thật ra đọc từ cơ sở dữ liệu</i>
+        <i class="s">&quot;tổng &gt;= 150000 và khu = Q1&quot;</i>,
+        <i class="s">&quot;hạng = vàng hoặc tổng &gt;= 150000 và khu = Q1&quot;</i>,
+        <i class="s">&quot;(hạng = vàng hoặc tổng &gt;= 150000) và khu = Q1&quot;</i>,
+        <i class="s">&quot;tuổi &gt;= 18&quot;</i>,
+    ]
+    <i class="k">for</i> s <i class="k">in</i> sentences:
+        print(s)
+        <i class="k">try</i>:
+            rule = <i class="t">Parser</i>(s).parse()        <i class="c"># đọc một lần, dùng cho mọi đơn</i>
+        <i class="k">except</i> <i class="t">ValueError</i> <i class="k">as</i> e:
+            print(<i class="s">f&quot;  luật sai: {e}&quot;</i>)
+            <i class="k">continue</i>
+        print(<i class="s">&quot;  đơn A:&quot;</i>, <i class="s">&quot;được giảm&quot;</i> <i class="k">if</i> rule.matches(a) <i class="k">else</i> <i class="s">&quot;không&quot;</i>)
+        print(<i class="s">&quot;  đơn B:&quot;</i>, <i class="s">&quot;được giảm&quot;</i> <i class="k">if</i> rule.matches(b) <i class="k">else</i> <i class="s">&quot;không&quot;</i>)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>tổng &gt;= 150000 và khu = Q1
+  đơn A: được giảm
+  đơn B: không
+hạng = vàng hoặc tổng &gt;= 150000 và khu = Q1
+  đơn A: được giảm
+  đơn B: được giảm
+(hạng = vàng hoặc tổng &gt;= 150000) và khu = Q1
+  đơn A: được giảm
+  đơn B: không
+tuổi &gt;= 18
+  luật sai: không hiểu &quot;tuổi &gt;=&quot;</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/23-interpreter/python">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

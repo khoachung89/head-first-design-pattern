@@ -1,0 +1,2 @@
+Một quận: 50 ghim, 50 biểu tượng, 51200 điểm màu trong bộ nhớ
+Cả thành phố: 10000 ghim, 10000 biểu tượng, 10240000 điểm màu trong bộ nhớ

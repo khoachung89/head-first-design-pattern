@@ -1,0 +1,3 @@
+Khách đặt qua app: đơn số 1001
+Khách gọi tổng đài: đơn số 1001
+Số bộ đếm đã tạo: 2

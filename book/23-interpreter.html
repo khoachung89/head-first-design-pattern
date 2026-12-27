@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interpreter: Bộ thông dịch · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="The Interpreter pattern explained in Vietnamese through promotion rules written as short sentences, with a tiny parser, diagrams and code in six languages.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="index.html">Sổ tay mẫu thiết kế</a><a class="go" href="22-visitor.html">‹ Trước</a><a href="24-flyweight.html">Sau ›</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 23</small><h1>Interpreter<span>Bộ thông dịch</span></h1><p>Biến một câu viết theo ngữ pháp nhỏ thành <b>cây đối tượng</b>, mỗi mẩu câu là một đối tượng biết tự tính ra kết quả.</p><dl class="facts"><div><dt>Tên gốc</dt><dd>Interpreter</dd></div><div><dt>Nhóm GoF</dt><dd>Hành vi</dd></div><div><dt>Đọc kèm</dt><dd>Head First Design Patterns, chương 14</dd></div></dl></div>
+<div class="wrap cols"><aside><nav aria-label="Trong chương này"><ol><li><a href="#chuyen-o-mon-toi">Chuyện ở Món Tới</a></li><li><a href="#cach-viet-dau-tien-va-cho-no-gay">Cách viết đầu tiên và chỗ nó gãy</a></li><li><a href="#y-tuong">Ý tưởng</a></li><li><a href="#hinh-dang-cua-mau">Hình dáng của mẫu</a></li><li><a href="#viet-thanh-code">Viết thành code</a></li><li><a href="#sang-ngon-ngu-khac">Sang ngôn ngữ khác</a></li><li><a href="#khi-nao-dung-khi-nao-dung">Khi nào dùng, khi nào đừng</a></li><li><a href="#gap-ngoai-doi">Gặp ngoài đời</a></li><li><a href="#ho-hang-va-cho-hay-nham">Họ hàng và chỗ hay nhầm</a></li><li><a href="#gap-sach-lai-van-phai-nho">Gấp sách lại vẫn phải nhớ</a></li><li><a href="#tu-hoi-tu-tra-loi">Tự hỏi, tự trả lời</a></li></ol></nav></aside><main><section class="sec" id="chuyen-o-mon-toi"><h2>Chuyện ở Món Tới</h2><p>Nhân viên tiếp thị của Món Tới nghĩ ra chương trình khuyến mãi mỗi tuần. Tuần này: đơn từ 200.000đ ở Quận 1 thì được giảm. Tuần sau: khách hạng vàng, hoặc đơn từ 150.000đ. Tuần sau nữa thì chưa ai biết.</p><p>Các điều kiện luôn xoay quanh vài thứ quen thuộc: tổng tiền, số km, khu vực, hạng khách. Chỉ có cách <b>ghép</b> chúng là đổi liên tục.</p><p>Vậy mà lần nào họ cũng phải nhờ lập trình viên sửa code, chờ kiểm thử, chờ phát hành. Có lần, khuyến mãi bữa trưa lên được app thì đã ba giờ chiều.</p></section><section class="sec" id="cach-viet-dau-tien-va-cho-no-gay"><h2>Cách viết đầu tiên và chỗ nó gãy</h2><p>Trang quản trị có một ô để ghi điều kiện của từng chương trình. Nhưng ô đó chỉ để người đọc. Luật thật nằm trong code.</p><figure class="code"><figcaption>Luật nằm trong code</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">Promotions</i> {
+    <i class="k">static</i> <i class="k">boolean</i> applies(<i class="t">Campaign</i> c, <i class="t">Order</i> o) {
+        <i class="k">return</i> <i class="k">switch</i> (c.code()) {
+            <i class="k">case</i> <i class="s">&quot;TRUA-Q1&quot;</i> -&gt; o.total() &gt;= <i class="n">200_000</i> &amp;&amp; o.area().equals(<i class="s">&quot;Q1&quot;</i>);
+            <i class="k">case</i> <i class="s">&quot;HANG-VANG&quot;</i> -&gt; o.rank().equals(<i class="s">&quot;vàng&quot;</i>);
+            <i class="k">default</i> -&gt; <i class="k">false</i>;
+        };
+    }
+}</code></pre></figure><p>Hôm qua, nhân viên tiếp thị hạ mức từ 200.000đ xuống 150.000đ. Họ sửa câu trên trang quản trị, bấm lưu, và tin rằng mọi thứ đã xong.</p><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Trang quản trị ghi: tổng &gt;= 150000 và khu = Q1
+Đơn 180000đ ở Q1: không được giảm</code></pre></figure><p>Đơn 180.000đ ở Q1 thỏa đúng câu đang ghi trên màn hình, nhưng khách không được giảm. Hai nơi cùng nói về một luật, và chúng nói khác nhau.</p><table class="stack"><thead><tr><th>Chỗ yếu</th><th>Hậu quả</th></tr></thead><tbody><tr><td>Luật bị viết hai lần, một cho người, một cho máy</td><td data-l="Hậu quả">Sửa một nơi thì nơi kia sai</td></tr><tr><td>Mỗi thay đổi là một lần phát hành</td><td data-l="Hậu quả">Việc của mười giây thành việc của vài ngày</td></tr><tr><td>Chương trình mới rơi vào <code>default</code></td><td data-l="Hậu quả">Khách không được giảm mà không ai thấy lỗi</td></tr></tbody></table><p>Thêm vài ô nhập liệu như &quot;tổng tối thiểu&quot; và &quot;khu vực&quot; thì sao? Cách đó tốt, và với nhiều ứng dụng là <b>đủ</b>. Nó chỉ hết đường khi người ta cần ghép tự do: <em>hạng vàng, hoặc đơn lớn và ở Q1</em>.</p></section><section class="sec" id="y-tuong"><h2>Ý tưởng</h2><p>Câu trên màn hình đã rất rõ ràng rồi. Vậy hãy cho máy hiểu chính câu đó, để chỉ còn <b>một</b> nơi ghi luật.</p><p>Muốn vậy, ta coi mỗi mẩu câu là một đối tượng. <code>tổng &gt;= 150000</code> là một đối tượng, <code>khu = Q1</code> là một đối tượng. Chữ <code>và</code> cũng là một đối tượng, nó giữ hai mẩu ở hai bên. Mọi đối tượng đều trả lời một câu hỏi: <em>đơn này có thỏa không?</em></p><p>Ghép lại, cả câu thành một cái cây. Hỏi đối tượng trên cùng, nó hỏi xuống dưới, rồi gộp câu trả lời. Thêm một phần nữa là bộ đọc câu (parser), có nhiệm vụ đổi chữ thành cây.</p><p class="tip">Đừng viết code cho từng luật. Hãy viết code cho từng <b>mẩu</b> của luật, rồi để người khác ghép.</p></section><section class="sec" id="hinh-dang-cua-mau"><h2>Hình dáng của mẫu</h2><figure class="dia"><div class="pan" tabindex="0" role="group" aria-label="Mỗi mẩu câu là một lớp, và mẩu ghép lại chứa các mẩu khác"><svg viewBox="0 0 636 276" width="636" height="276" role="img" aria-label="Mỗi mẩu câu là một lớp, và mẩu ghép lại chứa các mẩu khác"><g class="e-implements"><polyline points="74.2,163.0 74.2,129.7 236.5,129.7 236.5,101.0"/><polygon class="hollow" points="236.5,89.0 243.5,101.0 229.5,101.0"/></g><g class="e-implements"><polyline points="236.5,163.0 236.5,101.0"/><polygon class="hollow" points="236.5,89.0 243.5,101.0 229.5,101.0"/></g><g class="e-implements"><polyline points="398.8,163.0 398.8,129.7 236.5,129.7 236.5,101.0"/><polygon class="hollow" points="236.5,89.0 243.5,101.0 229.5,101.0"/></g><g class="e-implements"><polyline points="561.1,163.0 561.1,129.7 236.5,129.7 236.5,101.0"/><polygon class="hollow" points="236.5,89.0 243.5,101.0 229.5,101.0"/></g><g class="e-holds"><polyline points="368.8,163.0 368.8,111.2 266.5,111.2 266.5,89.0"/><polygon class="hollow" points="368.75,163 373.75,155 368.75,147 363.75,155"/><polyline class="tip" points="271.5,98.0 266.5,89.0 261.5,98.0"/></g><g class="box abs"><rect x="172.3" y="10.0" width="128.3" height="79.0" rx="7"/><text x="236.5" y="29.0" class="st" text-anchor="middle">«interface»</text><text x="236.5" y="47.0" class="nm" text-anchor="middle">Rule</text><line x1="172.3" x2="300.6" y1="56" y2="56"/><text x="184.3" y="75.0" class="mb" text-anchor="start">matches(order)</text></g><g class="box"><rect x="10.0" y="163.0" width="128.3" height="103.0" rx="7"/><text x="74.2" y="186.0" class="nm" text-anchor="middle">AtLeast</text><line x1="10.0" x2="138.3" y1="199" y2="199"/><text x="22.0" y="218.0" class="mb" text-anchor="start">read</text><text x="22.0" y="237.0" class="mb" text-anchor="start">min</text><text x="22.0" y="256.0" class="mb" text-anchor="start">matches(order)</text></g><g class="box"><rect x="172.3" y="163.0" width="128.3" height="103.0" rx="7"/><text x="236.5" y="186.0" class="nm" text-anchor="middle">Is</text><line x1="172.3" x2="300.6" y1="199" y2="199"/><text x="184.3" y="218.0" class="mb" text-anchor="start">read</text><text x="184.3" y="237.0" class="mb" text-anchor="start">text</text><text x="184.3" y="256.0" class="mb" text-anchor="start">matches(order)</text></g><g class="box"><rect x="334.6" y="163.0" width="128.3" height="103.0" rx="7"/><text x="398.8" y="186.0" class="nm" text-anchor="middle">And</text><line x1="334.6" x2="462.9" y1="199" y2="199"/><text x="346.6" y="218.0" class="mb" text-anchor="start">left</text><text x="346.6" y="237.0" class="mb" text-anchor="start">right</text><text x="346.6" y="256.0" class="mb" text-anchor="start">matches(order)</text></g><g class="box"><rect x="496.9" y="163.0" width="128.3" height="103.0" rx="7"/><text x="561.1" y="186.0" class="nm" text-anchor="middle">Or</text><line x1="496.9" x2="625.2" y1="199" y2="199"/><text x="508.9" y="218.0" class="mb" text-anchor="start">left</text><text x="508.9" y="237.0" class="mb" text-anchor="start">right</text><text x="508.9" y="256.0" class="mb" text-anchor="start">matches(order)</text></g><text x="317.6" y="105.2" class="lab" text-anchor="middle">hai bên</text></svg></div><figcaption>Mỗi mẩu câu là một lớp, và mẩu ghép lại chứa các mẩu khác</figcaption></figure><p><code>Or</code> cũng giữ hai <code>Rule</code> như <code>And</code>.</p><table class="stack"><thead><tr><th>Vai trong mẫu</th><th>Ở Món Tới</th><th>Việc phải làm</th></tr></thead><tbody><tr><td>Abstract expression (hợp đồng của mẩu câu)</td><td data-l="Ở Món Tới"><code>Rule</code></td><td data-l="Việc phải làm">Một câu hỏi: đơn này có thỏa không</td></tr><tr><td>Terminal expression (mẩu nhỏ nhất)</td><td data-l="Ở Món Tới"><code>AtLeast</code>, <code>Is</code></td><td data-l="Việc phải làm">Nhìn vào đơn và trả lời ngay</td></tr><tr><td>Nonterminal expression (mẩu ghép)</td><td data-l="Ở Món Tới"><code>And</code>, <code>Or</code></td><td data-l="Việc phải làm">Hỏi hai bên rồi gộp lại</td></tr><tr><td>Context (dữ liệu để tính)</td><td data-l="Ở Món Tới"><code>Order</code></td><td data-l="Việc phải làm">Cho biết tổng, km, khu, hạng</td></tr></tbody></table><p>Mẫu gốc chỉ nói về cái cây này. Nó <b>không</b> nói cách đổi chữ thành cây. Trong thực tế bạn luôn cần cả hai, nên chương này viết luôn một bộ đọc nhỏ.</p><figure class="dia"><div class="pan" tabindex="0" role="group" aria-label="Hỏi câu: tổng &gt;= 150000 và khu = Q1, với đơn A"><svg viewBox="0 0 588 414" width="588" height="414" role="img" aria-label="Hỏi câu: tổng &gt;= 150000 và khu = Q1, với đơn A"><line class="life" x1="54.4" x2="54.4" y1="42" y2="410"/><g class="box"><rect x="10" y="8" width="88.8" height="34" rx="7"/><text x="54.4" y="30.0" class="nm" text-anchor="middle">Ứng dụng</text></g><line class="life" x1="162.8" x2="162.8" y1="42" y2="410"/><g class="box"><rect x="120.80000000000001" y="8" width="84" height="34" rx="7"/><text x="162.8" y="30.0" class="nm" text-anchor="middle">Parser</text></g><line class="life" x1="268.8" x2="268.8" y1="42" y2="410"/><g class="box"><rect x="226.8" y="8" width="84" height="34" rx="7"/><text x="268.8" y="30.0" class="nm" text-anchor="middle">And</text></g><line class="life" x1="429.9" x2="429.9" y1="42" y2="410"/><g class="box"><rect x="387.9" y="8" width="84" height="34" rx="7"/><text x="429.9" y="30.0" class="nm" text-anchor="middle">AtLeast</text></g><line class="life" x1="535.9" x2="535.9" y1="42" y2="410"/><g class="box"><rect x="493.9" y="8" width="84" height="34" rx="7"/><text x="535.9" y="30.0" class="nm" text-anchor="middle">Is</text></g><g class="msg"><line x1="54.4" x2="162.8" y1="76" y2="76"/><polyline class="tip" points="153.8,71 162.8,76 153.8,81"/></g><text x="108.6" y="69.0" class="lab" text-anchor="middle">parse(câu)</text><rect class="nt" x="71.45" y="88" width="182.70000000000002" height="26" rx="5"/><text x="162.8" y="105.0" class="lab in" text-anchor="middle">đọc một lần, tạo ra cây</text><g class="msg back"><line x1="162.8" x2="54.4" y1="154" y2="154"/><polyline class="tip" points="63.4,149 54.4,154 63.4,159"/></g><text x="108.6" y="147.0" class="lab" text-anchor="middle">And</text><g class="msg"><line x1="54.4" x2="268.8" y1="192" y2="192"/><polyline class="tip" points="259.8,187 268.8,192 259.8,197"/></g><text x="161.6" y="185.0" class="lab" text-anchor="middle">matches(đơn A)</text><g class="msg"><line x1="268.8" x2="429.9" y1="230" y2="230"/><polyline class="tip" points="420.9,225 429.9,230 420.9,235"/></g><text x="349.4" y="223.0" class="lab" text-anchor="middle">matches(đơn A)</text><g class="msg back"><line x1="429.9" x2="268.8" y1="268" y2="268"/><polyline class="tip" points="277.8,263 268.8,268 277.8,273"/></g><text x="349.4" y="261.0" class="lab" text-anchor="middle">đúng, 180000 đủ mức</text><g class="msg"><line x1="268.8" x2="535.9" y1="306" y2="306"/><polyline class="tip" points="526.9,301 535.9,306 526.9,311"/></g><text x="402.4" y="299.0" class="lab" text-anchor="middle">matches(đơn A)</text><g class="msg back"><line x1="535.9" x2="268.8" y1="344" y2="344"/><polyline class="tip" points="277.8,339 268.8,344 277.8,349"/></g><text x="402.4" y="337.0" class="lab" text-anchor="middle">đúng, khu là Q1</text><g class="msg back"><line x1="268.8" x2="54.4" y1="382" y2="382"/><polyline class="tip" points="63.4,377 54.4,382 63.4,387"/></g><text x="161.6" y="375.0" class="lab" text-anchor="middle">đúng</text></svg></div><figcaption>Hỏi câu: tổng &gt;= 150000 và khu = Q1, với đơn A</figcaption></figure></section><section class="sec" id="viet-thanh-code"><h2>Viết thành code</h2><p><b>Bước 1.</b> Mỗi mẩu câu là một lớp nhỏ. Hai lá chỉ khác nhau ở chỗ so số hay so chữ.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">/** Một luật, hoặc một mẩu của luật. Tất cả trả lời cùng một câu hỏi. */</i>
+<i class="k">interface</i> <i class="t">Rule</i> {
+    <i class="k">boolean</i> matches(<i class="t">Order</i> order);
+}
+
+<i class="c">/** Lá: lấy một con số của đơn rồi so với một mức. */</i>
+<i class="k">record</i> <i class="t">AtLeast</i>(<i class="t">ToIntFunction</i>&lt;<i class="t">Order</i>&gt; read, <i class="k">int</i> min) <i class="k">implements</i> <i class="t">Rule</i> {
+    <i class="k">public</i> <i class="k">boolean</i> matches(<i class="t">Order</i> o) { <i class="k">return</i> read.applyAsInt(o) &gt;= min; }
+}
+
+<i class="c">/** Lá: lấy một mẩu chữ của đơn rồi so. */</i>
+<i class="k">record</i> <i class="t">Is</i>(<i class="t">Function</i>&lt;<i class="t">Order</i>, <i class="t">String</i>&gt; read, <i class="t">String</i> text) <i class="k">implements</i> <i class="t">Rule</i> {
+    <i class="k">public</i> <i class="k">boolean</i> matches(<i class="t">Order</i> o) { <i class="k">return</i> read.apply(o).equals(text); }
+}
+
+<i class="k">record</i> <i class="t">And</i>(<i class="t">Rule</i> left, <i class="t">Rule</i> right) <i class="k">implements</i> <i class="t">Rule</i> {
+    <i class="k">public</i> <i class="k">boolean</i> matches(<i class="t">Order</i> o) { <i class="k">return</i> left.matches(o) &amp;&amp; right.matches(o); }
+}
+
+<i class="k">record</i> <i class="t">Or</i>(<i class="t">Rule</i> left, <i class="t">Rule</i> right) <i class="k">implements</i> <i class="t">Rule</i> {
+    <i class="k">public</i> <i class="k">boolean</i> matches(<i class="t">Order</i> o) { <i class="k">return</i> left.matches(o) || right.matches(o); }
+}</code></pre></figure><p><b>Bước 2.</b> Viết ngữ pháp ra giấy trước, rồi mới viết bộ đọc. Ngữ pháp ở đây có ba dòng, và mỗi dòng thành một hàm.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">/**
+ * luật      = nhóm { &quot;hoặc&quot; nhóm }
+ * nhóm      = điều kiện { &quot;và&quot; điều kiện }
+ * điều kiện = &quot;(&quot; luật &quot;)&quot; | trường &quot;&gt;=&quot; số | trường &quot;=&quot; chữ
+ */</i>
+<i class="k">class</i> <i class="t">Parser</i> {
+    <i class="c">// Chỉ những trường có trong hai bảng này mới được viết trong luật.</i>
+    <i class="k">private</i> <i class="k">static</i> <i class="k">final</i> <i class="t">Map</i>&lt;<i class="t">String</i>, <i class="t">ToIntFunction</i>&lt;<i class="t">Order</i>&gt;&gt; <i class="t">NUMBERS</i> =
+        <i class="t">Map</i>.of(<i class="s">&quot;tổng&quot;</i>, <i class="t">Order</i>::total, <i class="s">&quot;km&quot;</i>, <i class="t">Order</i>::km);
+    <i class="k">private</i> <i class="k">static</i> <i class="k">final</i> <i class="t">Map</i>&lt;<i class="t">String</i>, <i class="t">Function</i>&lt;<i class="t">Order</i>, <i class="t">String</i>&gt;&gt; <i class="t">TEXTS</i> =
+        <i class="t">Map</i>.of(<i class="s">&quot;khu&quot;</i>, <i class="t">Order</i>::area, <i class="s">&quot;hạng&quot;</i>, <i class="t">Order</i>::rank);
+
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i>[] words;
+    <i class="k">private</i> <i class="k">int</i> at = <i class="n">0</i>;                             <i class="c">// chữ sắp đọc</i>
+
+    <i class="k">private</i> <i class="t">Parser</i>(<i class="t">String</i> s) {
+        words = s.replace(<i class="s">&quot;(&quot;</i>, <i class="s">&quot; ( &quot;</i>).replace(<i class="s">&quot;)&quot;</i>, <i class="s">&quot; ) &quot;</i>).strip().split(<i class="s">&quot;\\s+&quot;</i>);
+    }
+
+    <i class="k">static</i> <i class="t">Rule</i> parse(<i class="t">String</i> sentence) {
+        <i class="t">Parser</i> p = <i class="k">new</i> <i class="t">Parser</i>(sentence);
+        <i class="t">Rule</i> rule = p.rule();
+        <i class="k">if</i> (p.at &lt; p.words.length) <i class="k">throw</i> <i class="k">new</i> <i class="t">RuleException</i>(<i class="s">&quot;thừa \&quot;&quot;</i> + p.words[p.at] + <i class="s">&quot;\&quot;&quot;</i>);
+        <i class="k">return</i> rule;
+    }
+
+    <i class="k">private</i> <i class="t">Rule</i> rule() {
+        <i class="t">Rule</i> left = group();
+        <i class="k">while</i> (take(<i class="s">&quot;hoặc&quot;</i>)) left = <i class="k">new</i> <i class="t">Or</i>(left, group());
+        <i class="k">return</i> left;
+    }
+
+    <i class="k">private</i> <i class="t">Rule</i> group() {
+        <i class="t">Rule</i> left = condition();
+        <i class="k">while</i> (take(<i class="s">&quot;và&quot;</i>)) left = <i class="k">new</i> <i class="t">And</i>(left, condition());
+        <i class="k">return</i> left;
+    }
+
+    <i class="k">private</i> <i class="t">Rule</i> condition() {
+        <i class="k">if</i> (take(<i class="s">&quot;(&quot;</i>)) {
+            <i class="t">Rule</i> inside = rule();
+            <i class="k">if</i> (!take(<i class="s">&quot;)&quot;</i>)) <i class="k">throw</i> <i class="k">new</i> <i class="t">RuleException</i>(<i class="s">&quot;thiếu dấu )&quot;</i>);
+            <i class="k">return</i> inside;
+        }
+        <i class="t">String</i> field = next(), op = next(), value = next();
+        <i class="k">if</i> (<i class="t">NUMBERS</i>.containsKey(field) &amp;&amp; op.equals(<i class="s">&quot;&gt;=&quot;</i>)) {
+            <i class="k">if</i> (!value.matches(<i class="s">&quot;[0-9]{1,9}&quot;</i>))
+                <i class="k">throw</i> <i class="k">new</i> <i class="t">RuleException</i>(<i class="s">&quot;\&quot;&quot;</i> + value + <i class="s">&quot;\&quot; không phải là số&quot;</i>);
+            <i class="k">return</i> <i class="k">new</i> <i class="t">AtLeast</i>(<i class="t">NUMBERS</i>.get(field), <i class="t">Integer</i>.parseInt(value));
+        }
+        <i class="k">if</i> (<i class="t">TEXTS</i>.containsKey(field) &amp;&amp; op.equals(<i class="s">&quot;=&quot;</i>)) <i class="k">return</i> <i class="k">new</i> <i class="t">Is</i>(<i class="t">TEXTS</i>.get(field), value);
+        <i class="k">throw</i> <i class="k">new</i> <i class="t">RuleException</i>(<i class="s">&quot;không hiểu \&quot;&quot;</i> + field + <i class="s">&quot; &quot;</i> + op + <i class="s">&quot;\&quot;&quot;</i>);
+    }
+
+    <i class="k">private</i> <i class="k">boolean</i> take(<i class="t">String</i> word) {             <i class="c">// đúng chữ đang chờ thì đi tiếp</i>
+        <i class="k">if</i> (at == words.length || !words[at].equals(word)) <i class="k">return</i> <i class="k">false</i>;
+        at++;
+        <i class="k">return</i> <i class="k">true</i>;
+    }
+
+    <i class="k">private</i> <i class="t">String</i> next() {
+        <i class="k">if</i> (at == words.length) <i class="k">throw</i> <i class="k">new</i> <i class="t">RuleException</i>(<i class="s">&quot;câu chưa viết hết&quot;</i>);
+        <i class="k">return</i> words[at++];
+    }
+}</code></pre></figure><p>Hãy để ý <code>rule()</code> gọi <code>group()</code>, và <code>group()</code> gọi <code>condition()</code>. Vì &quot;và&quot; được đọc ở tầng sâu hơn, nó dính chặt hơn &quot;hoặc&quot;, giống như nhân được tính trước cộng. Dấu ngoặc cho phép quay lại tầng trên cùng.</p><p>Hai bảng <code>NUMBERS</code> và <code>TEXTS</code> là danh sách những gì người viết luật được chạm tới. Ngoài bốn trường đó ra, câu luật không thể nhìn thấy gì khác trong hệ thống.</p><p><b>Bước 3.</b> Đọc câu một lần, rồi dùng cây cho mọi đơn. Đơn A là đơn 180.000đ ở Q1 của khách hạng thường. Đơn B là đơn 120.000đ ở Q3 của khách hạng vàng.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+    <i class="t">Order</i> a = <i class="k">new</i> <i class="t">Order</i>(<i class="n">180_000</i>, <i class="n">2</i>, <i class="s">&quot;Q1&quot;</i>, <i class="s">&quot;thường&quot;</i>);
+    <i class="t">Order</i> b = <i class="k">new</i> <i class="t">Order</i>(<i class="n">120_000</i>, <i class="n">3</i>, <i class="s">&quot;Q3&quot;</i>, <i class="s">&quot;vàng&quot;</i>);
+
+    <i class="t">List</i>&lt;<i class="t">String</i>&gt; sentences = <i class="t">List</i>.of(           <i class="c">// thật ra đọc từ cơ sở dữ liệu</i>
+        <i class="s">&quot;tổng &gt;= 150000 và khu = Q1&quot;</i>,
+        <i class="s">&quot;hạng = vàng hoặc tổng &gt;= 150000 và khu = Q1&quot;</i>,
+        <i class="s">&quot;(hạng = vàng hoặc tổng &gt;= 150000) và khu = Q1&quot;</i>,
+        <i class="s">&quot;tuổi &gt;= 18&quot;</i>);
+
+    <i class="k">for</i> (<i class="t">String</i> s : sentences) {
+        <i class="t">System</i>.out.println(s);
+        <i class="k">try</i> {
+            <i class="t">Rule</i> rule = <i class="t">Parser</i>.parse(s);        <i class="c">// đọc một lần, dùng cho mọi đơn</i>
+            <i class="t">System</i>.out.println(<i class="s">&quot;  đơn A: &quot;</i> + (rule.matches(a) ? <i class="s">&quot;được giảm&quot;</i> : <i class="s">&quot;không&quot;</i>));
+            <i class="t">System</i>.out.println(<i class="s">&quot;  đơn B: &quot;</i> + (rule.matches(b) ? <i class="s">&quot;được giảm&quot;</i> : <i class="s">&quot;không&quot;</i>));
+        } <i class="k">catch</i> (<i class="t">RuleException</i> e) {
+            <i class="t">System</i>.out.println(<i class="s">&quot;  luật sai: &quot;</i> + e.getMessage());
+        }
+    }
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>tổng &gt;= 150000 và khu = Q1
+  đơn A: được giảm
+  đơn B: không
+hạng = vàng hoặc tổng &gt;= 150000 và khu = Q1
+  đơn A: được giảm
+  đơn B: được giảm
+(hạng = vàng hoặc tổng &gt;= 150000) và khu = Q1
+  đơn A: được giảm
+  đơn B: không
+tuổi &gt;= 18
+  luật sai: không hiểu &quot;tuổi &gt;=&quot;</code></pre></figure><p>Câu đầu tiên giờ làm đúng điều nó ghi: đơn A được giảm. Câu thứ hai và thứ ba dùng cùng các mẩu, chỉ khác dấu ngoặc, và đơn B đổi kết quả. Không có dấu ngoặc thì hạng vàng là đủ. Có dấu ngoặc thì còn phải ở Q1.</p><p>Câu cuối có trường lạ, và nó bị từ chối <b>lúc đọc</b>. Trong ứng dụng thật, hãy đọc thử ngay khi nhân viên bấm lưu. Khi đó người gõ sai thấy lỗi, chứ không phải khách đang thanh toán.</p><p class="more">Toàn bộ chương trình, chạy được ngay, ở 6 ngôn ngữ:</p><nav class="langs" aria-label="Ngôn ngữ"><a href="code/23-interpreter-java.html">Java</a><a href="code/23-interpreter-csharp.html">C#</a><a href="code/23-interpreter-python.html">Python</a><a href="code/23-interpreter-typescript.html">TypeScript</a><a href="code/23-interpreter-go.html">Go</a><a href="code/23-interpreter-rust.html">Rust</a></nav></section><section class="sec" id="sang-ngon-ngu-khac"><h2>Sang ngôn ngữ khác</h2><p>Phần đọc câu gần như giống nhau ở mọi nơi. Phần cây thì mỗi ngôn ngữ có cách biểu diễn hợp với mình.</p><table class="stack"><thead><tr><th>Ngôn ngữ</th><th>Khác Java ở đâu</th></tr></thead><tbody><tr><td>C#</td><td data-l="Khác Java ở đâu">Gần giống Java. Với luật do lập trình viên viết, C# còn có sẵn <code>Expression&lt;Func&lt;...&gt;&gt;</code>: lambda được giữ lại thành cây</td></tr><tr><td>Python</td><td data-l="Khác Java ở đâu">Bốn dataclass. Giữ <b>tên trường</b> thay vì giữ hàm, nên in cây ra là đọc được</td></tr><tr><td>TypeScript</td><td data-l="Khác Java ở đâu">Cây là dữ liệu thuần, chuyển thành JSON được. Một hàm <code>matches</code> duy nhất đi trên cây</td></tr><tr><td>Go</td><td data-l="Khác Java ở đâu">Mỗi mẩu là một <b>hàm</b>. <code>and(left, right)</code> trả về một hàm mới, không cần lớp nào</td></tr><tr><td>Rust</td><td data-l="Khác Java ở đâu"><code>enum</code> với <code>Box</code> cho hai nhánh con. Bộ đọc trả về <code>Result</code>, và dấu <code>?</code> chuyển lỗi lên trên</td></tr></tbody></table><figure class="code"><figcaption>Go: cây luật là những hàm lồng nhau</figcaption><pre tabindex="0"><code><i class="c">// Rule là một luật, hoặc một mẩu của luật. Ở đây mỗi nút của cây là một hàm.</i>
+<i class="k">type</i> <i class="t">Rule</i> <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">bool</i>
+
+<i class="k">func</i> atLeast(read <i class="k">func</i>(<i class="t">Order</i>) <i class="k">int</i>, minimum <i class="k">int</i>) <i class="t">Rule</i> {
+	<i class="k">return</i> <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">bool</i> { <i class="k">return</i> read(o) &gt;= minimum }
+}
+
+<i class="k">func</i> is(read <i class="k">func</i>(<i class="t">Order</i>) <i class="k">string</i>, text <i class="k">string</i>) <i class="t">Rule</i> {
+	<i class="k">return</i> <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">bool</i> { <i class="k">return</i> read(o) == text }
+}
+
+<i class="k">func</i> and(left, right <i class="t">Rule</i>) <i class="t">Rule</i> {
+	<i class="k">return</i> <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">bool</i> { <i class="k">return</i> left(o) &amp;&amp; right(o) }
+}
+
+<i class="k">func</i> or(left, right <i class="t">Rule</i>) <i class="t">Rule</i> {
+	<i class="k">return</i> <i class="k">func</i>(o <i class="t">Order</i>) <i class="k">bool</i> { <i class="k">return</i> left(o) || right(o) }
+}</code></pre></figure><p>Dùng hàm thì gọn nhất, nhưng hàm chỉ biết chạy. Bạn không hỏi được &quot;luật này gồm những gì&quot; để giải thích cho khách vì sao họ chưa được giảm. Cần đọc lại, in ra hay lưu cây thì hãy giữ cây dưới dạng dữ liệu, như bản TypeScript.</p><figure class="code"><figcaption>TypeScript: cây luật là dữ liệu</figcaption><pre tabindex="0"><code><i class="c">// Cây luật chỉ là dữ liệu, nên cất được thành JSON.</i>
+<i class="k">type</i> <i class="t">Rule</i> =
+  | { kind: <i class="s">'atLeast'</i>; field: <i class="s">'total'</i> | <i class="s">'km'</i>; min: <i class="k">number</i> }
+  | { kind: <i class="s">'is'</i>; field: <i class="s">'area'</i> | <i class="s">'rank'</i>; text: <i class="k">string</i> }
+  | { kind: <i class="s">'and'</i> | <i class="s">'or'</i>; left: <i class="t">Rule</i>; right: <i class="t">Rule</i> }
+
+<i class="k">function</i> matches(rule: <i class="t">Rule</i>, order: <i class="t">Order</i>): <i class="k">boolean</i> {
+  <i class="k">switch</i> (rule.kind) {
+    <i class="k">case</i> <i class="s">'atLeast'</i>:
+      <i class="k">return</i> order[rule.field] &gt;= rule.min
+    <i class="k">case</i> <i class="s">'is'</i>:
+      <i class="k">return</i> order[rule.field] === rule.text
+    <i class="k">case</i> <i class="s">'and'</i>:
+      <i class="k">return</i> matches(rule.left, order) &amp;&amp; matches(rule.right, order)
+    <i class="k">case</i> <i class="s">'or'</i>:
+      <i class="k">return</i> matches(rule.left, order) || matches(rule.right, order)
+  }
+}</code></pre></figure></section><section class="sec" id="khi-nao-dung-khi-nao-dung"><h2>Khi nào dùng, khi nào đừng</h2><p>Trong 23 mẫu, đây là một trong những mẫu ít khi phải tự viết nhất. Phần lớn dự án <b>không nên</b> viết. Hãy đi từ trên xuống và dừng ở bậc đầu tiên đáp ứng được:</p><ol class="list"><li>Vài ô nhập liệu cố định, như &quot;tổng tối thiểu&quot; và &quot;khu vực&quot;.</li><li>Một thư viện biểu thức có sẵn, như CEL. Nó đã có ngữ pháp, kiểm tra kiểu, giới hạn chi phí và thông báo lỗi tử tế.</li><li>Tự viết, khi ngữ pháp thật nhỏ và bạn muốn từ ngữ của riêng nghiệp vụ mình, như câu tiếng Việt ở đây.</li></ol><p>Nên tự viết khi:</p><ul class="list"><li>Ngữ pháp chỉ có vài dòng, và bạn đủ kỷ luật để giữ nó nhỏ.</li><li>Người viết luật không phải lập trình viên, và luật đổi nhanh hơn nhịp phát hành.</li></ul><p>Đừng tự viết khi:</p><ul class="list"><li>Bắt đầu có người đòi biến, vòng lặp, hàm tự định nghĩa. Lúc đó bạn đang làm ra một ngôn ngữ lập trình, kèm cả việc gỡ lỗi và viết tài liệu cho nó.</li><li>Luật do lập trình viên viết và đổi vài tháng một lần. Một hàm <code>if</code> có kiểm thử là tốt nhất.</li></ul><h3>Không bao giờ dùng eval</h3><p>Có một lối tắt trông rất hấp dẫn: đổi câu thành code Python hay JavaScript rồi gọi <code>eval()</code>. <b>Đừng làm vậy</b> với chữ do người dùng nhập, kể cả người dùng nội bộ. <code>eval</code> chạy mọi thứ nó nhận được, nên ô nhập luật trở thành ô chạy lệnh trên máy chủ của bạn. Lọc bớt từ khóa cũng không cứu được, vì luôn có cách viết lách qua.</p><p>Bộ đọc trong chương này an toàn vì một lý do đơn giản: nó chỉ biết tạo ra bốn loại đối tượng. Dù vậy, vẫn nên giới hạn độ dài của câu. Bộ đọc gọi đệ quy ở mỗi dấu ngoặc mở, nên một câu có hàng chục nghìn dấu ngoặc có thể làm tràn ngăn xếp.</p></section><section class="sec" id="gap-ngoai-doi"><h2>Gặp ngoài đời</h2><table class="stack"><thead><tr><th>Ở đâu</th><th>Câu nhỏ dùng để làm gì</th></tr></thead><tbody><tr><td><a href="https://kubernetes.io/docs/reference/using-api/cel/" rel="noopener">CEL trong Kubernetes</a></td><td data-l="Câu nhỏ dùng để làm gì">Viết luật kiểm tra dữ liệu và chính sách, được tính ngay trong API server</td></tr><tr><td><a href="https://docs.github.com/en/actions/reference/workflows-and-actions/expressions" rel="noopener">Biểu thức của GitHub Actions</a></td><td data-l="Câu nhỏ dùng để làm gì">Quyết định một bước có chạy hay không, ghép bằng <code>&amp;&amp;</code>, <code>||</code> và dấu ngoặc</td></tr><tr><td><a href="https://docs.spring.io/spring-framework/reference/core/expressions.html" rel="noopener">Spring Expression Language</a></td><td data-l="Câu nhỏ dùng để làm gì">Đọc và thay đổi các đối tượng lúc chạy. Nó mạnh tới mức gọi được cả phương thức, nên đừng đưa chữ của người lạ vào</td></tr></tbody></table><p>Ba công cụ này đều đọc một câu rồi tính ra kết quả. Bên trong chúng phức tạp hơn nhiều so với bốn lớp của ta, và đó cũng là lý do nên dùng lại hơn là viết lại.</p></section><section class="sec" id="ho-hang-va-cho-hay-nham"><h2>Họ hàng và chỗ hay nhầm</h2><ul class="list"><li><b><a href="20-composite.html">Composite</a></b> có đúng hình dạng này. Interpreter <b>là</b> một Composite mà mỗi nút mang một ý nghĩa trong ngữ pháp, và câu hỏi chung là &quot;tính ra kết quả gì&quot;.</li><li><b><a href="22-visitor.html">Visitor</a></b> hợp khi cây có thêm nhiều việc: tính kết quả, dịch ra lời giải thích, đổi thành câu SQL. Khi đó mỗi việc là một khách, thay vì nhồi thêm hàm vào từng nút.</li><li><b><a href="03-strategy.html">Strategy</a></b> cũng cho đổi cách quyết định lúc chạy. Nhưng mỗi chiến lược do lập trình viên viết sẵn. Interpreter để người khác <b>ghép ra</b> cách mới mà không cần code.</li><li><b><a href="09-chain-of-responsibility.html">Chain of Responsibility</a></b> cho đơn đi qua lần lượt từng bước kiểm tra, bước nào cũng có thể dừng. Nó gần với một chuỗi toàn chữ &quot;và&quot;, không có &quot;hoặc&quot; hay dấu ngoặc.</li></ul><p><a href="02-nguyen-ly.html">Nguyên lý</a> thấy rõ nhất là tách phần thay đổi ra khỏi phần đứng yên. Cách ghép luật thay đổi nên đi ra ngoài thành dữ liệu. Các mẩu luật đứng yên nên ở lại trong code.</p></section><section class="keep" id="gap-sach-lai-van-phai-nho"><h2>Gấp sách lại vẫn phải nhớ</h2><ol class="list"><li>Mỗi mẩu câu là một đối tượng, cả câu là một cây.</li><li>Lá trả lời ngay, nút ghép hỏi hai bên rồi gộp.</li><li>Đọc câu một lần, dùng cây nhiều lần. Báo lỗi lúc lưu, không phải lúc khách trả tiền.</li><li>Thử ô nhập liệu và thư viện có sẵn trước khi tự viết.</li><li>Không bao giờ <code>eval()</code> chữ của người dùng.</li></ol></section><section class="sec" id="tu-hoi-tu-tra-loi"><h2>Tự hỏi, tự trả lời</h2><details class="qa"><summary>Muốn thêm chữ &quot;không&quot;, như &quot;không khu = Q1&quot;, thì sửa những đâu?</summary><p>Thêm một lớp <code>Not</code> giữ một <code>Rule</code> và trả lời ngược lại. Rồi thêm một dòng vào ngữ pháp, tức là thêm một nhánh ở đầu hàm <code>condition()</code>. Các lớp cũ không đổi.</p></details><details class="qa"><summary>Tên khu có dấu cách, như &quot;Gò Vấp&quot;, thì bộ đọc này có hiểu không?</summary><p>Không. Nó tách chữ theo khoảng trắng nên &quot;Vấp&quot; bị coi là thừa. Có thể dùng mã khu như Q1, hoặc dạy bộ đọc hiểu chữ nằm trong dấu ngoặc kép. Đây là ví dụ cho thấy một ngữ pháp nhỏ luôn có xu hướng lớn dần.</p></details><details class="qa"><summary>Nên lưu câu chữ hay lưu cây vào cơ sở dữ liệu?</summary><p>Lưu câu chữ thì người đọc hiểu ngay và sửa được, nhưng đổi ngữ pháp là phải lo cho các câu cũ. Lưu cây dạng JSON thì máy dễ dùng, và hợp khi luật được tạo bằng giao diện kéo thả. Nhiều nơi lưu câu chữ, rồi giữ cây trong bộ nhớ đệm.</p></details><details class="qa"><summary>Đơn nào cũng đọc lại câu từ đầu thì có chậm không?</summary><p>Đọc câu tốn hơn tính nhiều, vì phải tách chữ và tạo đối tượng. Với một câu ngắn thì vẫn rất nhanh, nhưng làm lại việc thừa cho từng đơn thì không có lý do gì. Cây ở đây không bao giờ thay đổi, nên cứ giữ lại và dùng chung.</p></details></section>
+<button class="mark" id="mark" aria-pressed="false">Đánh dấu đã nắm</button>
+<nav class="pager" aria-label="Chương khác"><a href="22-visitor.html"><small>Phần 5 · Chương 22</small>Visitor: Khách ghé thăm</a><a href="24-flyweight.html"><small>Phần 5 · Chương 24</small>Flyweight: Đối tượng dùng chung</a></nav></main></div>
+<script>
+{
+const b = document.getElementById("mark"), key = "dpbook-done", id = "23-interpreter";
+let done = [];
+try { done = JSON.parse(localStorage.getItem(key)) || []; } catch {}
+const draw = () => { const on = done.includes(id); b.setAttribute("aria-pressed", on); b.textContent = on ? "Đã nắm chương này" : "Đánh dấu đã nắm"; };
+b.onclick = () => { done = done.includes(id) ? done.filter((x) => x !== id) : [...done, id]; try { localStorage.setItem(key, JSON.stringify(done)); } catch {} draw(); };
+draw();
+}
+</script>
+</body>
+</html>

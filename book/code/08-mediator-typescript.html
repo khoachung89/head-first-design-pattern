@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mediator: Người điều phối, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Mediator design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p2">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../08-mediator.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 2 · Chương 8</small><h1>Mediator<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/08-mediator-java.html">Java</a><a href="../code/08-mediator-csharp.html">C#</a><a href="../code/08-mediator-python.html">Python</a><a href="../code/08-mediator-typescript.html" aria-current="page">TypeScript</a><a href="../code/08-mediator-go.html">Go</a><a href="../code/08-mediator-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/08-mediator/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: khách, quán và tài xế nói chuyện qua bàn điều phối. Chạy: node main.ts</i>
+
+<i class="c">// Mọi điều một bên có thể báo. Thêm loại mới mà quên xử lý thì tsc nhắc.</i>
+<i class="k">type</i> <i class="t">News</i> =
+  | { kind: <i class="s">'placed'</i>; dish: <i class="k">string</i> }
+  | { kind: <i class="s">'driverLost'</i>; <i class="k">from</i>: <i class="t">Driver</i> }
+  | { kind: <i class="s">'cancelled'</i>; <i class="k">from</i>: <i class="t">Party</i> }
+
+<i class="k">type</i> <i class="t">Tell</i> = (news: <i class="t">News</i>) =&gt; <i class="k">void</i>
+
+<i class="k">abstract</i> <i class="k">class</i> <i class="t">Party</i> {
+  <i class="k">readonly</i> name: <i class="k">string</i>
+  <i class="k">protected</i> <i class="k">readonly</i> tell: <i class="t">Tell</i> <i class="c">// chỉ biết một cái loa, không biết ai nghe</i>
+
+  <i class="k">constructor</i>(name: <i class="k">string</i>, tell: <i class="t">Tell</i>) {
+    <i class="k">this</i>.name = name
+    <i class="k">this</i>.tell = tell
+  }
+
+  <i class="k">abstract</i> orderCancelled(): <i class="k">void</i>
+
+  <i class="k">protected</i> says(what: <i class="k">string</i>): <i class="k">void</i> {
+    console.log(<i class="s">`${this.name} ${what}`</i>)
+  }
+
+  <i class="k">protected</i> does(what: <i class="k">string</i>): <i class="k">void</i> {
+    console.log(<i class="s">`  ${this.name}: ${what}`</i>)
+  }
+}
+
+<i class="k">class</i> <i class="t">Customer</i> <i class="k">extends</i> <i class="t">Party</i> {
+  order(dish: <i class="k">string</i>): <i class="k">void</i> {
+    <i class="k">this</i>.says(<i class="s">`đặt ${dish}`</i>)
+    <i class="k">this</i>.tell({ kind: <i class="s">'placed'</i>, dish })
+  }
+  cancel(): <i class="k">void</i> {
+    <i class="k">this</i>.says(<i class="s">'hủy đơn'</i>)
+    <i class="k">this</i>.tell({ kind: <i class="s">'cancelled'</i>, <i class="k">from</i>: <i class="k">this</i> })
+  }
+  driverChanged(driver: <i class="k">string</i>): <i class="k">void</i> {
+    <i class="k">this</i>.does(<i class="s">`người giao mới: ${driver}`</i>)
+  }
+  orderCancelled(): <i class="k">void</i> {
+    <i class="k">this</i>.does(<i class="s">'được hoàn tiền'</i>)
+  }
+}
+
+<i class="k">class</i> <i class="t">Restaurant</i> <i class="k">extends</i> <i class="t">Party</i> {
+  outOfStock(): <i class="k">void</i> {
+    <i class="k">this</i>.says(<i class="s">'báo hết món'</i>)
+    <i class="k">this</i>.tell({ kind: <i class="s">'cancelled'</i>, <i class="k">from</i>: <i class="k">this</i> })
+  }
+  cook(dish: <i class="k">string</i>): <i class="k">void</i> {
+    <i class="k">this</i>.does(<i class="s">`bắt đầu nấu ${dish}`</i>)
+  }
+  orderCancelled(): <i class="k">void</i> {
+    <i class="k">this</i>.does(<i class="s">'ngừng nấu'</i>)
+  }
+}
+
+<i class="k">class</i> <i class="t">Driver</i> <i class="k">extends</i> <i class="t">Party</i> {
+  breakDown(): <i class="k">void</i> {
+    <i class="k">this</i>.says(<i class="s">'báo hỏng xe'</i>)
+    <i class="k">this</i>.tell({ kind: <i class="s">'driverLost'</i>, <i class="k">from</i>: <i class="k">this</i> })
+  }
+  pickUp(): <i class="k">void</i> {
+    <i class="k">this</i>.does(<i class="s">'tới quán lấy món'</i>)
+  }
+  orderCancelled(): <i class="k">void</i> {
+    <i class="k">this</i>.does(<i class="s">'quay về, chờ đơn khác'</i>)
+  }
+}
+
+<i class="c">// Nơi duy nhất biết đủ mọi bên và luật phối hợp. Để ngắn, mỗi lúc chỉ lo một đơn.</i>
+<i class="k">class</i> <i class="t">DispatchDesk</i> {
+  <i class="k">private</i> <i class="k">readonly</i> customer = <i class="k">new</i> <i class="t">Customer</i>(<i class="s">'Khách Lan'</i>, (n) =&gt; <i class="k">this</i>.hear(n))
+  <i class="k">private</i> <i class="k">readonly</i> restaurant = <i class="k">new</i> <i class="t">Restaurant</i>(<i class="s">'Quán Cô Ba'</i>, (n) =&gt; <i class="k">this</i>.hear(n))
+  <i class="k">private</i> <i class="k">readonly</i> free = [<i class="s">'Nam'</i>, <i class="s">'Hà'</i>].map((n) =&gt; <i class="k">new</i> <i class="t">Driver</i>(<i class="s">`Tài xế ${n}`</i>, (x) =&gt; <i class="k">this</i>.hear(x)))
+  <i class="k">private</i> driver: <i class="t">Driver</i> | <i class="k">undefined</i>
+
+  <i class="k">get</i> parties() {
+    <i class="k">return</i> { lan: <i class="k">this</i>.customer, coBa: <i class="k">this</i>.restaurant, nam: <i class="k">this</i>.free[<i class="n">0</i>] }
+  }
+
+  <i class="k">private</i> hear(news: <i class="t">News</i>): <i class="k">void</i> {
+    <i class="k">switch</i> (news.kind) {
+      <i class="k">case</i> <i class="s">'placed'</i>:
+        <i class="k">this</i>.restaurant.cook(news.dish)
+        <i class="k">return</i> <i class="k">this</i>.assignDriver()
+      <i class="k">case</i> <i class="s">'driverLost'</i>:
+        <i class="k">if</i> (news.<i class="k">from</i> !== <i class="k">this</i>.driver) <i class="k">return</i> <i class="c">// người này không giữ đơn nào</i>
+        <i class="k">this</i>.assignDriver()
+        <i class="k">if</i> (<i class="k">this</i>.driver) <i class="k">this</i>.customer.driverChanged(<i class="k">this</i>.driver.name)
+        <i class="k">return</i>
+      <i class="k">case</i> <i class="s">'cancelled'</i>:
+        <i class="k">for</i> (<i class="k">const</i> p <i class="k">of</i> [<i class="k">this</i>.customer, <i class="k">this</i>.restaurant, <i class="k">this</i>.driver]) {
+          <i class="k">if</i> (p &amp;&amp; p !== news.<i class="k">from</i>) p.orderCancelled()
+        }
+        <i class="k">if</i> (<i class="k">this</i>.driver) <i class="k">this</i>.free.push(<i class="k">this</i>.driver)
+        <i class="k">this</i>.driver = <i class="k">undefined</i>
+        <i class="k">return</i>
+      <i class="k">default</i>:
+        news satisfies <i class="k">never</i> <i class="c">// còn sót một loại tin thì tsc báo lỗi ở đây</i>
+    }
+  }
+
+  <i class="k">private</i> assignDriver(): <i class="k">void</i> {
+    <i class="k">this</i>.driver = <i class="k">this</i>.free.shift()
+    <i class="k">this</i>.driver?.pickUp()
+  }
+}
+
+<i class="k">const</i> { lan, coBa, nam } = <i class="k">new</i> <i class="t">DispatchDesk</i>().parties
+
+lan.order(<i class="s">'bún bò'</i>)
+nam.breakDown()
+coBa.outOfStock()
+
+lan.order(<i class="s">'cơm tấm'</i>)
+lan.cancel()</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách Lan đặt bún bò
+  Quán Cô Ba: bắt đầu nấu bún bò
+  Tài xế Nam: tới quán lấy món
+Tài xế Nam báo hỏng xe
+  Tài xế Hà: tới quán lấy món
+  Khách Lan: người giao mới: Tài xế Hà
+Quán Cô Ba báo hết món
+  Khách Lan: được hoàn tiền
+  Tài xế Hà: quay về, chờ đơn khác
+Khách Lan đặt cơm tấm
+  Quán Cô Ba: bắt đầu nấu cơm tấm
+  Tài xế Hà: tới quán lấy món
+Khách Lan hủy đơn
+  Quán Cô Ba: ngừng nấu
+  Tài xế Hà: quay về, chờ đơn khác</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/08-mediator/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

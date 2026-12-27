@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mediator: Người điều phối, Go · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Mediator design pattern in Go, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p2">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../08-mediator.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 2 · Chương 8</small><h1>Mediator<span>Go</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/08-mediator-java.html">Java</a><a href="../code/08-mediator-csharp.html">C#</a><a href="../code/08-mediator-python.html">Python</a><a href="../code/08-mediator-typescript.html">TypeScript</a><a href="../code/08-mediator-go.html" aria-current="page">Go</a><a href="../code/08-mediator-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Go 1.24 trở lên. Trong thư mục <code>chapters/08-mediator/go</code>, chạy <code>go run main.go</code>.</p>
+<figure class="code"><figcaption>main.go</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: khách, quán và tài xế nói chuyện qua bàn điều phối. Chạy: go run main.go</i>
+<i class="k">package</i> main
+
+<i class="k">import</i> <i class="s">&quot;fmt&quot;</i>
+
+<i class="c">// Dispatch là những việc một bên được phép báo.</i>
+<i class="k">type</i> <i class="t">Dispatch</i> <i class="k">interface</i> {
+	<i class="t">Placed</i>(dish <i class="k">string</i>)
+	<i class="t">DriverLost</i>(from *<i class="t">Driver</i>)
+	<i class="t">Cancelled</i>(from <i class="t">Canceller</i>)
+}
+
+<i class="c">// Canceller là bên nào cần biết khi đơn bị hủy.</i>
+<i class="k">type</i> <i class="t">Canceller</i> <i class="k">interface</i>{ <i class="t">OrderCancelled</i>() }
+
+<i class="c">// Party là phần chung, được nhúng vào từng bên. Người quen duy nhất là bàn điều phối.</i>
+<i class="k">type</i> <i class="t">Party</i> <i class="k">struct</i> {
+	<i class="t">Name</i> <i class="k">string</i>
+	<i class="t">Desk</i> <i class="t">Dispatch</i>
+}
+
+<i class="k">func</i> (p <i class="t">Party</i>) says(what <i class="k">string</i>) { fmt.<i class="t">Println</i>(p.<i class="t">Name</i>, what) }
+<i class="k">func</i> (p <i class="t">Party</i>) does(what <i class="k">string</i>) { fmt.<i class="t">Printf</i>(<i class="s">&quot;  %s: %s\n&quot;</i>, p.<i class="t">Name</i>, what) }
+
+<i class="k">type</i> <i class="t">Customer</i> <i class="k">struct</i>{ <i class="t">Party</i> }
+
+<i class="k">func</i> (c *<i class="t">Customer</i>) <i class="t">Order</i>(dish <i class="k">string</i>) { c.says(<i class="s">&quot;đặt &quot;</i> + dish); c.<i class="t">Desk</i>.<i class="t">Placed</i>(dish) }
+<i class="k">func</i> (c *<i class="t">Customer</i>) <i class="t">Cancel</i>()           { c.says(<i class="s">&quot;hủy đơn&quot;</i>); c.<i class="t">Desk</i>.<i class="t">Cancelled</i>(c) }
+<i class="k">func</i> (c *<i class="t">Customer</i>) <i class="t">DriverChanged</i>(driver <i class="k">string</i>) {
+	c.does(<i class="s">&quot;người giao mới: &quot;</i> + driver)
+}
+<i class="k">func</i> (c *<i class="t">Customer</i>) <i class="t">OrderCancelled</i>() { c.does(<i class="s">&quot;được hoàn tiền&quot;</i>) }
+
+<i class="k">type</i> <i class="t">Restaurant</i> <i class="k">struct</i>{ <i class="t">Party</i> }
+
+<i class="k">func</i> (r *<i class="t">Restaurant</i>) <i class="t">OutOfStock</i>()      { r.says(<i class="s">&quot;báo hết món&quot;</i>); r.<i class="t">Desk</i>.<i class="t">Cancelled</i>(r) }
+<i class="k">func</i> (r *<i class="t">Restaurant</i>) <i class="t">Cook</i>(dish <i class="k">string</i>) { r.does(<i class="s">&quot;bắt đầu nấu &quot;</i> + dish) }
+<i class="k">func</i> (r *<i class="t">Restaurant</i>) <i class="t">OrderCancelled</i>()  { r.does(<i class="s">&quot;ngừng nấu&quot;</i>) }
+
+<i class="k">type</i> <i class="t">Driver</i> <i class="k">struct</i>{ <i class="t">Party</i> }
+
+<i class="k">func</i> (d *<i class="t">Driver</i>) <i class="t">BreakDown</i>()      { d.says(<i class="s">&quot;báo hỏng xe&quot;</i>); d.<i class="t">Desk</i>.<i class="t">DriverLost</i>(d) }
+<i class="k">func</i> (d *<i class="t">Driver</i>) <i class="t">PickUp</i>()         { d.does(<i class="s">&quot;tới quán lấy món&quot;</i>) }
+<i class="k">func</i> (d *<i class="t">Driver</i>) <i class="t">OrderCancelled</i>() { d.does(<i class="s">&quot;quay về, chờ đơn khác&quot;</i>) }
+
+<i class="c">// DispatchDesk là nơi duy nhất biết đủ mọi bên và luật phối hợp.</i>
+<i class="c">// Để ngắn, mỗi lúc chỉ lo một đơn.</i>
+<i class="k">type</i> <i class="t">DispatchDesk</i> <i class="k">struct</i> {
+	customer   *<i class="t">Customer</i>
+	restaurant *<i class="t">Restaurant</i>
+	driver     *<i class="t">Driver</i> <i class="c">// nil khi chưa tìm được ai</i>
+	free       []*<i class="t">Driver</i>
+}
+
+<i class="k">func</i> (k *<i class="t">DispatchDesk</i>) <i class="t">Placed</i>(dish <i class="k">string</i>) {
+	k.restaurant.<i class="t">Cook</i>(dish)
+	k.assignDriver()
+}
+
+<i class="k">func</i> (k *<i class="t">DispatchDesk</i>) <i class="t">DriverLost</i>(from *<i class="t">Driver</i>) {
+	<i class="k">if</i> from != k.driver { <i class="c">// người này không giữ đơn nào</i>
+		<i class="k">return</i>
+	}
+	k.assignDriver()
+	<i class="k">if</i> k.driver != <i class="k">nil</i> {
+		k.customer.<i class="t">DriverChanged</i>(k.driver.<i class="t">Name</i>)
+	}
+}
+
+<i class="k">func</i> (k *<i class="t">DispatchDesk</i>) <i class="t">Cancelled</i>(from <i class="t">Canceller</i>) {
+	<i class="k">for</i> _, p := <i class="k">range</i> []<i class="t">Canceller</i>{k.customer, k.restaurant} {
+		<i class="k">if</i> p != from {
+			p.<i class="t">OrderCancelled</i>()
+		}
+	}
+	<i class="k">if</i> k.driver != <i class="k">nil</i> {
+		k.driver.<i class="t">OrderCancelled</i>()
+		k.free = append(k.free, k.driver)
+		k.driver = <i class="k">nil</i>
+	}
+}
+
+<i class="k">func</i> (k *<i class="t">DispatchDesk</i>) assignDriver() {
+	k.driver = <i class="k">nil</i>
+	<i class="k">if</i> len(k.free) &gt; <i class="n">0</i> {
+		k.driver, k.free = k.free[<i class="n">0</i>], k.free[<i class="n">1</i>:]
+		k.driver.<i class="t">PickUp</i>()
+	}
+}
+
+<i class="k">func</i> main() {
+	desk := &amp;<i class="t">DispatchDesk</i>{}
+	lan := &amp;<i class="t">Customer</i>{<i class="t">Party</i>{<i class="s">&quot;Khách Lan&quot;</i>, desk}}
+	coBa := &amp;<i class="t">Restaurant</i>{<i class="t">Party</i>{<i class="s">&quot;Quán Cô Ba&quot;</i>, desk}}
+	nam := &amp;<i class="t">Driver</i>{<i class="t">Party</i>{<i class="s">&quot;Tài xế Nam&quot;</i>, desk}}
+	ha := &amp;<i class="t">Driver</i>{<i class="t">Party</i>{<i class="s">&quot;Tài xế Hà&quot;</i>, desk}}
+	desk.customer, desk.restaurant, desk.free = lan, coBa, []*<i class="t">Driver</i>{nam, ha}
+
+	lan.<i class="t">Order</i>(<i class="s">&quot;bún bò&quot;</i>)
+	nam.<i class="t">BreakDown</i>()
+	coBa.<i class="t">OutOfStock</i>()
+
+	lan.<i class="t">Order</i>(<i class="s">&quot;cơm tấm&quot;</i>)
+	lan.<i class="t">Cancel</i>()
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách Lan đặt bún bò
+  Quán Cô Ba: bắt đầu nấu bún bò
+  Tài xế Nam: tới quán lấy món
+Tài xế Nam báo hỏng xe
+  Tài xế Hà: tới quán lấy món
+  Khách Lan: người giao mới: Tài xế Hà
+Quán Cô Ba báo hết món
+  Khách Lan: được hoàn tiền
+  Tài xế Hà: quay về, chờ đơn khác
+Khách Lan đặt cơm tấm
+  Quán Cô Ba: bắt đầu nấu cơm tấm
+  Tài xế Hà: tới quán lấy món
+Khách Lan hủy đơn
+  Quán Cô Ba: ngừng nấu
+  Tài xế Hà: quay về, chờ đơn khác</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/08-mediator/go">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

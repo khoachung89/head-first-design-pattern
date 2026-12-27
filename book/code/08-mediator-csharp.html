@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mediator: Người điều phối, C# · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Mediator design pattern in C#, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p2">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../08-mediator.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 2 · Chương 8</small><h1>Mediator<span>C#</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/08-mediator-java.html">Java</a><a href="../code/08-mediator-csharp.html" aria-current="page">C#</a><a href="../code/08-mediator-python.html">Python</a><a href="../code/08-mediator-typescript.html">TypeScript</a><a href="../code/08-mediator-go.html">Go</a><a href="../code/08-mediator-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần .NET 10 trở lên. Trong thư mục <code>chapters/08-mediator/csharp</code>, chạy <code>dotnet run main.cs</code>.</p>
+<figure class="code"><figcaption>main.cs</figcaption><pre tabindex="0"><code>#:property <i class="t">PublishAot</i>=<i class="k">false</i>
+<i class="c">// Món Tới: khách, quán và tài xế nói chuyện qua bàn điều phối. Chạy: dotnet run main.cs</i>
+<i class="t">Console</i>.<i class="t">OutputEncoding</i> = <i class="t">System</i>.<i class="t">Text</i>.<i class="t">Encoding</i>.<i class="t">UTF8</i>;
+
+<i class="k">var</i> desk = <i class="k">new</i> <i class="t">DispatchDesk</i>();
+<i class="k">var</i> lan = <i class="k">new</i> <i class="t">Customer</i>(<i class="s">&quot;Khách Lan&quot;</i>, desk);
+<i class="k">var</i> coBa = <i class="k">new</i> <i class="t">Restaurant</i>(<i class="s">&quot;Quán Cô Ba&quot;</i>, desk);
+<i class="k">var</i> nam = <i class="k">new</i> <i class="t">Driver</i>(<i class="s">&quot;Tài xế Nam&quot;</i>, desk);
+<i class="k">var</i> ha = <i class="k">new</i> <i class="t">Driver</i>(<i class="s">&quot;Tài xế Hà&quot;</i>, desk);
+desk.<i class="t">Connect</i>(lan, coBa, nam, ha);
+
+lan.<i class="t">Order</i>(<i class="s">&quot;bún bò&quot;</i>);
+nam.<i class="t">BreakDown</i>();
+coBa.<i class="t">OutOfStock</i>();
+
+lan.<i class="t">Order</i>(<i class="s">&quot;cơm tấm&quot;</i>);
+lan.<i class="t">Cancel</i>();
+
+<i class="c">// Những việc một bên được phép báo. Chỉ báo chuyện của mình, không bảo ai phải làm gì.</i>
+<i class="k">interface</i> <i class="t">IDispatch</i>
+{
+    <i class="k">void</i> <i class="t">Placed</i>(<i class="k">string</i> dish);
+    <i class="k">void</i> <i class="t">DriverLost</i>(<i class="t">Driver</i> from);
+    <i class="k">void</i> <i class="t">Cancelled</i>(<i class="t">Party</i> from);
+}
+
+<i class="k">abstract</i> <i class="k">class</i> <i class="t">Party</i>(<i class="k">string</i> name, <i class="t">IDispatch</i> desk)
+{
+    <i class="k">public</i> <i class="k">string</i> <i class="t">Name</i> =&gt; name;
+    <i class="k">protected</i> <i class="t">IDispatch</i> <i class="t">Desk</i> =&gt; desk;                   <i class="c">// người quen duy nhất</i>
+
+    <i class="k">public</i> <i class="k">abstract</i> <i class="k">void</i> <i class="t">OrderCancelled</i>();
+    <i class="k">protected</i> <i class="k">void</i> <i class="t">Does</i>(<i class="k">string</i> what) =&gt; <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;  {name}: {what}&quot;</i>);
+    <i class="k">protected</i> <i class="k">void</i> <i class="t">Says</i>(<i class="k">string</i> what) =&gt; <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;{name} {what}&quot;</i>);
+}
+
+<i class="k">class</i> <i class="t">Customer</i>(<i class="k">string</i> name, <i class="t">IDispatch</i> desk) : <i class="t">Party</i>(name, desk)
+{
+    <i class="k">public</i> <i class="k">void</i> <i class="t">Order</i>(<i class="k">string</i> dish) { <i class="t">Says</i>(<i class="s">$&quot;đặt {dish}&quot;</i>); <i class="t">Desk</i>.<i class="t">Placed</i>(dish); }
+    <i class="k">public</i> <i class="k">void</i> <i class="t">Cancel</i>() { <i class="t">Says</i>(<i class="s">&quot;hủy đơn&quot;</i>); <i class="t">Desk</i>.<i class="t">Cancelled</i>(<i class="k">this</i>); }
+    <i class="k">public</i> <i class="k">void</i> <i class="t">DriverChanged</i>(<i class="k">string</i> driver) =&gt; <i class="t">Does</i>(<i class="s">$&quot;người giao mới: {driver}&quot;</i>);
+    <i class="k">public</i> <i class="k">override</i> <i class="k">void</i> <i class="t">OrderCancelled</i>() =&gt; <i class="t">Does</i>(<i class="s">&quot;được hoàn tiền&quot;</i>);
+}
+
+<i class="k">class</i> <i class="t">Restaurant</i>(<i class="k">string</i> name, <i class="t">IDispatch</i> desk) : <i class="t">Party</i>(name, desk)
+{
+    <i class="k">public</i> <i class="k">void</i> <i class="t">OutOfStock</i>() { <i class="t">Says</i>(<i class="s">&quot;báo hết món&quot;</i>); <i class="t">Desk</i>.<i class="t">Cancelled</i>(<i class="k">this</i>); }
+    <i class="k">public</i> <i class="k">void</i> <i class="t">Cook</i>(<i class="k">string</i> dish) =&gt; <i class="t">Does</i>(<i class="s">$&quot;bắt đầu nấu {dish}&quot;</i>);
+    <i class="k">public</i> <i class="k">override</i> <i class="k">void</i> <i class="t">OrderCancelled</i>() =&gt; <i class="t">Does</i>(<i class="s">&quot;ngừng nấu&quot;</i>);
+}
+
+<i class="k">class</i> <i class="t">Driver</i>(<i class="k">string</i> name, <i class="t">IDispatch</i> desk) : <i class="t">Party</i>(name, desk)
+{
+    <i class="k">public</i> <i class="k">void</i> <i class="t">BreakDown</i>() { <i class="t">Says</i>(<i class="s">&quot;báo hỏng xe&quot;</i>); <i class="t">Desk</i>.<i class="t">DriverLost</i>(<i class="k">this</i>); }
+    <i class="k">public</i> <i class="k">void</i> <i class="t">PickUp</i>() =&gt; <i class="t">Does</i>(<i class="s">&quot;tới quán lấy món&quot;</i>);
+    <i class="k">public</i> <i class="k">override</i> <i class="k">void</i> <i class="t">OrderCancelled</i>() =&gt; <i class="t">Does</i>(<i class="s">&quot;quay về, chờ đơn khác&quot;</i>);
+}
+
+<i class="c">// Nơi duy nhất biết đủ mọi bên và luật phối hợp. Để ngắn, mỗi lúc chỉ lo một đơn.</i>
+<i class="k">class</i> <i class="t">DispatchDesk</i> : <i class="t">IDispatch</i>
+{
+    <i class="k">private</i> <i class="k">readonly</i> <i class="t">Queue</i>&lt;<i class="t">Driver</i>&gt; free = <i class="k">new</i>();
+    <i class="k">private</i> <i class="t">Customer</i>? customer;
+    <i class="k">private</i> <i class="t">Restaurant</i>? restaurant;
+    <i class="k">private</i> <i class="t">Driver</i>? driver;                             <i class="c">// null khi chưa tìm được ai</i>
+
+    <i class="k">public</i> <i class="k">void</i> <i class="t">Connect</i>(<i class="t">Customer</i> c, <i class="t">Restaurant</i> r, <i class="k">params</i> <i class="t">Driver</i>[] drivers)
+    {
+        (customer, restaurant) = (c, r);
+        <i class="k">foreach</i> (<i class="k">var</i> d <i class="k">in</i> drivers) free.<i class="t">Enqueue</i>(d);
+    }
+
+    <i class="k">public</i> <i class="k">void</i> <i class="t">Placed</i>(<i class="k">string</i> dish)
+    {
+        restaurant?.<i class="t">Cook</i>(dish);
+        <i class="t">AssignDriver</i>();
+    }
+
+    <i class="k">public</i> <i class="k">void</i> <i class="t">DriverLost</i>(<i class="t">Driver</i> from)
+    {
+        <i class="k">if</i> (from != driver) <i class="k">return</i>;                     <i class="c">// người này không giữ đơn nào</i>
+        <i class="t">AssignDriver</i>();
+        <i class="k">if</i> (driver != <i class="k">null</i>) customer?.<i class="t">DriverChanged</i>(driver.<i class="t">Name</i>);
+    }
+
+    <i class="k">public</i> <i class="k">void</i> <i class="t">Cancelled</i>(<i class="t">Party</i> from)
+    {
+        <i class="k">if</i> (from != customer) customer?.<i class="t">OrderCancelled</i>();
+        <i class="k">if</i> (from != restaurant) restaurant?.<i class="t">OrderCancelled</i>();
+        <i class="k">if</i> (driver == <i class="k">null</i>) <i class="k">return</i>;
+        driver.<i class="t">OrderCancelled</i>();
+        free.<i class="t">Enqueue</i>(driver);
+        driver = <i class="k">null</i>;
+    }
+
+    <i class="k">private</i> <i class="k">void</i> <i class="t">AssignDriver</i>()
+    {
+        driver = free.<i class="t">TryDequeue</i>(<i class="k">out</i> <i class="k">var</i> next) ? next : <i class="k">null</i>;
+        driver?.<i class="t">PickUp</i>();
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách Lan đặt bún bò
+  Quán Cô Ba: bắt đầu nấu bún bò
+  Tài xế Nam: tới quán lấy món
+Tài xế Nam báo hỏng xe
+  Tài xế Hà: tới quán lấy món
+  Khách Lan: người giao mới: Tài xế Hà
+Quán Cô Ba báo hết món
+  Khách Lan: được hoàn tiền
+  Tài xế Hà: quay về, chờ đơn khác
+Khách Lan đặt cơm tấm
+  Quán Cô Ba: bắt đầu nấu cơm tấm
+  Tài xế Hà: tới quán lấy món
+Khách Lan hủy đơn
+  Quán Cô Ba: ngừng nấu
+  Tài xế Hà: quay về, chờ đơn khác</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/08-mediator/csharp">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

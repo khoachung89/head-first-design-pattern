@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interpreter: Bộ thông dịch, Java · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Interpreter design pattern in Java, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../23-interpreter.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 23</small><h1>Interpreter<span>Java</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/23-interpreter-java.html" aria-current="page">Java</a><a href="../code/23-interpreter-csharp.html">C#</a><a href="../code/23-interpreter-python.html">Python</a><a href="../code/23-interpreter-typescript.html">TypeScript</a><a href="../code/23-interpreter-go.html">Go</a><a href="../code/23-interpreter-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần JDK 21 trở lên. Trong thư mục <code>chapters/23-interpreter/java</code>, chạy <code>java Main.java</code>.</p>
+<figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">import</i> java.util.<i class="t">List</i>;
+<i class="k">import</i> java.util.<i class="t">Map</i>;
+<i class="k">import</i> java.util.function.<i class="t">Function</i>;
+<i class="k">import</i> java.util.function.<i class="t">ToIntFunction</i>;
+
+<i class="c">// Món Tới: luật khuyến mãi viết bằng câu ngắn, dùng Interpreter. Chạy: java Main.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Main</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">Order</i> a = <i class="k">new</i> <i class="t">Order</i>(<i class="n">180_000</i>, <i class="n">2</i>, <i class="s">&quot;Q1&quot;</i>, <i class="s">&quot;thường&quot;</i>);
+        <i class="t">Order</i> b = <i class="k">new</i> <i class="t">Order</i>(<i class="n">120_000</i>, <i class="n">3</i>, <i class="s">&quot;Q3&quot;</i>, <i class="s">&quot;vàng&quot;</i>);
+
+        <i class="t">List</i>&lt;<i class="t">String</i>&gt; sentences = <i class="t">List</i>.of(           <i class="c">// thật ra đọc từ cơ sở dữ liệu</i>
+            <i class="s">&quot;tổng &gt;= 150000 và khu = Q1&quot;</i>,
+            <i class="s">&quot;hạng = vàng hoặc tổng &gt;= 150000 và khu = Q1&quot;</i>,
+            <i class="s">&quot;(hạng = vàng hoặc tổng &gt;= 150000) và khu = Q1&quot;</i>,
+            <i class="s">&quot;tuổi &gt;= 18&quot;</i>);
+
+        <i class="k">for</i> (<i class="t">String</i> s : sentences) {
+            <i class="t">System</i>.out.println(s);
+            <i class="k">try</i> {
+                <i class="t">Rule</i> rule = <i class="t">Parser</i>.parse(s);        <i class="c">// đọc một lần, dùng cho mọi đơn</i>
+                <i class="t">System</i>.out.println(<i class="s">&quot;  đơn A: &quot;</i> + (rule.matches(a) ? <i class="s">&quot;được giảm&quot;</i> : <i class="s">&quot;không&quot;</i>));
+                <i class="t">System</i>.out.println(<i class="s">&quot;  đơn B: &quot;</i> + (rule.matches(b) ? <i class="s">&quot;được giảm&quot;</i> : <i class="s">&quot;không&quot;</i>));
+            } <i class="k">catch</i> (<i class="t">RuleException</i> e) {
+                <i class="t">System</i>.out.println(<i class="s">&quot;  luật sai: &quot;</i> + e.getMessage());
+            }
+        }
+    }
+}
+
+<i class="k">record</i> <i class="t">Order</i>(<i class="k">int</i> total, <i class="k">int</i> km, <i class="t">String</i> area, <i class="t">String</i> rank) {}
+
+<i class="k">class</i> <i class="t">RuleException</i> <i class="k">extends</i> <i class="t">RuntimeException</i> {
+    <i class="t">RuleException</i>(<i class="t">String</i> message) { <i class="k">super</i>(message); }
+}
+
+<i class="c">/** Một luật, hoặc một mẩu của luật. Tất cả trả lời cùng một câu hỏi. */</i>
+<i class="k">interface</i> <i class="t">Rule</i> {
+    <i class="k">boolean</i> matches(<i class="t">Order</i> order);
+}
+
+<i class="c">/** Lá: lấy một con số của đơn rồi so với một mức. */</i>
+<i class="k">record</i> <i class="t">AtLeast</i>(<i class="t">ToIntFunction</i>&lt;<i class="t">Order</i>&gt; read, <i class="k">int</i> min) <i class="k">implements</i> <i class="t">Rule</i> {
+    <i class="k">public</i> <i class="k">boolean</i> matches(<i class="t">Order</i> o) { <i class="k">return</i> read.applyAsInt(o) &gt;= min; }
+}
+
+<i class="c">/** Lá: lấy một mẩu chữ của đơn rồi so. */</i>
+<i class="k">record</i> <i class="t">Is</i>(<i class="t">Function</i>&lt;<i class="t">Order</i>, <i class="t">String</i>&gt; read, <i class="t">String</i> text) <i class="k">implements</i> <i class="t">Rule</i> {
+    <i class="k">public</i> <i class="k">boolean</i> matches(<i class="t">Order</i> o) { <i class="k">return</i> read.apply(o).equals(text); }
+}
+
+<i class="k">record</i> <i class="t">And</i>(<i class="t">Rule</i> left, <i class="t">Rule</i> right) <i class="k">implements</i> <i class="t">Rule</i> {
+    <i class="k">public</i> <i class="k">boolean</i> matches(<i class="t">Order</i> o) { <i class="k">return</i> left.matches(o) &amp;&amp; right.matches(o); }
+}
+
+<i class="k">record</i> <i class="t">Or</i>(<i class="t">Rule</i> left, <i class="t">Rule</i> right) <i class="k">implements</i> <i class="t">Rule</i> {
+    <i class="k">public</i> <i class="k">boolean</i> matches(<i class="t">Order</i> o) { <i class="k">return</i> left.matches(o) || right.matches(o); }
+}
+
+<i class="c">/**
+ * luật      = nhóm { &quot;hoặc&quot; nhóm }
+ * nhóm      = điều kiện { &quot;và&quot; điều kiện }
+ * điều kiện = &quot;(&quot; luật &quot;)&quot; | trường &quot;&gt;=&quot; số | trường &quot;=&quot; chữ
+ */</i>
+<i class="k">class</i> <i class="t">Parser</i> {
+    <i class="c">// Chỉ những trường có trong hai bảng này mới được viết trong luật.</i>
+    <i class="k">private</i> <i class="k">static</i> <i class="k">final</i> <i class="t">Map</i>&lt;<i class="t">String</i>, <i class="t">ToIntFunction</i>&lt;<i class="t">Order</i>&gt;&gt; <i class="t">NUMBERS</i> =
+        <i class="t">Map</i>.of(<i class="s">&quot;tổng&quot;</i>, <i class="t">Order</i>::total, <i class="s">&quot;km&quot;</i>, <i class="t">Order</i>::km);
+    <i class="k">private</i> <i class="k">static</i> <i class="k">final</i> <i class="t">Map</i>&lt;<i class="t">String</i>, <i class="t">Function</i>&lt;<i class="t">Order</i>, <i class="t">String</i>&gt;&gt; <i class="t">TEXTS</i> =
+        <i class="t">Map</i>.of(<i class="s">&quot;khu&quot;</i>, <i class="t">Order</i>::area, <i class="s">&quot;hạng&quot;</i>, <i class="t">Order</i>::rank);
+
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i>[] words;
+    <i class="k">private</i> <i class="k">int</i> at = <i class="n">0</i>;                             <i class="c">// chữ sắp đọc</i>
+
+    <i class="k">private</i> <i class="t">Parser</i>(<i class="t">String</i> s) {
+        words = s.replace(<i class="s">&quot;(&quot;</i>, <i class="s">&quot; ( &quot;</i>).replace(<i class="s">&quot;)&quot;</i>, <i class="s">&quot; ) &quot;</i>).strip().split(<i class="s">&quot;\\s+&quot;</i>);
+    }
+
+    <i class="k">static</i> <i class="t">Rule</i> parse(<i class="t">String</i> sentence) {
+        <i class="t">Parser</i> p = <i class="k">new</i> <i class="t">Parser</i>(sentence);
+        <i class="t">Rule</i> rule = p.rule();
+        <i class="k">if</i> (p.at &lt; p.words.length) <i class="k">throw</i> <i class="k">new</i> <i class="t">RuleException</i>(<i class="s">&quot;thừa \&quot;&quot;</i> + p.words[p.at] + <i class="s">&quot;\&quot;&quot;</i>);
+        <i class="k">return</i> rule;
+    }
+
+    <i class="k">private</i> <i class="t">Rule</i> rule() {
+        <i class="t">Rule</i> left = group();
+        <i class="k">while</i> (take(<i class="s">&quot;hoặc&quot;</i>)) left = <i class="k">new</i> <i class="t">Or</i>(left, group());
+        <i class="k">return</i> left;
+    }
+
+    <i class="k">private</i> <i class="t">Rule</i> group() {
+        <i class="t">Rule</i> left = condition();
+        <i class="k">while</i> (take(<i class="s">&quot;và&quot;</i>)) left = <i class="k">new</i> <i class="t">And</i>(left, condition());
+        <i class="k">return</i> left;
+    }
+
+    <i class="k">private</i> <i class="t">Rule</i> condition() {
+        <i class="k">if</i> (take(<i class="s">&quot;(&quot;</i>)) {
+            <i class="t">Rule</i> inside = rule();
+            <i class="k">if</i> (!take(<i class="s">&quot;)&quot;</i>)) <i class="k">throw</i> <i class="k">new</i> <i class="t">RuleException</i>(<i class="s">&quot;thiếu dấu )&quot;</i>);
+            <i class="k">return</i> inside;
+        }
+        <i class="t">String</i> field = next(), op = next(), value = next();
+        <i class="k">if</i> (<i class="t">NUMBERS</i>.containsKey(field) &amp;&amp; op.equals(<i class="s">&quot;&gt;=&quot;</i>)) {
+            <i class="k">if</i> (!value.matches(<i class="s">&quot;[0-9]{1,9}&quot;</i>))
+                <i class="k">throw</i> <i class="k">new</i> <i class="t">RuleException</i>(<i class="s">&quot;\&quot;&quot;</i> + value + <i class="s">&quot;\&quot; không phải là số&quot;</i>);
+            <i class="k">return</i> <i class="k">new</i> <i class="t">AtLeast</i>(<i class="t">NUMBERS</i>.get(field), <i class="t">Integer</i>.parseInt(value));
+        }
+        <i class="k">if</i> (<i class="t">TEXTS</i>.containsKey(field) &amp;&amp; op.equals(<i class="s">&quot;=&quot;</i>)) <i class="k">return</i> <i class="k">new</i> <i class="t">Is</i>(<i class="t">TEXTS</i>.get(field), value);
+        <i class="k">throw</i> <i class="k">new</i> <i class="t">RuleException</i>(<i class="s">&quot;không hiểu \&quot;&quot;</i> + field + <i class="s">&quot; &quot;</i> + op + <i class="s">&quot;\&quot;&quot;</i>);
+    }
+
+    <i class="k">private</i> <i class="k">boolean</i> take(<i class="t">String</i> word) {             <i class="c">// đúng chữ đang chờ thì đi tiếp</i>
+        <i class="k">if</i> (at == words.length || !words[at].equals(word)) <i class="k">return</i> <i class="k">false</i>;
+        at++;
+        <i class="k">return</i> <i class="k">true</i>;
+    }
+
+    <i class="k">private</i> <i class="t">String</i> next() {
+        <i class="k">if</i> (at == words.length) <i class="k">throw</i> <i class="k">new</i> <i class="t">RuleException</i>(<i class="s">&quot;câu chưa viết hết&quot;</i>);
+        <i class="k">return</i> words[at++];
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>tổng &gt;= 150000 và khu = Q1
+  đơn A: được giảm
+  đơn B: không
+hạng = vàng hoặc tổng &gt;= 150000 và khu = Q1
+  đơn A: được giảm
+  đơn B: được giảm
+(hạng = vàng hoặc tổng &gt;= 150000) và khu = Q1
+  đơn A: được giảm
+  đơn B: không
+tuổi &gt;= 18
+  luật sai: không hiểu &quot;tuổi &gt;=&quot;</code></pre></figure>
+<h2>Bản đầu tiên, trước khi dùng mẫu</h2><figure class="code"><figcaption>Before.java</figcaption><pre tabindex="0"><code><i class="c">// Món Tới, bản đầu tiên: luật khuyến mãi nằm trong code. Chạy: java Before.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Before</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">Order</i> order = <i class="k">new</i> <i class="t">Order</i>(<i class="n">180_000</i>, <i class="s">&quot;Q1&quot;</i>, <i class="s">&quot;thường&quot;</i>);
+
+        <i class="c">// Nhân viên vừa hạ mức từ 200.000đ xuống 150.000đ trên trang quản trị.</i>
+        <i class="t">Campaign</i> lunch = <i class="k">new</i> <i class="t">Campaign</i>(<i class="s">&quot;TRUA-Q1&quot;</i>, <i class="s">&quot;tổng &gt;= 150000 và khu = Q1&quot;</i>);
+
+        <i class="t">System</i>.out.println(<i class="s">&quot;Trang quản trị ghi: &quot;</i> + lunch.description());
+        <i class="t">System</i>.out.println(<i class="s">&quot;Đơn &quot;</i> + order.total() + <i class="s">&quot;đ ở &quot;</i> + order.area() + <i class="s">&quot;: &quot;</i>
+            + (<i class="t">Promotions</i>.applies(lunch, order) ? <i class="s">&quot;được giảm&quot;</i> : <i class="s">&quot;không được giảm&quot;</i>));
+    }
+}
+
+<i class="k">record</i> <i class="t">Order</i>(<i class="k">int</i> total, <i class="t">String</i> area, <i class="t">String</i> rank) {}
+
+<i class="c">/** description chỉ là chữ cho người đọc. Chương trình không hiểu nó. */</i>
+<i class="k">record</i> <i class="t">Campaign</i>(<i class="t">String</i> code, <i class="t">String</i> description) {}
+
+<i class="k">class</i> <i class="t">Promotions</i> {
+    <i class="k">static</i> <i class="k">boolean</i> applies(<i class="t">Campaign</i> c, <i class="t">Order</i> o) {
+        <i class="k">return</i> <i class="k">switch</i> (c.code()) {
+            <i class="k">case</i> <i class="s">&quot;TRUA-Q1&quot;</i> -&gt; o.total() &gt;= <i class="n">200_000</i> &amp;&amp; o.area().equals(<i class="s">&quot;Q1&quot;</i>);
+            <i class="k">case</i> <i class="s">&quot;HANG-VANG&quot;</i> -&gt; o.rank().equals(<i class="s">&quot;vàng&quot;</i>);
+            <i class="k">default</i> -&gt; <i class="k">false</i>;
+        };
+    }
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Trang quản trị ghi: tổng &gt;= 150000 và khu = Q1
+Đơn 180000đ ở Q1: không được giảm</code></pre></figure>
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/23-interpreter/java">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

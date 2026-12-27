@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chain of Responsibility: Chuỗi trách nhiệm, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Chain of Responsibility design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p2">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../09-chain-of-responsibility.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 2 · Chương 9</small><h1>Chain of Responsibility<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/09-chain-of-responsibility-java.html">Java</a><a href="../code/09-chain-of-responsibility-csharp.html">C#</a><a href="../code/09-chain-of-responsibility-python.html">Python</a><a href="../code/09-chain-of-responsibility-typescript.html">TypeScript</a><a href="../code/09-chain-of-responsibility-go.html">Go</a><a href="../code/09-chain-of-responsibility-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/09-chain-of-responsibility/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: kiểm tra đơn bằng một chuỗi bước. Chạy: rustc main.rs &amp;&amp; ./main</i>
+<i class="k">use</i> std::cell::<i class="t">RefCell</i>;
+<i class="k">use</i> std::collections::<i class="t">HashSet</i>;
+
+<i class="k">struct</i> <i class="t">Order</i> {
+    code: &amp;'static <i class="k">str</i>,
+    items: <i class="k">u32</i>,
+    hour: <i class="k">u32</i>,
+    area: &amp;'static <i class="k">str</i>,
+    voucher: <i class="t">Option</i>&lt;&amp;'static <i class="k">str</i>&gt;,
+}
+
+<i class="c">/// Err mang theo lý do từ chối.</i>
+<i class="k">type</i> <i class="t">Reply</i> = <i class="t">Result</i>&lt;(), <i class="t">String</i>&gt;;
+
+<i class="k">trait</i> <i class="t">Step</i> {
+    <i class="k">fn</i> handle(&amp;<i class="k">self</i>, order: &amp;<i class="t">Order</i>, next: <i class="t">Next</i>) -&gt; <i class="t">Reply</i>;
+}
+
+<i class="c">/// Phần chuỗi chưa chạy. `pass` tiêu thụ nó, nên không bước nào gọi tiếp được hai lần.</i>
+<i class="k">struct</i> <i class="t">Next</i>&lt;'a&gt;(&amp;'a [<i class="t">Box</i>&lt;<i class="k">dyn</i> <i class="t">Step</i> + 'a&gt;]);
+
+<i class="k">impl</i> <i class="t">Next</i>&lt;'_&gt; {
+    <i class="k">fn</i> pass(<i class="k">self</i>, order: &amp;<i class="t">Order</i>) -&gt; <i class="t">Reply</i> {
+        <i class="k">match</i> <i class="k">self</i>.<i class="n">0</i> {
+            [] =&gt; <i class="t">Ok</i>(()), <i class="c">// hết chuỗi: nhận đơn</i>
+            [first, rest @ ..] =&gt; first.handle(order, <i class="t">Next</i>(rest)),
+        }
+    }
+}
+
+<i class="k">struct</i> <i class="t">NotEmpty</i>;
+<i class="k">impl</i> <i class="t">Step</i> <i class="k">for</i> <i class="t">NotEmpty</i> {
+    <i class="k">fn</i> handle(&amp;<i class="k">self</i>, o: &amp;<i class="t">Order</i>, next: <i class="t">Next</i>) -&gt; <i class="t">Reply</i> {
+        <i class="k">if</i> o.items == <i class="n">0</i> {
+            <i class="k">return</i> <i class="t">Err</i>(<i class="s">&quot;giỏ đang trống&quot;</i>.into());
+        }
+        next.pass(o)
+    }
+}
+
+<i class="k">struct</i> <i class="t">RestaurantOpen</i>(std::ops::<i class="t">Range</i>&lt;<i class="k">u32</i>&gt;);
+<i class="k">impl</i> <i class="t">Step</i> <i class="k">for</i> <i class="t">RestaurantOpen</i> {
+    <i class="k">fn</i> handle(&amp;<i class="k">self</i>, o: &amp;<i class="t">Order</i>, next: <i class="t">Next</i>) -&gt; <i class="t">Reply</i> {
+        <i class="k">if</i> !<i class="k">self</i>.<i class="n">0</i>.contains(&amp;o.hour) {
+            <i class="k">return</i> <i class="t">Err</i>(<i class="s">&quot;quán đã đóng cửa&quot;</i>.into());
+        }
+        next.pass(o)
+    }
+}
+
+<i class="k">struct</i> <i class="t">InArea</i>(&amp;'static [&amp;'static <i class="k">str</i>]);
+<i class="k">impl</i> <i class="t">Step</i> <i class="k">for</i> <i class="t">InArea</i> {
+    <i class="k">fn</i> handle(&amp;<i class="k">self</i>, o: &amp;<i class="t">Order</i>, next: <i class="t">Next</i>) -&gt; <i class="t">Reply</i> {
+        <i class="k">if</i> !<i class="k">self</i>.<i class="n">0</i>.contains(&amp;o.area) {
+            <i class="k">return</i> <i class="t">Err</i>(<i class="s">&quot;ngoài vùng giao&quot;</i>.into());
+        }
+        next.pass(o)
+    }
+}
+
+<i class="c">/// Hai chuỗi dùng chung một tập voucher, nên giữ tham chiếu tới RefCell.</i>
+<i class="k">struct</i> <i class="t">UseVoucher</i>&lt;'a&gt;(&amp;'a <i class="t">RefCell</i>&lt;<i class="t">HashSet</i>&lt;&amp;'static <i class="k">str</i>&gt;&gt;);
+<i class="k">impl</i> <i class="t">Step</i> <i class="k">for</i> <i class="t">UseVoucher</i>&lt;'_&gt; {
+    <i class="k">fn</i> handle(&amp;<i class="k">self</i>, o: &amp;<i class="t">Order</i>, next: <i class="t">Next</i>) -&gt; <i class="t">Reply</i> {
+        <i class="k">let</i> <i class="t">Some</i>(voucher) = o.voucher <i class="k">else</i> { <i class="k">return</i> next.pass(o) };
+        <i class="k">if</i> !<i class="k">self</i>.<i class="n">0</i>.borrow().contains(voucher) {
+            <i class="k">return</i> <i class="t">Err</i>(format!(<i class="s">&quot;voucher {voucher} không còn dùng được&quot;</i>));
+        }
+        next.pass(o)?; <i class="c">// bị từ chối thì dừng ở đây, voucher còn nguyên</i>
+        <i class="k">self</i>.<i class="n">0</i>.borrow_mut().remove(voucher);
+        <i class="t">Ok</i>(())
+    }
+}
+
+<i class="c">/// Không chặn ai. Đứng đầu chuỗi nên thấy câu trả lời cuối cùng của mọi đơn.</i>
+<i class="k">struct</i> <i class="t">Log</i>;
+<i class="k">impl</i> <i class="t">Step</i> <i class="k">for</i> <i class="t">Log</i> {
+    <i class="k">fn</i> handle(&amp;<i class="k">self</i>, o: &amp;<i class="t">Order</i>, next: <i class="t">Next</i>) -&gt; <i class="t">Reply</i> {
+        <i class="k">let</i> reply = next.pass(o);
+        <i class="k">match</i> &amp;reply {
+            <i class="t">Ok</i>(()) =&gt; println!(<i class="s">&quot;{}: nhận đơn&quot;</i>, o.code),
+            <i class="t">Err</i>(why) =&gt; println!(<i class="s">&quot;{}: từ chối, {why}&quot;</i>, o.code),
+        }
+        reply
+    }
+}
+
+<i class="k">fn</i> main() {
+    <i class="k">let</i> live = <i class="t">RefCell</i>::new(<i class="t">HashSet</i>::from([<i class="s">&quot;GIAM20&quot;</i>])); <i class="c">// voucher còn dùng được</i>
+    <i class="k">let</i> order = |code, items, hour, area, voucher| <i class="t">Order</i> { code, items, hour, area, voucher };
+
+    <i class="k">let</i> delivery: <i class="t">Vec</i>&lt;<i class="t">Box</i>&lt;<i class="k">dyn</i> <i class="t">Step</i> + '_&gt;&gt; = vec![
+        <i class="t">Box</i>::new(<i class="t">Log</i>),
+        <i class="t">Box</i>::new(<i class="t">NotEmpty</i>),
+        <i class="t">Box</i>::new(<i class="t">RestaurantOpen</i>(<i class="n">7</i>..<i class="n">22</i>)),
+        <i class="t">Box</i>::new(<i class="t">InArea</i>(&amp;[<i class="s">&quot;Quận 1&quot;</i>, <i class="s">&quot;Quận 3&quot;</i>])),
+        <i class="t">Box</i>::new(<i class="t">UseVoucher</i>(&amp;live)),
+    ];
+    <i class="k">for</i> o <i class="k">in</i> [
+        order(<i class="s">&quot;D-21&quot;</i>, <i class="n">0</i>, <i class="n">12</i>, <i class="s">&quot;Quận 1&quot;</i>, <i class="t">None</i>),
+        order(<i class="s">&quot;D-22&quot;</i>, <i class="n">2</i>, <i class="n">23</i>, <i class="s">&quot;Quận 1&quot;</i>, <i class="t">None</i>),
+        order(<i class="s">&quot;D-23&quot;</i>, <i class="n">2</i>, <i class="n">12</i>, <i class="s">&quot;Thủ Đức&quot;</i>, <i class="t">Some</i>(<i class="s">&quot;GIAM20&quot;</i>)),
+        order(<i class="s">&quot;D-23&quot;</i>, <i class="n">2</i>, <i class="n">12</i>, <i class="s">&quot;Quận 3&quot;</i>, <i class="t">Some</i>(<i class="s">&quot;GIAM20&quot;</i>)), <i class="c">// sửa địa chỉ</i>
+        order(<i class="s">&quot;D-24&quot;</i>, <i class="n">2</i>, <i class="n">12</i>, <i class="s">&quot;Quận 1&quot;</i>, <i class="t">Some</i>(<i class="s">&quot;TET&quot;</i>)),
+    ] {
+        <i class="k">let</i> _ = <i class="t">Next</i>(&amp;delivery).pass(&amp;o); <i class="c">// Log đã in câu trả lời</i>
+    }
+
+    <i class="c">// Khách tự tới lấy: cùng các bước, chỉ bỏ vùng giao.</i>
+    <i class="k">let</i> pickup: <i class="t">Vec</i>&lt;<i class="t">Box</i>&lt;<i class="k">dyn</i> <i class="t">Step</i> + '_&gt;&gt; = vec![
+        <i class="t">Box</i>::new(<i class="t">Log</i>),
+        <i class="t">Box</i>::new(<i class="t">NotEmpty</i>),
+        <i class="t">Box</i>::new(<i class="t">RestaurantOpen</i>(<i class="n">7</i>..<i class="n">22</i>)),
+        <i class="t">Box</i>::new(<i class="t">UseVoucher</i>(&amp;live)),
+    ];
+    <i class="k">let</i> _ = <i class="t">Next</i>(&amp;pickup).pass(&amp;order(<i class="s">&quot;D-25&quot;</i>, <i class="n">1</i>, <i class="n">12</i>, <i class="s">&quot;Thủ Đức&quot;</i>, <i class="t">None</i>));
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>D-21: từ chối, giỏ đang trống
+D-22: từ chối, quán đã đóng cửa
+D-23: từ chối, ngoài vùng giao
+D-23: nhận đơn
+D-24: từ chối, voucher TET không còn dùng được
+D-25: nhận đơn</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/09-chain-of-responsibility/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

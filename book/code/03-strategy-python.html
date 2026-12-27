@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strategy: Chiến lược, Python · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Strategy design pattern in Python, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p1">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../03-strategy.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 1 · Chương 3</small><h1>Strategy<span>Python</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/03-strategy-java.html">Java</a><a href="../code/03-strategy-csharp.html">C#</a><a href="../code/03-strategy-python.html" aria-current="page">Python</a><a href="../code/03-strategy-typescript.html">TypeScript</a><a href="../code/03-strategy-go.html">Go</a><a href="../code/03-strategy-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Python 3.12 trở lên. Trong thư mục <code>chapters/03-strategy/python</code>, chạy <code>python main.py</code>.</p>
+<figure class="code"><figcaption>main.py</figcaption><pre tabindex="0"><code><i class="c"># Món Tới: tính phí giao bằng Strategy. Chạy: python main.py</i>
+<i class="k">from</i> collections.abc <i class="k">import</i> <i class="t">Callable</i>
+<i class="k">from</i> dataclasses <i class="k">import</i> dataclass
+
+
+<i class="k">@dataclass</i>
+<i class="k">class</i> <i class="t">Order</i>:
+    total: int
+    km: int
+    fee_rule: <i class="s">&quot;ShippingFee&quot;</i>
+
+    <i class="k">@property</i>
+    <i class="k">def</i> fee(<i class="k">self</i>) -&gt; int:
+        <i class="k">return</i> <i class="k">self</i>.fee_rule(<i class="k">self</i>)          <i class="c"># giao việc tính cho hàm đang giữ</i>
+
+    <i class="k">@property</i>
+    <i class="k">def</i> to_pay(<i class="k">self</i>) -&gt; int:
+        <i class="k">return</i> <i class="k">self</i>.total + <i class="k">self</i>.fee
+
+
+<i class="c"># Hợp đồng: nhận một đơn, trả về phí. Hàm nào có dạng này cũng dùng được.</i>
+<i class="t">ShippingFee</i> = <i class="t">Callable</i>[[<i class="t">Order</i>], int]
+
+
+<i class="k">def</i> by_distance(order: <i class="t">Order</i>) -&gt; int:
+    <i class="s">&quot;&quot;&quot;12.000đ cho 2 km đầu, mỗi km sau đó thêm 5.000đ.&quot;&quot;&quot;</i>
+    <i class="k">return</i> <i class="n">12_000</i> + <i class="n">5_000</i> * max(<i class="n">0</i>, order.km - <i class="n">2</i>)
+
+
+<i class="k">def</i> flat_fee(amount: int) -&gt; <i class="t">ShippingFee</i>:
+    <i class="s">&quot;&quot;&quot;Một giá cho mọi quãng đường. Hàm bên trong nhớ con số amount.&quot;&quot;&quot;</i>
+    <i class="k">return</i> <i class="k">lambda</i> order: amount
+
+
+<i class="k">def</i> member_fee(order: <i class="t">Order</i>) -&gt; int:
+    <i class="s">&quot;&quot;&quot;Miễn phí khi đơn từ 100.000đ, còn lại 10.000đ.&quot;&quot;&quot;</i>
+    <i class="k">return</i> <i class="n">0</i> <i class="k">if</i> order.total &gt;= <i class="n">100_000</i> <i class="k">else</i> <i class="n">10_000</i>
+
+
+<i class="k">def</i> show(name: str, o: <i class="t">Order</i>) -&gt; <i class="k">None</i>:
+    print(<i class="s">f&quot;{name}: phí {o.fee}đ, khách trả {o.to_pay}đ&quot;</i>)
+
+
+<i class="k">if</i> __name__ == <i class="s">&quot;__main__&quot;</i>:
+    order = <i class="t">Order</i>(total=<i class="n">120_000</i>, km=<i class="n">4</i>, fee_rule=by_distance)
+    show(<i class="s">&quot;Theo quãng đường&quot;</i>, order)
+
+    order.fee_rule = flat_fee(<i class="n">15_000</i>)       <i class="c"># khu mới mở: đồng giá</i>
+    show(<i class="s">&quot;Đồng giá&quot;</i>, order)
+
+    order.fee_rule = member_fee             <i class="c"># khách là hội viên</i>
+    show(<i class="s">&quot;Hội viên&quot;</i>, order)
+
+    order.fee_rule = <i class="k">lambda</i> o: <i class="n">8_000</i> * o.km  <i class="c"># trời mưa</i>
+    show(<i class="s">&quot;Trời mưa&quot;</i>, order)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Theo quãng đường: phí 22000đ, khách trả 142000đ
+Đồng giá: phí 15000đ, khách trả 135000đ
+Hội viên: phí 0đ, khách trả 120000đ
+Trời mưa: phí 32000đ, khách trả 152000đ</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/03-strategy/python">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

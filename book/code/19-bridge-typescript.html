@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bridge: Cầu nối, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Bridge design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../19-bridge.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 19</small><h1>Bridge<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/19-bridge-java.html">Java</a><a href="../code/19-bridge-csharp.html">C#</a><a href="../code/19-bridge-python.html">Python</a><a href="../code/19-bridge-typescript.html" aria-current="page">TypeScript</a><a href="../code/19-bridge-go.html">Go</a><a href="../code/19-bridge-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/19-bridge/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: loại tin và kênh gửi nối nhau bằng Bridge. Chạy: node main.ts</i>
+
+<i class="c">// Phía kênh: đưa một dòng chữ đi, và báo lại đã tới hay chưa.</i>
+<i class="k">type</i> <i class="t">Channel</i> = (line: <i class="k">string</i>) =&gt; <i class="k">boolean</i>
+
+<i class="c">// Phía loại tin: nhận một kênh, trả về cách gửi loại tin đó qua kênh ấy.</i>
+<i class="k">type</i> <i class="t">NoticeKind</i> = (channel: <i class="t">Channel</i>) =&gt; (text: <i class="k">string</i>) =&gt; <i class="k">void</i>
+
+<i class="c">// Gửi một lần, trượt thì thôi.</i>
+<i class="k">const</i> plain: <i class="t">NoticeKind</i> = (channel) =&gt; (text) =&gt; {
+  channel(text)
+}
+
+<i class="c">// Ghi chữ KHẨN, và gửi lại tới khi khách nhận được, tối đa ba lần.</i>
+<i class="k">const</i> urgent: <i class="t">NoticeKind</i> = (channel) =&gt; (text) =&gt; {
+  <i class="k">for</i> (<i class="k">let</i> i = <i class="n">0</i>; i &lt; <i class="n">3</i>; i++) {
+    <i class="k">if</i> (channel(<i class="s">`KHẨN, ${text}`</i>)) <i class="k">return</i>
+  }
+}
+
+<i class="k">const</i> sms: <i class="t">Channel</i> = (line) =&gt; {
+  console.log(<i class="s">`  SMS: ${line}`</i>)
+  <i class="k">return</i> <i class="k">true</i>
+}
+
+<i class="k">const</i> email: <i class="t">Channel</i> = (line) =&gt; {
+  console.log(<i class="s">`  Email: ${line}`</i>)
+  <i class="k">return</i> <i class="k">true</i>
+}
+
+<i class="c">// Giả lập máy khách hay ngủ: ba lần gửi mới tới một lần.</i>
+<i class="k">function</i> createApp(): <i class="t">Channel</i> {
+  <i class="k">let</i> count = <i class="n">0</i>
+  <i class="k">return</i> (line) =&gt; {
+    <i class="k">const</i> arrived = ++count % <i class="n">3</i> === <i class="n">0</i>
+    console.log(<i class="s">`  Ứng dụng: ${line}${arrived ? '' : ' (chưa tới)'}`</i>)
+    <i class="k">return</i> arrived
+  }
+}
+
+<i class="k">const</i> channels = [sms, email, createApp()]
+
+console.log(<i class="s">'Tin thường qua ba kênh'</i>)
+<i class="k">for</i> (<i class="k">const</i> c <i class="k">of</i> channels) plain(c)(<i class="s">'tài xế đang tới'</i>)
+
+console.log(<i class="s">'Tin khẩn qua ba kênh'</i>)
+<i class="k">for</i> (<i class="k">const</i> c <i class="k">of</i> channels) urgent(c)(<i class="s">'quán hết món'</i>)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Tin thường qua ba kênh
+  SMS: tài xế đang tới
+  Email: tài xế đang tới
+  Ứng dụng: tài xế đang tới (chưa tới)
+Tin khẩn qua ba kênh
+  SMS: KHẨN, quán hết món
+  Email: KHẨN, quán hết món
+  Ứng dụng: KHẨN, quán hết món (chưa tới)
+  Ứng dụng: KHẨN, quán hết món</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/19-bridge/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

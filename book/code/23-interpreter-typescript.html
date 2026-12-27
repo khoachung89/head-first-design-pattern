@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interpreter: Bộ thông dịch, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Interpreter design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../23-interpreter.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 23</small><h1>Interpreter<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/23-interpreter-java.html">Java</a><a href="../code/23-interpreter-csharp.html">C#</a><a href="../code/23-interpreter-python.html">Python</a><a href="../code/23-interpreter-typescript.html" aria-current="page">TypeScript</a><a href="../code/23-interpreter-go.html">Go</a><a href="../code/23-interpreter-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/23-interpreter/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: luật khuyến mãi viết bằng câu ngắn, dùng Interpreter. Chạy: node main.ts</i>
+
+<i class="k">type</i> <i class="t">Order</i> = { total: <i class="k">number</i>; km: <i class="k">number</i>; area: <i class="k">string</i>; rank: <i class="k">string</i> }
+
+<i class="c">// Chỉ những trường có trong hai bảng này mới được viết trong luật.</i>
+<i class="k">const</i> numbers = <i class="k">new</i> <i class="t">Map</i>&lt;<i class="k">string</i>, <i class="s">'total'</i> | <i class="s">'km'</i>&gt;([[<i class="s">'tổng'</i>, <i class="s">'total'</i>], [<i class="s">'km'</i>, <i class="s">'km'</i>]])
+<i class="k">const</i> texts = <i class="k">new</i> <i class="t">Map</i>&lt;<i class="k">string</i>, <i class="s">'area'</i> | <i class="s">'rank'</i>&gt;([[<i class="s">'khu'</i>, <i class="s">'area'</i>], [<i class="s">'hạng'</i>, <i class="s">'rank'</i>]])
+
+<i class="c">// Cây luật chỉ là dữ liệu, nên cất được thành JSON.</i>
+<i class="k">type</i> <i class="t">Rule</i> =
+  | { kind: <i class="s">'atLeast'</i>; field: <i class="s">'total'</i> | <i class="s">'km'</i>; min: <i class="k">number</i> }
+  | { kind: <i class="s">'is'</i>; field: <i class="s">'area'</i> | <i class="s">'rank'</i>; text: <i class="k">string</i> }
+  | { kind: <i class="s">'and'</i> | <i class="s">'or'</i>; left: <i class="t">Rule</i>; right: <i class="t">Rule</i> }
+
+<i class="k">function</i> matches(rule: <i class="t">Rule</i>, order: <i class="t">Order</i>): <i class="k">boolean</i> {
+  <i class="k">switch</i> (rule.kind) {
+    <i class="k">case</i> <i class="s">'atLeast'</i>:
+      <i class="k">return</i> order[rule.field] &gt;= rule.min
+    <i class="k">case</i> <i class="s">'is'</i>:
+      <i class="k">return</i> order[rule.field] === rule.text
+    <i class="k">case</i> <i class="s">'and'</i>:
+      <i class="k">return</i> matches(rule.left, order) &amp;&amp; matches(rule.right, order)
+    <i class="k">case</i> <i class="s">'or'</i>:
+      <i class="k">return</i> matches(rule.left, order) || matches(rule.right, order)
+  }
+}
+
+<i class="c">// luật      = nhóm { &quot;hoặc&quot; nhóm }</i>
+<i class="c">// nhóm      = điều kiện { &quot;và&quot; điều kiện }</i>
+<i class="c">// điều kiện = &quot;(&quot; luật &quot;)&quot; | trường &quot;&gt;=&quot; số | trường &quot;=&quot; chữ</i>
+<i class="k">function</i> parse(sentence: <i class="k">string</i>): <i class="t">Rule</i> {
+  <i class="k">const</i> words = sentence.replace(/[()]/g, <i class="s">' $&amp; '</i>).trim().split(/\s+/)
+  <i class="k">let</i> at = <i class="n">0</i> <i class="c">// chữ sắp đọc</i>
+
+  <i class="k">const</i> take = (word: <i class="k">string</i>): <i class="k">boolean</i> =&gt; {
+    <i class="k">if</i> (words[at] !== word) <i class="k">return</i> <i class="k">false</i>
+    at++
+    <i class="k">return</i> <i class="k">true</i>
+  }
+  <i class="k">const</i> next = (): <i class="k">string</i> =&gt; {
+    <i class="k">if</i> (at === words.length) <i class="k">throw</i> <i class="k">new</i> <i class="t">Error</i>(<i class="s">'câu chưa viết hết'</i>)
+    <i class="k">return</i> words[at++]
+  }
+
+  <i class="k">function</i> rule(): <i class="t">Rule</i> {
+    <i class="k">let</i> left = group()
+    <i class="k">while</i> (take(<i class="s">'hoặc'</i>)) left = { kind: <i class="s">'or'</i>, left, right: group() }
+    <i class="k">return</i> left
+  }
+  <i class="k">function</i> group(): <i class="t">Rule</i> {
+    <i class="k">let</i> left = condition()
+    <i class="k">while</i> (take(<i class="s">'và'</i>)) left = { kind: <i class="s">'and'</i>, left, right: condition() }
+    <i class="k">return</i> left
+  }
+  <i class="k">function</i> condition(): <i class="t">Rule</i> {
+    <i class="k">if</i> (take(<i class="s">'('</i>)) {
+      <i class="k">const</i> inside = rule()
+      <i class="k">if</i> (!take(<i class="s">')'</i>)) <i class="k">throw</i> <i class="k">new</i> <i class="t">Error</i>(<i class="s">'thiếu dấu )'</i>)
+      <i class="k">return</i> inside
+    }
+    <i class="k">const</i> [name, op, value] = [next(), next(), next()]
+    <i class="k">const</i> <i class="k">number</i> = numbers.<i class="k">get</i>(name)
+    <i class="k">if</i> (<i class="k">number</i> &amp;&amp; op === <i class="s">'&gt;='</i>) {
+      <i class="k">if</i> (!/^\d+$/.test(value)) <i class="k">throw</i> <i class="k">new</i> <i class="t">Error</i>(<i class="s">`&quot;${value}&quot; không phải là số`</i>)
+      <i class="k">return</i> { kind: <i class="s">'atLeast'</i>, field: <i class="k">number</i>, min: <i class="t">Number</i>(value) }
+    }
+    <i class="k">const</i> text = texts.<i class="k">get</i>(name)
+    <i class="k">if</i> (text &amp;&amp; op === <i class="s">'='</i>) <i class="k">return</i> { kind: <i class="s">'is'</i>, field: text, text: value }
+    <i class="k">throw</i> <i class="k">new</i> <i class="t">Error</i>(<i class="s">`không hiểu &quot;${name} ${op}&quot;`</i>)
+  }
+
+  <i class="k">const</i> whole = rule()
+  <i class="k">if</i> (at &lt; words.length) <i class="k">throw</i> <i class="k">new</i> <i class="t">Error</i>(<i class="s">`thừa &quot;${words[at]}&quot;`</i>)
+  <i class="k">return</i> whole
+}
+
+<i class="k">const</i> a: <i class="t">Order</i> = { total: <i class="n">180_000</i>, km: <i class="n">2</i>, area: <i class="s">'Q1'</i>, rank: <i class="s">'thường'</i> }
+<i class="k">const</i> b: <i class="t">Order</i> = { total: <i class="n">120_000</i>, km: <i class="n">3</i>, area: <i class="s">'Q3'</i>, rank: <i class="s">'vàng'</i> }
+
+<i class="k">const</i> sentences = [
+  <i class="c">// thật ra đọc từ cơ sở dữ liệu</i>
+  <i class="s">'tổng &gt;= 150000 và khu = Q1'</i>,
+  <i class="s">'hạng = vàng hoặc tổng &gt;= 150000 và khu = Q1'</i>,
+  <i class="s">'(hạng = vàng hoặc tổng &gt;= 150000) và khu = Q1'</i>,
+  <i class="s">'tuổi &gt;= 18'</i>,
+]
+
+<i class="k">for</i> (<i class="k">const</i> s <i class="k">of</i> sentences) {
+  console.log(s)
+  <i class="k">try</i> {
+    <i class="k">const</i> rule = parse(s) <i class="c">// đọc một lần, dùng cho mọi đơn</i>
+    console.log(<i class="s">`  đơn A: ${matches(rule, a) ? 'được giảm' : 'không'}`</i>)
+    console.log(<i class="s">`  đơn B: ${matches(rule, b) ? 'được giảm' : 'không'}`</i>)
+  } <i class="k">catch</i> (e) {
+    console.log(<i class="s">`  luật sai: ${(e as Error).message}`</i>)
+  }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>tổng &gt;= 150000 và khu = Q1
+  đơn A: được giảm
+  đơn B: không
+hạng = vàng hoặc tổng &gt;= 150000 và khu = Q1
+  đơn A: được giảm
+  đơn B: được giảm
+(hạng = vàng hoặc tổng &gt;= 150000) và khu = Q1
+  đơn A: được giảm
+  đơn B: không
+tuổi &gt;= 18
+  luật sai: không hiểu &quot;tuổi &gt;=&quot;</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/23-interpreter/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

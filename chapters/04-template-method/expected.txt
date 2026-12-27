@@ -1,0 +1,16 @@
+Báo cáo cuối ngày
+DH01  120000đ
+DH03  64000đ
+Tổng: 184000đ
+Không tính 1 đơn hủy
+---
+ma,tien
+DH01,120000
+DH03,64000
+tong,184000
+---
+<table>
+<tr><td>DH01</td><td>120000đ</td></tr>
+<tr><td>DH03</td><td>64000đ</td></tr>
+<tr><th>Tổng</th><th>184000đ</th></tr></table>
+---

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flyweight: Đối tượng dùng chung, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Flyweight design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../24-flyweight.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 24</small><h1>Flyweight<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/24-flyweight-java.html">Java</a><a href="../code/24-flyweight-csharp.html">C#</a><a href="../code/24-flyweight-python.html">Python</a><a href="../code/24-flyweight-typescript.html">TypeScript</a><a href="../code/24-flyweight-go.html">Go</a><a href="../code/24-flyweight-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/24-flyweight/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: mười nghìn ghim, bốn biểu tượng dùng chung. Chạy: rustc main.rs &amp;&amp; ./main</i>
+<i class="k">use</i> std::collections::<i class="t">HashMap</i>;
+<i class="k">use</i> std::rc::<i class="t">Rc</i>;
+
+<i class="c">/// Phần dùng chung. Đã nằm trong Rc thì mặc định chỉ đọc được.</i>
+<i class="k">struct</i> <i class="t">Icon</i> {
+    kind: <i class="t">String</i>,
+    dots: <i class="t">Vec</i>&lt;<i class="k">u32</i>&gt;,
+}
+
+<i class="k">impl</i> <i class="t">Icon</i> {
+    <i class="c">/// Vị trí và viền là chuyện của từng ghim, nên đưa vào lúc vẽ.</i>
+    <i class="k">fn</i> draw_at(&amp;<i class="k">self</i>, x: <i class="k">i32</i>, y: <i class="k">i32</i>, selected: <i class="k">bool</i>) -&gt; <i class="t">String</i> {
+        <i class="k">let</i> border = <i class="k">if</i> selected { <i class="s">&quot;, viền đậm&quot;</i> } <i class="k">else</i> { <i class="s">&quot;&quot;</i> };
+        format!(<i class="s">&quot;biểu tượng {} tại ({x}, {y}){border}&quot;</i>, <i class="k">self</i>.kind)
+    }
+}
+
+<i class="c">/// Nơi duy nhất tạo biểu tượng. Loại nào có rồi thì đưa lại cái cũ.</i>
+#[derive(<i class="t">Default</i>)]
+<i class="k">struct</i> <i class="t">IconShelf</i> {
+    icons: <i class="t">HashMap</i>&lt;<i class="t">String</i>, <i class="t">Rc</i>&lt;<i class="t">Icon</i>&gt;&gt;,
+}
+
+<i class="k">impl</i> <i class="t">IconShelf</i> {
+    <i class="k">fn</i> get(&amp;<i class="k">mut</i> <i class="k">self</i>, kind: &amp;<i class="k">str</i>) -&gt; <i class="t">Rc</i>&lt;<i class="t">Icon</i>&gt; {
+        <i class="k">let</i> icon = <i class="k">self</i>.icons.entry(kind.into()).or_insert_with(|| {
+            <i class="c">// thật ra thì tải hình ở đây</i>
+            <i class="t">Rc</i>::new(<i class="t">Icon</i> { kind: kind.into(), dots: vec![<i class="n">0</i>; <i class="n">32</i> * <i class="n">32</i>] })
+        });
+        <i class="t">Rc</i>::clone(icon) <i class="c">// thêm một chủ sở hữu, không chép hình</i>
+    }
+}
+
+<i class="k">struct</i> <i class="t">Pin</i> {
+    name: <i class="t">String</i>,
+    x: <i class="k">i32</i>,
+    y: <i class="k">i32</i>,
+    icon: <i class="t">Rc</i>&lt;<i class="t">Icon</i>&gt;,
+}
+
+<i class="k">impl</i> <i class="t">Pin</i> {
+    <i class="k">fn</i> draw(&amp;<i class="k">self</i>, selected: <i class="k">bool</i>) -&gt; <i class="t">String</i> {
+        format!(<i class="s">&quot;{}: {}&quot;</i>, <i class="k">self</i>.name, <i class="k">self</i>.icon.draw_at(<i class="k">self</i>.x, <i class="k">self</i>.y, selected))
+    }
+}
+
+<i class="k">fn</i> main() {
+    <i class="k">let</i> kinds = [<i class="s">&quot;Cơm&quot;</i>, <i class="s">&quot;Phở&quot;</i>, <i class="s">&quot;Bánh mì&quot;</i>, <i class="s">&quot;Chay&quot;</i>];
+    <i class="k">let</i> <i class="k">mut</i> shelf = <i class="t">IconShelf</i>::default();
+    <i class="k">let</i> pins: <i class="t">Vec</i>&lt;<i class="t">Pin</i>&gt; = (<i class="n">0</i>..<i class="n">10_000</i>)
+        .map(|i| <i class="t">Pin</i> {
+            name: format!(<i class="s">&quot;Quán {i}&quot;</i>),
+            x: i,
+            y: <i class="n">2</i> * i,
+            icon: shelf.get(kinds[i <i class="k">as</i> <i class="k">usize</i> % <i class="n">4</i>]),
+        })
+        .collect();
+
+    println!(<i class="s">&quot;Số ghim: {}&quot;</i>, pins.len());
+    println!(<i class="s">&quot;Số biểu tượng: {}&quot;</i>, shelf.icons.len());
+    <i class="k">let</i> dots: <i class="k">usize</i> = shelf.icons.values().map(|i| i.dots.len()).sum();
+    println!(<i class="s">&quot;Điểm màu trong bộ nhớ: {dots}&quot;</i>);
+
+    println!(<i class="s">&quot;{}&quot;</i>, pins[<i class="n">1</i>].draw(<i class="k">false</i>));
+    println!(<i class="s">&quot;{}&quot;</i>, pins[<i class="n">5</i>].draw(<i class="k">true</i>)); <i class="c">// khách đang chạm vào ghim này</i>
+    println!(<i class="s">&quot;{}&quot;</i>, pins[<i class="n">9</i>].draw(<i class="k">false</i>));
+    <i class="k">let</i> shared = <i class="k">if</i> <i class="t">Rc</i>::ptr_eq(&amp;pins[<i class="n">1</i>].icon, &amp;pins[<i class="n">5</i>].icon) { <i class="s">&quot;có&quot;</i> } <i class="k">else</i> { <i class="s">&quot;không&quot;</i> };
+    println!(<i class="s">&quot;Ghim 1 và ghim 5 chung biểu tượng: {shared}&quot;</i>);
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Số ghim: 10000
+Số biểu tượng: 4
+Điểm màu trong bộ nhớ: 4096
+Quán 1: biểu tượng Phở tại (1, 2)
+Quán 5: biểu tượng Phở tại (5, 10), viền đậm
+Quán 9: biểu tượng Phở tại (9, 18)
+Ghim 1 và ghim 5 chung biểu tượng: có</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/24-flyweight/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

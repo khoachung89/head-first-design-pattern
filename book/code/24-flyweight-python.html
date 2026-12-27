@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flyweight: Đối tượng dùng chung, Python · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Flyweight design pattern in Python, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../24-flyweight.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 24</small><h1>Flyweight<span>Python</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/24-flyweight-java.html">Java</a><a href="../code/24-flyweight-csharp.html">C#</a><a href="../code/24-flyweight-python.html" aria-current="page">Python</a><a href="../code/24-flyweight-typescript.html">TypeScript</a><a href="../code/24-flyweight-go.html">Go</a><a href="../code/24-flyweight-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Python 3.12 trở lên. Trong thư mục <code>chapters/24-flyweight/python</code>, chạy <code>python main.py</code>.</p>
+<figure class="code"><figcaption>main.py</figcaption><pre tabindex="0"><code><i class="c"># Món Tới: mười nghìn ghim, bốn biểu tượng dùng chung. Chạy: python main.py</i>
+<i class="k">from</i> dataclasses <i class="k">import</i> dataclass
+<i class="k">from</i> functools <i class="k">import</i> cache
+
+
+<i class="k">@dataclass</i>(frozen=<i class="k">True</i>, slots=<i class="k">True</i>)
+<i class="k">class</i> <i class="t">Icon</i>:
+    <i class="s">&quot;&quot;&quot;Phần dùng chung. frozen chặn việc gán lại, bytes thì không sửa được.&quot;&quot;&quot;</i>
+    kind: str
+    dots: bytes
+
+    <i class="k">def</i> draw_at(<i class="k">self</i>, x: int, y: int, selected: bool) -&gt; str:
+        <i class="c"># Vị trí và viền là chuyện của từng ghim, nên đưa vào lúc vẽ.</i>
+        <i class="k">return</i> <i class="s">f&quot;biểu tượng {self.kind} tại ({x}, {y}){', viền đậm' if selected else ''}&quot;</i>
+
+
+<i class="k">@cache</i>
+<i class="k">def</i> icon_of(kind: str) -&gt; <i class="t">Icon</i>:
+    <i class="s">&quot;&quot;&quot;@cache nhớ kết quả theo kind, nên mỗi loại chỉ được tạo một lần.&quot;&quot;&quot;</i>
+    <i class="k">return</i> <i class="t">Icon</i>(kind, bytes(<i class="n">32</i> * <i class="n">32</i>))       <i class="c"># thật ra thì tải hình ở đây</i>
+
+
+<i class="k">@dataclass</i>(frozen=<i class="k">True</i>, slots=<i class="k">True</i>)         <i class="c"># slots: mỗi ghim khỏi mang theo một dict riêng</i>
+<i class="k">class</i> <i class="t">Pin</i>:
+    name: str
+    x: int
+    y: int
+    icon: <i class="t">Icon</i>
+
+    <i class="k">def</i> draw(<i class="k">self</i>, selected: bool = <i class="k">False</i>) -&gt; str:
+        <i class="k">return</i> <i class="s">f&quot;{self.name}: {self.icon.draw_at(self.x, self.y, selected)}&quot;</i>
+
+
+<i class="k">if</i> __name__ == <i class="s">&quot;__main__&quot;</i>:
+    kinds = [<i class="s">&quot;Cơm&quot;</i>, <i class="s">&quot;Phở&quot;</i>, <i class="s">&quot;Bánh mì&quot;</i>, <i class="s">&quot;Chay&quot;</i>]
+    pins = [<i class="t">Pin</i>(<i class="s">f&quot;Quán {i}&quot;</i>, i, <i class="n">2</i> * i, icon_of(kinds[i % <i class="n">4</i>])) <i class="k">for</i> i <i class="k">in</i> range(<i class="n">10_000</i>)]
+
+    <i class="c"># Gom theo id để đếm đối tượng thật sự khác nhau, không phải đếm giá trị.</i>
+    icons = {id(p.icon): p.icon <i class="k">for</i> p <i class="k">in</i> pins}.values()
+    print(<i class="s">f&quot;Số ghim: {len(pins)}&quot;</i>)
+    print(<i class="s">f&quot;Số biểu tượng: {len(icons)}&quot;</i>)
+    print(<i class="s">f&quot;Điểm màu trong bộ nhớ: {sum(len(i.dots) for i in icons)}&quot;</i>)
+
+    print(pins[<i class="n">1</i>].draw())
+    print(pins[<i class="n">5</i>].draw(selected=<i class="k">True</i>))      <i class="c"># khách đang chạm vào ghim này</i>
+    print(pins[<i class="n">9</i>].draw())
+    shared = pins[<i class="n">1</i>].icon <i class="k">is</i> pins[<i class="n">5</i>].icon
+    print(<i class="s">f&quot;Ghim 1 và ghim 5 chung biểu tượng: {'có' if shared else 'không'}&quot;</i>)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Số ghim: 10000
+Số biểu tượng: 4
+Điểm màu trong bộ nhớ: 4096
+Quán 1: biểu tượng Phở tại (1, 2)
+Quán 5: biểu tượng Phở tại (5, 10), viền đậm
+Quán 9: biểu tượng Phở tại (9, 18)
+Ghim 1 và ghim 5 chung biểu tượng: có</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/24-flyweight/python">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

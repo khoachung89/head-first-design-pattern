@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Composite: Cấu trúc cây · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="The Composite pattern explained in Vietnamese through revenue by nested areas in a food ordering app, with diagrams and code in six languages.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="index.html">Sổ tay mẫu thiết kế</a><a class="go" href="19-bridge.html">‹ Trước</a><a href="21-iterator.html">Sau ›</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 20</small><h1>Composite<span>Cấu trúc cây</span></h1><p>Xếp đối tượng thành cây, rồi cho <b>một món</b> và <b>cả nhóm</b> trả lời cùng những câu hỏi. Người hỏi không cần biết mình đang hỏi ai.</p><dl class="facts"><div><dt>Tên gốc</dt><dd>Composite</dd></div><div><dt>Nhóm GoF</dt><dd>Cấu trúc</dd></div><div><dt>Đọc kèm</dt><dd>Head First Design Patterns, chương 9</dd></div></dl></div>
+<div class="wrap cols"><aside><nav aria-label="Trong chương này"><ol><li><a href="#chuyen-o-mon-toi">Chuyện ở Món Tới</a></li><li><a href="#cach-viet-dau-tien-va-cho-no-gay">Cách viết đầu tiên và chỗ nó gãy</a></li><li><a href="#y-tuong">Ý tưởng</a></li><li><a href="#hinh-dang-cua-mau">Hình dáng của mẫu</a></li><li><a href="#viet-thanh-code">Viết thành code</a></li><li><a href="#sang-ngon-ngu-khac">Sang ngôn ngữ khác</a></li><li><a href="#khi-nao-dung-khi-nao-dung">Khi nào dùng, khi nào đừng</a></li><li><a href="#gap-ngoai-doi">Gặp ngoài đời</a></li><li><a href="#ho-hang-va-cho-hay-nham">Họ hàng và chỗ hay nhầm</a></li><li><a href="#gap-sach-lai-van-phai-nho">Gấp sách lại vẫn phải nhớ</a></li><li><a href="#tu-hoi-tu-tra-loi">Tự hỏi, tự trả lời</a></li></ol></nav></aside><main><section class="sec" id="chuyen-o-mon-toi"><h2>Chuyện ở Món Tới</h2><p>Mỗi sáng, người quản lý vùng của Món Tới mở trang doanh thu. Họ xem cả thành phố, bấm vào một quận, rồi bấm tiếp vào từng quán. Ở chỗ nào cũng là một câu hỏi: <em>hôm qua bán được bao nhiêu?</em></p><p>Lúc đầu chỉ có hai cấp: quận chứa quán. Rồi công ty ký hợp đồng với một khu chợ đêm ở Quận 1. Chợ có nhiều quán bên trong, và ban quản lý chợ cũng muốn xem con số của riêng mình.</p><p>Thế là có thêm một cấp nằm giữa quận và quán, nhưng chỉ Quận 1 có. Quận 3 thì không.</p></section><section class="sec" id="cach-viet-dau-tien-va-cho-no-gay"><h2>Cách viết đầu tiên và chỗ nó gãy</h2><p>Có quận và có quán thì viết hai vòng lặp lồng nhau. Khi có thêm chợ, người phụ trách bảng chi tiết thêm một vòng nữa.</p><figure class="code"><figcaption>Bảng chi tiết, đã biết tới chợ</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">Table</i> {
+    <i class="k">static</i> <i class="k">void</i> print(<i class="t">List</i>&lt;<i class="t">District</i>&gt; city) {
+        <i class="k">long</i> all = <i class="n">0</i>;
+        <i class="k">for</i> (<i class="t">District</i> d : city) {
+            <i class="k">long</i> sum = <i class="n">0</i>;
+            <i class="k">for</i> (<i class="t">Shop</i> s : d.shops()) sum += s.revenue();
+            <i class="k">for</i> (<i class="t">Market</i> m : d.markets())                    <i class="c">// thêm tuần trước</i>
+                <i class="k">for</i> (<i class="t">Shop</i> s : m.shops()) sum += s.revenue();
+            <i class="t">System</i>.out.println(<i class="s">&quot;  &quot;</i> + d.name() + <i class="s">&quot;: &quot;</i> + sum + <i class="s">&quot;đ&quot;</i>);
+            all += sum;
+        }
+        <i class="t">System</i>.out.println(<i class="s">&quot;Cuối bảng, cộng các quận: &quot;</i> + all + <i class="s">&quot;đ&quot;</i>);
+    }
+}</code></pre></figure><p>Con số lớn ở đầu trang nằm trong một lớp khác. Lớp đó cũng có hai vòng lặp của riêng nó, và chưa ai đụng tới.</p><figure class="code"><figcaption>Con số ở đầu trang</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">Header</i> {
+    <i class="k">static</i> <i class="k">long</i> total(<i class="t">List</i>&lt;<i class="t">District</i>&gt; city) {
+        <i class="k">long</i> sum = <i class="n">0</i>;
+        <i class="k">for</i> (<i class="t">District</i> d : city)
+            <i class="k">for</i> (<i class="t">Shop</i> s : d.shops()) sum += s.revenue();    <i class="c">// không biết có chợ</i>
+        <i class="k">return</i> sum;
+    }
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Đầu trang, doanh thu TP.HCM: 9500000đ
+  Quận 1: 10500000đ
+  Quận 3: 3000000đ
+Cuối bảng, cộng các quận: 13500000đ</code></pre></figure><p>Cùng một trang, đầu trang ghi 9.500.000đ còn cuối bảng ghi 13.500.000đ. Bốn triệu chênh lệch là tiền của hai quán trong chợ. Chương trình không báo lỗi gì, vì với nó mọi thứ đều hợp lệ.</p><table class="stack"><thead><tr><th>Chỗ yếu</th><th>Hậu quả</th></tr></thead><tbody><tr><td>Số cấp bị viết cứng thành số vòng lặp</td><td data-l="Hậu quả">Thêm một cấp là phải tìm sửa mọi nơi từng đi qua cây</td></tr><tr><td>Mỗi câu hỏi mới lại chép bộ vòng lặp</td><td data-l="Hậu quả">Doanh thu, số quán, số đơn: nơi nào cũng có thể bỏ sót chợ</td></tr><tr><td>Mỗi cấp là một kiểu riêng</td><td data-l="Hậu quả">Hàm viết cho quận không dùng được cho chợ hay cho quán</td></tr></tbody></table><p>Chuyện đổi cấp không hiếm. Giữa năm 2025, Việt Nam bỏ hẳn cấp quận, huyện trong bộ máy hành chính; ở đây Món Tới vẫn giữ &quot;quận&quot; như một cách chia khu của riêng mình. Code nào viết cứng ba cấp tỉnh, huyện, xã đều phải mở ra sửa.</p></section><section class="sec" id="y-tuong"><h2>Ý tưởng</h2><p>Nhìn lại, quán, chợ, quận và thành phố khác nhau ở <b>kích thước</b>, nhưng đều trả lời được câu <em>bán được bao nhiêu</em>. Vậy hãy cho tất cả cùng một hợp đồng.</p><p>Khi đó chỉ cần hai loại đối tượng. <b>Quán</b> biết con số của mình nên trả lời ngay. <b>Nhóm</b> chứa một danh sách, và khi được hỏi thì hỏi lại từng phần tử rồi cộng vào.</p><p>Điểm mấu chốt nằm ở danh sách đó: nó chứa <em>bất cứ thứ gì theo hợp đồng</em>, kể cả nhóm khác. Nhờ vậy cây sâu bao nhiêu cấp cũng chỉ cần một vòng lặp. Mỗi nhóm lo con của mình, con lo cháu, và câu hỏi tự đi tới tận quán cuối cùng.</p><p class="tip">Nhóm không cần biết bên trong mình có mấy tầng. Nó chỉ hỏi những người đứng ngay dưới nó.</p></section><section class="sec" id="hinh-dang-cua-mau"><h2>Hình dáng của mẫu</h2><figure class="dia"><div class="pan" tabindex="0" role="group" aria-label="Nhóm vừa là một khu vực, vừa chứa nhiều khu vực"><svg viewBox="0 0 436 333" width="436" height="333" role="img" aria-label="Nhóm vừa là một khu vực, vừa chứa nhiều khu vực"><g class="e-implements"><polyline points="74.2,220.0 74.2,186.7 232.7,186.7 232.7,158.0"/><polygon class="hollow" points="232.7,146.0 239.7,158.0 225.7,158.0"/></g><g class="e-implements"><polyline points="376.4,220.0 376.4,186.7 232.7,186.7 232.7,158.0"/><polygon class="hollow" points="232.7,146.0 239.7,158.0 225.7,158.0"/></g><g class="e-holds"><polyline points="346.4,220.0 346.4,168.2 262.7,168.2 262.7,146.0"/><polygon class="hollow" points="346.40000000000003,220 351.40000000000003,212 346.40000000000003,204 341.40000000000003,212"/><polyline class="tip" points="267.7,155.0 262.7,146.0 257.7,155.0"/></g><g class="box abs"><rect x="172.3" y="10.0" width="120.9" height="136.0" rx="7"/><text x="232.7" y="29.0" class="st" text-anchor="middle">«interface»</text><text x="232.7" y="47.0" class="nm" text-anchor="middle">Area</text><line x1="172.3" x2="293.2" y1="56" y2="56"/><text x="184.3" y="75.0" class="mb" text-anchor="start">name()</text><text x="184.3" y="94.0" class="mb" text-anchor="start">revenue()</text><text x="184.3" y="113.0" class="mb" text-anchor="start">shopCount()</text><text x="184.3" y="132.0" class="mb" text-anchor="start">print(indent)</text></g><g class="box"><rect x="10.0" y="220.0" width="128.3" height="103.0" rx="7"/><text x="74.2" y="243.0" class="nm" text-anchor="middle">Shop</text><line x1="10.0" x2="138.3" y1="256" y2="256"/><text x="22.0" y="275.0" class="mb" text-anchor="start">name</text><text x="22.0" y="294.0" class="mb" text-anchor="start">revenue</text><text x="22.0" y="313.0" class="mb" text-anchor="start">shopCount(): 1</text></g><g class="box"><rect x="327.2" y="220.0" width="98.5" height="103.0" rx="7"/><text x="376.4" y="243.0" class="nm" text-anchor="middle">Group</text><line x1="327.2" x2="425.7" y1="256" y2="256"/><text x="339.2" y="275.0" class="mb" text-anchor="start">children</text><text x="339.2" y="294.0" class="mb" text-anchor="start">add(child)</text><text x="339.2" y="313.0" class="mb" text-anchor="start">revenue()</text></g><text x="304.6" y="162.2" class="lab" text-anchor="middle">giữ nhiều</text></svg></div><figcaption>Nhóm vừa là một khu vực, vừa chứa nhiều khu vực</figcaption></figure><p>Có hai mũi tên cùng đi từ <code>Group</code> lên <code>Area</code>. Một mũi tên nói <code>Group</code> <b>là</b> một <code>Area</code>. Mũi tên kia nói <code>Group</code> <b>chứa</b> nhiều <code>Area</code>. Hai điều đó cùng đúng thì cây mới lồng được vô hạn.</p><table class="stack"><thead><tr><th>Vai trong mẫu</th><th>Ở Món Tới</th><th>Việc phải làm</th></tr></thead><tbody><tr><td>Component (hợp đồng chung)</td><td data-l="Ở Món Tới"><code>Area</code></td><td data-l="Việc phải làm">Liệt kê những câu mà cả lá lẫn nhóm đều trả lời được</td></tr><tr><td>Leaf (lá)</td><td data-l="Ở Món Tới"><code>Shop</code></td><td data-l="Việc phải làm">Trả lời bằng số liệu của chính mình</td></tr><tr><td>Composite (nhóm)</td><td data-l="Ở Món Tới"><code>Group</code></td><td data-l="Việc phải làm">Giữ các con, hỏi từng con, gộp kết quả</td></tr></tbody></table><figure class="dia"><div class="pan" tabindex="0" role="group" aria-label="Một câu hỏi đi từ quận xuống tới từng quán"><svg viewBox="0 0 627 414" width="627" height="414" role="img" aria-label="Một câu hỏi đi từ quận xuống tới từng quán"><line class="life" x1="74.65" x2="74.65" y1="42" y2="410"/><g class="box"><rect x="10" y="8" width="129.3" height="34" rx="7"/><text x="74.7" y="30.0" class="nm" text-anchor="middle">Trang báo cáo</text></g><line class="life" x1="203.3" x2="203.3" y1="42" y2="410"/><g class="box"><rect x="161.3" y="8" width="84" height="34" rx="7"/><text x="203.3" y="30.0" class="nm" text-anchor="middle">Quận 1</text></g><line class="life" x1="309.3" x2="309.3" y1="42" y2="410"/><g class="box"><rect x="267.3" y="8" width="84" height="34" rx="7"/><text x="309.3" y="30.0" class="nm" text-anchor="middle">Quán lẻ</text></g><line class="life" x1="415.3" x2="415.3" y1="42" y2="410"/><g class="box"><rect x="373.3" y="8" width="84" height="34" rx="7"/><text x="415.3" y="30.0" class="nm" text-anchor="middle">Chợ đêm</text></g><line class="life" x1="548" x2="548" y1="42" y2="410"/><g class="box"><rect x="479.3" y="8" width="137.39999999999998" height="34" rx="7"/><text x="548.0" y="30.0" class="nm" text-anchor="middle">Quán trong chợ</text></g><g class="msg"><line x1="74.65" x2="203.3" y1="76" y2="76"/><polyline class="tip" points="194.3,71 203.3,76 194.3,81"/></g><text x="139.0" y="69.0" class="lab" text-anchor="middle">revenue()</text><g class="msg"><line x1="203.3" x2="309.3" y1="114" y2="114"/><polyline class="tip" points="300.3,109 309.3,114 300.3,119"/></g><text x="256.3" y="107.0" class="lab" text-anchor="middle">revenue()</text><g class="msg back"><line x1="309.3" x2="203.3" y1="152" y2="152"/><polyline class="tip" points="212.3,147 203.3,152 212.3,157"/></g><text x="256.3" y="145.0" class="lab" text-anchor="middle">6500000</text><g class="msg"><line x1="203.3" x2="415.3" y1="190" y2="190"/><polyline class="tip" points="406.3,185 415.3,190 406.3,195"/></g><text x="309.3" y="183.0" class="lab" text-anchor="middle">revenue()</text><rect class="nt" x="296.35" y="202" width="237.9" height="26" rx="5"/><text x="415.3" y="219.0" class="lab in" text-anchor="middle">quận không biết đây là một nhóm</text><g class="msg"><line x1="415.3" x2="548" y1="268" y2="268"/><polyline class="tip" points="539,263 548,268 539,273"/></g><text x="481.6" y="261.0" class="lab" text-anchor="middle">revenue()</text><g class="msg back"><line x1="548" x2="415.3" y1="306" y2="306"/><polyline class="tip" points="424.3,301 415.3,306 424.3,311"/></g><text x="481.6" y="299.0" class="lab" text-anchor="middle">4000000</text><g class="msg back"><line x1="415.3" x2="203.3" y1="344" y2="344"/><polyline class="tip" points="212.3,339 203.3,344 212.3,349"/></g><text x="309.3" y="337.0" class="lab" text-anchor="middle">4000000</text><g class="msg back"><line x1="203.3" x2="74.65" y1="382" y2="382"/><polyline class="tip" points="83.65,377 74.65,382 83.65,387"/></g><text x="139.0" y="375.0" class="lab" text-anchor="middle">10500000</text></svg></div><figcaption>Một câu hỏi đi từ quận xuống tới từng quán</figcaption></figure><p>Hình gộp các quán cùng chỗ thành một cột cho gọn. Khi chạy thật, mỗi quán được hỏi một lần.</p></section><section class="sec" id="viet-thanh-code"><h2>Viết thành code</h2><p><b>Bước 1.</b> Viết hợp đồng. Chỉ đưa vào những câu mà một quán lẻ cũng trả lời được một cách tự nhiên.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">interface</i> <i class="t">Area</i> {
+    <i class="t">String</i> name();
+    <i class="k">long</i> revenue();
+    <i class="k">int</i> shopCount();
+    <i class="k">void</i> print(<i class="t">String</i> indent);
+}</code></pre></figure><p><b>Bước 2.</b> Viết lá. Lá không có vòng lặp nào, và đây cũng là nơi việc hỏi dừng lại.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">/** Lá: không chứa ai, tự trả lời bằng số liệu của mình. */</i>
+<i class="k">record</i> <i class="t">Shop</i>(<i class="t">String</i> name, <i class="k">long</i> revenue) <i class="k">implements</i> <i class="t">Area</i> {
+    <i class="k">public</i> <i class="k">int</i> shopCount() { <i class="k">return</i> <i class="n">1</i>; }
+
+    <i class="k">public</i> <i class="k">void</i> print(<i class="t">String</i> indent) {
+        <i class="t">System</i>.out.println(indent + name + <i class="s">&quot;: &quot;</i> + revenue + <i class="s">&quot;đ&quot;</i>);
+    }
+}</code></pre></figure><p><b>Bước 3.</b> Viết nhóm. Cả <code>revenue()</code> lẫn <code>shopCount()</code> đều không kiểm tra con thuộc loại nào.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">/** Nhóm: chứa quán hoặc nhóm khác, và không cần biết là loại nào. */</i>
+<i class="k">class</i> <i class="t">Group</i> <i class="k">implements</i> <i class="t">Area</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i> name;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">List</i>&lt;<i class="t">Area</i>&gt; children = <i class="k">new</i> <i class="t">ArrayList</i>&lt;&gt;();
+
+    <i class="t">Group</i>(<i class="t">String</i> name) { <i class="k">this</i>.name = name; }
+
+    <i class="t">Group</i> add(<i class="t">Area</i> child) {
+        children.add(child);
+        <i class="k">return</i> <i class="k">this</i>;
+    }
+
+    <i class="k">public</i> <i class="t">String</i> name() { <i class="k">return</i> name; }
+
+    <i class="k">public</i> <i class="k">long</i> revenue() {
+        <i class="k">long</i> sum = <i class="n">0</i>;
+        <i class="k">for</i> (<i class="t">Area</i> child : children) sum += child.revenue();     <i class="c">// hỏi lại đúng câu đó</i>
+        <i class="k">return</i> sum;
+    }
+
+    <i class="k">public</i> <i class="k">int</i> shopCount() {
+        <i class="k">int</i> count = <i class="n">0</i>;
+        <i class="k">for</i> (<i class="t">Area</i> child : children) count += child.shopCount();
+        <i class="k">return</i> count;
+    }
+
+    <i class="k">public</i> <i class="k">void</i> print(<i class="t">String</i> indent) {
+        <i class="t">System</i>.out.println(indent + name + <i class="s">&quot;: &quot;</i> + revenue() + <i class="s">&quot;đ&quot;</i>);
+        <i class="k">for</i> (<i class="t">Area</i> child : children) child.print(indent + <i class="s">&quot;  &quot;</i>);
+    }
+}</code></pre></figure><p><b>Bước 4.</b> Dựng cây rồi hỏi ở bất cứ đâu. <code>report</code> nhận quán, nhận chợ, và nhận luôn một cấp &quot;Cả nước&quot; mà lúc viết hàm chưa hề có.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+    <i class="t">Group</i> market = <i class="k">new</i> <i class="t">Group</i>(<i class="s">&quot;Chợ đêm&quot;</i>)
+        .add(<i class="k">new</i> <i class="t">Shop</i>(<i class="s">&quot;Chè Bà Tư&quot;</i>, <i class="n">1_500_000</i>))
+        .add(<i class="k">new</i> <i class="t">Shop</i>(<i class="s">&quot;Bánh tráng Chị Năm&quot;</i>, <i class="n">2_500_000</i>));
+    <i class="t">Group</i> q1 = <i class="k">new</i> <i class="t">Group</i>(<i class="s">&quot;Quận 1&quot;</i>)
+        .add(<i class="k">new</i> <i class="t">Shop</i>(<i class="s">&quot;Cơm tấm Dì Sáu&quot;</i>, <i class="n">4_000_000</i>))
+        .add(<i class="k">new</i> <i class="t">Shop</i>(<i class="s">&quot;Phở Cô Hạnh&quot;</i>, <i class="n">2_500_000</i>))
+        .add(market);                               <i class="c">// nhóm nằm trong nhóm</i>
+    <i class="t">Shop</i> bunCha = <i class="k">new</i> <i class="t">Shop</i>(<i class="s">&quot;Bún chả Anh Ba&quot;</i>, <i class="n">3_000_000</i>);
+    <i class="t">Group</i> city = <i class="k">new</i> <i class="t">Group</i>(<i class="s">&quot;TP.HCM&quot;</i>).add(q1).add(<i class="k">new</i> <i class="t">Group</i>(<i class="s">&quot;Quận 3&quot;</i>).add(bunCha));
+
+    city.print(<i class="s">&quot;&quot;</i>);
+
+    report(bunCha);                                 <i class="c">// một quán</i>
+    report(market);                                 <i class="c">// một khu chợ</i>
+    report(<i class="k">new</i> <i class="t">Group</i>(<i class="s">&quot;Cả nước&quot;</i>)                     <i class="c">// thêm hẳn một cấp ở trên</i>
+        .add(city)
+        .add(<i class="k">new</i> <i class="t">Group</i>(<i class="s">&quot;Đà Nẵng&quot;</i>).add(<i class="k">new</i> <i class="t">Shop</i>(<i class="s">&quot;Mì Quảng Cô Ba&quot;</i>, <i class="n">2_000_000</i>))));
+}
+
+<i class="c">/** Nhận quán hay nhóm đều được, vì chỉ dùng hợp đồng chung. */</i>
+<i class="k">static</i> <i class="k">void</i> report(<i class="t">Area</i> a) {
+    <i class="t">System</i>.out.println(<i class="s">&quot;Báo cáo &quot;</i> + a.name() + <i class="s">&quot;: &quot;</i> + a.revenue() + <i class="s">&quot;đ, &quot;</i>
+        + a.shopCount() + <i class="s">&quot; quán&quot;</i>);
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>TP.HCM: 13500000đ
+  Quận 1: 10500000đ
+    Cơm tấm Dì Sáu: 4000000đ
+    Phở Cô Hạnh: 2500000đ
+    Chợ đêm: 4000000đ
+      Chè Bà Tư: 1500000đ
+      Bánh tráng Chị Năm: 2500000đ
+  Quận 3: 3000000đ
+    Bún chả Anh Ba: 3000000đ
+Báo cáo Bún chả Anh Ba: 3000000đ, 1 quán
+Báo cáo Chợ đêm: 4000000đ, 2 quán
+Báo cáo Cả nước: 15500000đ, 6 quán</code></pre></figure><p>Quận 1 giờ ra 10.500.000đ, đã gồm tiền của chợ. Thêm cấp &quot;Cả nước&quot; chỉ là tạo thêm một <code>Group</code>, không lớp nào phải sửa.</p><h3>Hàm thêm con nên đặt ở đâu?</h3><p>Trong code trên, <code>add</code> chỉ có ở <code>Group</code>. Cũng có người đặt <code>add</code> ngay trong hợp đồng để mọi thứ trông hoàn toàn giống nhau. Mỗi cách được một thứ và mất một thứ:</p><table class="stack"><thead><tr><th>Đặt <code>add</code> ở</th><th>Được</th><th>Mất</th></tr></thead><tbody><tr><td>Nhóm (<b>an toàn</b>)</td><td data-l="Được">Viết <code>shop.add(...)</code> là trình biên dịch chặn ngay</td><td data-l="Mất">Khi chỉ cầm <code>Area</code> thì phải biết chắc nó là nhóm mới thêm được</td></tr><tr><td>Hợp đồng chung (<b>đồng nhất</b>)</td><td data-l="Được">Nơi gọi không phải phân biệt lá và nhóm</td><td data-l="Mất">Lá phải ném lỗi hoặc lặng lẽ bỏ qua, và lỗi chỉ lộ ra lúc chạy</td></tr></tbody></table><p>Nên chọn cách an toàn nếu không có lý do đặc biệt. Nơi <b>dựng</b> cây thường biết rõ mình đang cầm nhóm. Nơi <b>hỏi</b> cây mới là nơi cần sự đồng nhất.</p><p class="more">Toàn bộ chương trình, chạy được ngay, ở 6 ngôn ngữ:</p><nav class="langs" aria-label="Ngôn ngữ"><a href="code/20-composite-java.html">Java</a><a href="code/20-composite-csharp.html">C#</a><a href="code/20-composite-python.html">Python</a><a href="code/20-composite-typescript.html">TypeScript</a><a href="code/20-composite-go.html">Go</a><a href="code/20-composite-rust.html">Rust</a></nav></section><section class="sec" id="sang-ngon-ngu-khac"><h2>Sang ngôn ngữ khác</h2><p>Có hai lối viết. Lối thứ nhất giống Java: một hợp đồng, hai lớp. Lối thứ hai coi cây là một <b>kiểu dữ liệu gọi lại chính nó</b>, còn mỗi câu hỏi là một hàm.</p><table class="stack"><thead><tr><th>Ngôn ngữ</th><th>Khác Java ở đâu</th></tr></thead><tbody><tr><td>C#</td><td data-l="Khác Java ở đâu"><code>Group</code> có <code>Add</code> và <code>IEnumerable</code> nên dựng cây bằng cặp ngoặc <code>{ }</code> lồng nhau, đọc code thấy luôn hình cây</td></tr><tr><td>Python</td><td data-l="Khác Java ở đâu"><code>Protocol</code> mô tả hợp đồng, <code>Shop</code> và <code>Group</code> không cần khai báo là đang theo. <code>sum(...)</code> thay cho vòng lặp</td></tr><tr><td>TypeScript</td><td data-l="Khác Java ở đâu">Union <code>Shop | Group</code>. Mỗi câu hỏi là một hàm, trong đó <code>kind</code> cho biết đang ở lá hay ở nhóm</td></tr><tr><td>Go</td><td data-l="Khác Java ở đâu">Interface khớp ngầm. <code>Group</code> chứa <code>[]Area</code> nên lồng bao nhiêu cấp cũng được</td></tr><tr><td>Rust</td><td data-l="Khác Java ở đâu"><code>enum</code> có nhánh <code>Group</code> chứa <code>Vec&lt;Area&gt;</code>. Nhóm <b>sở hữu</b> các con, nên với kiểu này một quán không thể nằm ở hai nhóm</td></tr></tbody></table><figure class="code"><figcaption>Rust: cây là một kiểu gọi lại chính nó</figcaption><pre tabindex="0"><code><i class="c">/// Một khu vực là quán, hoặc là nhóm các khu vực.</i>
+<i class="k">enum</i> <i class="t">Area</i> {
+    <i class="t">Shop</i> { name: &amp;'static <i class="k">str</i>, sold: <i class="k">i64</i> },
+    <i class="t">Group</i> { name: &amp;'static <i class="k">str</i>, children: <i class="t">Vec</i>&lt;<i class="t">Area</i>&gt; }, <i class="c">// nhóm sở hữu phần tử con</i>
+}
+
+<i class="k">impl</i> <i class="t">Area</i> {
+    <i class="k">fn</i> name(&amp;<i class="k">self</i>) -&gt; &amp;<i class="k">str</i> {
+        <i class="k">match</i> <i class="k">self</i> {
+            <i class="t">Area</i>::<i class="t">Shop</i> { name, .. } | <i class="t">Area</i>::<i class="t">Group</i> { name, .. } =&gt; name,
+        }
+    }
+
+    <i class="k">fn</i> revenue(&amp;<i class="k">self</i>) -&gt; <i class="k">i64</i> {
+        <i class="k">match</i> <i class="k">self</i> {
+            <i class="t">Area</i>::<i class="t">Shop</i> { sold, .. } =&gt; *sold,
+            <i class="t">Area</i>::<i class="t">Group</i> { children, .. } =&gt; children.iter().map(<i class="t">Area</i>::revenue).sum(),
+        }
+    }
+
+    <i class="k">fn</i> shop_count(&amp;<i class="k">self</i>) -&gt; <i class="k">usize</i> {
+        <i class="k">match</i> <i class="k">self</i> {
+            <i class="t">Area</i>::<i class="t">Shop</i> { .. } =&gt; <i class="n">1</i>,
+            <i class="t">Area</i>::<i class="t">Group</i> { children, .. } =&gt; children.iter().map(<i class="t">Area</i>::shop_count).sum(),
+        }
+    }
+}</code></pre></figure><p>Lối thứ hai dễ thêm câu hỏi mới: viết thêm một hàm. Lối thứ nhất dễ thêm loại mới: viết thêm một lớp. Sự đánh đổi này là chủ đề chính của <a href="22-visitor.html">Visitor</a>.</p></section><section class="sec" id="khi-nao-dung-khi-nao-dung"><h2>Khi nào dùng, khi nào đừng</h2><p>Nên dùng khi:</p><ul class="list"><li>Dữ liệu vốn là quan hệ &quot;chứa nhau&quot; với số cấp không cố định: thư mục, khu vực, bình luận trả lời nhau, thành phần giao diện.</li><li>Người dùng muốn làm cùng một việc trên một phần tử hoặc trên cả nhóm.</li><li>Trong code đang có những vòng lặp lồng nhau, mỗi vòng ứng với một cấp.</li></ul><p>Đừng dùng khi:</p><ul class="list"><li>Số cấp cố định và mỗi cấp có việc riêng. Hóa đơn có các dòng, và dòng hóa đơn không phải là hóa đơn. Hai lớp bình thường là đủ.</li><li>Lá và nhóm chẳng có câu hỏi chung nào. Ép chúng vào một hợp đồng thì lá sẽ đầy những hàm rỗng.</li></ul><p>Cái giá phải trả là vài điều cần để ý:</p><ul class="list"><li><b>Hỏi là đi hết cả cây.</b> Bản này tính lại từ đầu mỗi lần gọi, và <code>print</code> còn hỏi lại ở từng cấp. Cây vài trăm nút thì không sao. Cây lớn thì phải nhớ sẵn kết quả ở mỗi nhóm, và khi một quán đổi số thì phải báo ngược lên trên để tính lại.</li><li><b>Vòng tròn.</b> Nếu lỡ thêm thành phố vào trong chợ đêm thì <code>revenue()</code> gọi mãi tới khi tràn ngăn xếp. Khi cây do người dùng sắp xếp, <code>add</code> phải kiểm tra con mới không phải là chính nó hoặc tổ tiên của nó.</li><li><b>Một con có hai cha.</b> Một quán vừa ở Quận 1 vừa ở nhóm &quot;Chuỗi Dì Sáu&quot; thì sẽ bị cộng hai lần khi hai nhóm chung một gốc. Lúc đó dữ liệu không còn là cây nữa.</li><li><b>Cây rất sâu.</b> Mỗi cấp tốn một lần gọi hàm lồng nhau. Khu vực địa lý thì chỉ dăm cấp. Nhưng dữ liệu do người lạ gửi tới, như JSON lồng hàng chục nghìn lớp, có thể làm sập chương trình, nên hãy giới hạn độ sâu.</li></ul></section><section class="sec" id="gap-ngoai-doi"><h2>Gặp ngoài đời</h2><table class="stack"><thead><tr><th>Ở đâu</th><th>Cây ở chỗ nào</th></tr></thead><tbody><tr><td><a href="https://developer.mozilla.org/en-US/docs/Web/API/Node/textContent" rel="noopener"><code>textContent</code> của DOM</a></td><td data-l="Cây ở chỗ nào">Hỏi một nút chữ thì nhận chữ của nó. Hỏi một thẻ thì nhận chữ của mọi nút con ghép lại</td></tr><tr><td><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/java/awt/Container.html" rel="noopener"><code>Container</code> của Java AWT</a></td><td data-l="Cây ở chỗ nào">Là một <code>Component</code>, và chứa được các <code>Component</code> khác</td></tr><tr><td><a href="https://docs.python.org/3/library/unittest.html#unittest.TestSuite" rel="noopener"><code>TestSuite</code> của Python</a></td><td data-l="Cây ở chỗ nào">Chứa test lẻ hoặc bộ test khác, và được chạy như thể nó là một test</td></tr></tbody></table></section><section class="sec" id="ho-hang-va-cho-hay-nham"><h2>Họ hàng và chỗ hay nhầm</h2><ul class="list"><li><b><a href="15-decorator.html">Decorator</a></b> cũng chứa một thứ có cùng hợp đồng với mình. Nhưng nó bọc <b>đúng một</b> đối tượng để <b>thêm việc</b>. Composite chứa <b>nhiều</b> đối tượng để <b>gộp kết quả</b>.</li><li><b><a href="21-iterator.html">Iterator</a></b> đi qua từng phần tử mà người dùng không cần biết chúng xếp thành cây. Dùng nó khi muốn lấy ra danh sách quán phẳng, thay vì một con số gộp.</li><li><b><a href="22-visitor.html">Visitor</a></b> thêm việc mới cho cây mà không phải mở <code>Shop</code> và <code>Group</code> ra sửa. Hai mẫu này hay đi cùng nhau.</li><li><b><a href="23-interpreter.html">Interpreter</a></b> dựng một cây có hình dạng y hệt, nhưng mỗi nút là một mẩu của câu luật.</li></ul><p>Đứng sau mẫu này là hai <a href="02-nguyen-ly.html">nguyên lý</a>: viết theo hợp đồng, không theo lớp cụ thể; và mở để mở rộng, đóng với sửa đổi. Nguyên lý &quot;mỗi lớp một lý do để thay đổi&quot; thì chịu thiệt một chút, vì <code>Group</code> vừa quản lý con vừa trả lời câu hỏi. Đa số trường hợp, đó là cái giá đáng trả.</p></section><section class="keep" id="gap-sach-lai-van-phai-nho"><h2>Gấp sách lại vẫn phải nhớ</h2><ol class="list"><li>Lá và nhóm theo <b>cùng một hợp đồng</b>.</li><li>Nhóm chứa hợp đồng đó, nên nhóm lồng được trong nhóm.</li><li>Lá trả lời, nhóm hỏi con rồi gộp. Không ai kiểm tra kiểu của ai.</li><li>Đặt <code>add</code> ở nhóm thì an toàn hơn, đặt ở hợp đồng thì đồng nhất hơn.</li><li>Coi chừng vòng tròn, con có hai cha và cây quá sâu.</li></ol></section><section class="sec" id="tu-hoi-tu-tra-loi"><h2>Tự hỏi, tự trả lời</h2><details class="qa"><summary>Muốn biết quán nào bán chạy nhất trong một khu vực thì làm sao?</summary><p>Thêm một câu hỏi vào hợp đồng, ví dụ <code>best()</code>. Quán trả về chính mình, nhóm hỏi từng con rồi giữ quán có số lớn nhất. Nhớ quyết định trước một nhóm rỗng thì trả lời thế nào: doanh thu là 0, còn &quot;quán bán chạy nhất&quot; thì không có.</p></details><details class="qa"><summary>Con có nên biết cha của mình không?</summary><p>Chỉ khi thật sự cần đi ngược lên, như hiện đường dẫn &quot;TP.HCM / Quận 1 / Chợ đêm&quot; hoặc báo cho cha tính lại tổng. Khi đó hãy để <code>add</code> tự đặt cha cho con, để hai đầu không bao giờ lệch nhau.</p></details><details class="qa"><summary>Cây nằm trong cơ sở dữ liệu thì có phải nạp hết lên không?</summary><p>Không nhất thiết. Nếu chỉ cần một con số, để cơ sở dữ liệu cộng thường nhanh hơn nhiều, ví dụ bằng truy vấn đệ quy <code>WITH RECURSIVE</code>. Composite hợp khi cây đã ở trong bộ nhớ và cần trả lời nhiều câu khác nhau.</p></details><details class="qa"><summary>Xóa một quán khỏi cây thì gọi ai?</summary><p>Gọi nhóm đang chứa nó. Vì vậy hàm xóa thường nằm cạnh <code>add</code> ở <code>Group</code>, và cũng chịu đúng sự đánh đổi giữa an toàn và đồng nhất đã nói ở trên.</p></details></section>
+<button class="mark" id="mark" aria-pressed="false">Đánh dấu đã nắm</button>
+<nav class="pager" aria-label="Chương khác"><a href="19-bridge.html"><small>Phần 4 · Chương 19</small>Bridge: Cầu nối</a><a href="21-iterator.html"><small>Phần 5 · Chương 21</small>Iterator: Bộ duyệt</a></nav></main></div>
+<script>
+{
+const b = document.getElementById("mark"), key = "dpbook-done", id = "20-composite";
+let done = [];
+try { done = JSON.parse(localStorage.getItem(key)) || []; } catch {}
+const draw = () => { const on = done.includes(id); b.setAttribute("aria-pressed", on); b.textContent = on ? "Đã nắm chương này" : "Đánh dấu đã nắm"; };
+b.onclick = () => { done = done.includes(id) ? done.filter((x) => x !== id) : [...done, id]; try { localStorage.setItem(key, JSON.stringify(done)); } catch {} draw(); };
+draw();
+}
+</script>
+</body>
+</html>

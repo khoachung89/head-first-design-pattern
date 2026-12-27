@@ -1,0 +1,9 @@
+Đơn 1: mới
+  Nhận đơn: đang nấu
+  Giao tài xế: đang giao (Tú)
+  Hủy: từ chối, đơn đang giao (Tú) thì không thể hủy
+  Hoàn tất: hoàn tất
+Đơn 2: mới
+  Nhận đơn: đang nấu
+  Hủy: đã hủy, hoàn lại 60000đ
+  Hoàn tất: từ chối, đơn đã hủy thì không thể hoàn tất

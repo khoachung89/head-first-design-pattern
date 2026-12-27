@@ -1,0 +1,12 @@
+TP.HCM: 13500000đ
+  Quận 1: 10500000đ
+    Cơm tấm Dì Sáu: 4000000đ
+    Phở Cô Hạnh: 2500000đ
+    Chợ đêm: 4000000đ
+      Chè Bà Tư: 1500000đ
+      Bánh tráng Chị Năm: 2500000đ
+  Quận 3: 3000000đ
+    Bún chả Anh Ba: 3000000đ
+Báo cáo Bún chả Anh Ba: 3000000đ, 1 quán
+Báo cáo Chợ đêm: 4000000đ, 2 quán
+Báo cáo Cả nước: 15500000đ, 6 quán

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iterator: Bộ duyệt, Python · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Iterator design pattern in Python, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../21-iterator.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 21</small><h1>Iterator<span>Python</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/21-iterator-java.html">Java</a><a href="../code/21-iterator-csharp.html">C#</a><a href="../code/21-iterator-python.html" aria-current="page">Python</a><a href="../code/21-iterator-typescript.html">TypeScript</a><a href="../code/21-iterator-go.html">Go</a><a href="../code/21-iterator-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Python 3.12 trở lên. Trong thư mục <code>chapters/21-iterator/python</code>, chạy <code>python main.py</code>.</p>
+<figure class="code"><figcaption>main.py</figcaption><pre tabindex="0"><code><i class="c"># Món Tới: đọc đơn từ ba nguồn bằng một vòng lặp. Chạy: python main.py</i>
+<i class="k">from</i> collections.abc <i class="k">import</i> <i class="t">Iterable</i>, <i class="t">Iterator</i>
+<i class="k">from</i> typing <i class="k">import</i> <i class="t">NamedTuple</i>
+
+
+<i class="k">class</i> <i class="t">Order</i>(<i class="t">NamedTuple</i>):
+    code: str
+    total: int
+
+
+<i class="k">class</i> <i class="t">Page</i>(<i class="t">NamedTuple</i>):
+    orders: list[<i class="t">Order</i>]
+    next: int | <i class="k">None</i>                    <i class="c"># None nếu đây là trang cuối</i>
+
+
+<i class="t">PAGES</i> = {
+    <i class="n">1</i>: <i class="t">Page</i>([<i class="t">Order</i>(<i class="s">&quot;D1&quot;</i>, <i class="n">80_000</i>), <i class="t">Order</i>(<i class="s">&quot;D2&quot;</i>, <i class="n">95_000</i>)], <i class="n">2</i>),
+    <i class="n">2</i>: <i class="t">Page</i>([<i class="t">Order</i>(<i class="s">&quot;D3&quot;</i>, <i class="n">210_000</i>), <i class="t">Order</i>(<i class="s">&quot;D4&quot;</i>, <i class="n">55_000</i>)], <i class="n">3</i>),
+    <i class="n">3</i>: <i class="t">Page</i>([<i class="t">Order</i>(<i class="s">&quot;D5&quot;</i>, <i class="n">70_000</i>)], <i class="k">None</i>),
+}
+
+
+<i class="k">def</i> fetch(number: int) -&gt; <i class="t">Page</i>:
+    <i class="s">&quot;&quot;&quot;Giả lập API của đối tác. In ra để thấy lúc nào trang được tải.&quot;&quot;&quot;</i>
+    print(<i class="s">f&quot;  tải trang {number}&quot;</i>)
+    <i class="k">return</i> <i class="t">PAGES</i>[number]
+
+
+<i class="k">class</i> <i class="t">PartnerOrders</i>:
+    <i class="s">&quot;&quot;&quot;Tập đơn của đối tác. Mỗi vòng for gọi __iter__ và nhận một bộ duyệt mới.&quot;&quot;&quot;</i>
+
+    <i class="k">def</i> __iter__(<i class="k">self</i>) -&gt; <i class="t">Iterator</i>[<i class="t">Order</i>]:
+        number: int | <i class="k">None</i> = <i class="n">1</i>
+        <i class="k">while</i> number <i class="k">is</i> <i class="k">not</i> <i class="k">None</i>:
+            page = fetch(number)
+            <i class="k">yield</i> <i class="k">from</i> page.orders      <i class="c"># đưa ra từng đơn, rồi tạm dừng ở đây</i>
+            number = page.next
+
+
+<i class="k">def</i> report(name: str, orders: <i class="t">Iterable</i>[<i class="t">Order</i>]) -&gt; <i class="k">None</i>:
+    <i class="s">&quot;&quot;&quot;Một vòng lặp cho mọi nguồn đơn.&quot;&quot;&quot;</i>
+    count = total = <i class="n">0</i>
+    <i class="k">for</i> order <i class="k">in</i> orders:
+        count += <i class="n">1</i>
+        total += order.total
+    print(<i class="s">f&quot;{name}: {count} đơn, {total}đ&quot;</i>)
+
+
+<i class="k">if</i> __name__ == <i class="s">&quot;__main__&quot;</i>:
+    counter = [<i class="t">Order</i>(<i class="s">&quot;T1&quot;</i>, <i class="n">90_000</i>), <i class="t">Order</i>(<i class="s">&quot;T2&quot;</i>, <i class="n">75_000</i>)]
+    app = {<i class="s">&quot;A1&quot;</i>: <i class="t">Order</i>(<i class="s">&quot;A1&quot;</i>, <i class="n">120_000</i>), <i class="s">&quot;A2&quot;</i>: <i class="t">Order</i>(<i class="s">&quot;A2&quot;</i>, <i class="n">60_000</i>)}
+    partner = <i class="t">PartnerOrders</i>()
+
+    report(<i class="s">&quot;Tại quầy&quot;</i>, counter)
+    report(<i class="s">&quot;Trên app&quot;</i>, app.values())
+    report(<i class="s">&quot;Đối tác&quot;</i>, partner)
+
+    print(<i class="s">&quot;Tìm đơn đầu tiên từ 200000đ của đối tác&quot;</i>)
+    <i class="c"># next chỉ lấy một phần tử, trang sau không bị tải</i>
+    print(<i class="s">&quot;Thấy&quot;</i>, next(o <i class="k">for</i> o <i class="k">in</i> partner <i class="k">if</i> o.total &gt;= <i class="n">200_000</i>).code)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Tại quầy: 2 đơn, 165000đ
+Trên app: 2 đơn, 180000đ
+  tải trang 1
+  tải trang 2
+  tải trang 3
+Đối tác: 5 đơn, 510000đ
+Tìm đơn đầu tiên từ 200000đ của đối tác
+  tải trang 1
+  tải trang 2
+Thấy D3</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/21-iterator/python">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

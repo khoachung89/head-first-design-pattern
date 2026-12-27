@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State: Trạng thái, C# · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="State design pattern in C#, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p1">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../05-state.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 1 · Chương 5</small><h1>State<span>C#</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/05-state-java.html">Java</a><a href="../code/05-state-csharp.html" aria-current="page">C#</a><a href="../code/05-state-python.html">Python</a><a href="../code/05-state-typescript.html">TypeScript</a><a href="../code/05-state-go.html">Go</a><a href="../code/05-state-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần .NET 10 trở lên. Trong thư mục <code>chapters/05-state/csharp</code>, chạy <code>dotnet run main.cs</code>.</p>
+<figure class="code"><figcaption>main.cs</figcaption><pre tabindex="0"><code>#:property <i class="t">PublishAot</i>=<i class="k">false</i>
+<i class="c">// Món Tới: vòng đời đơn hàng bằng State. Chạy: dotnet run main.cs</i>
+<i class="t">Console</i>.<i class="t">OutputEncoding</i> = <i class="t">System</i>.<i class="t">Text</i>.<i class="t">Encoding</i>.<i class="t">UTF8</i>;
+
+<i class="k">var</i> first = <i class="k">new</i> <i class="t">Order</i>(<i class="n">120_000</i>);
+<i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;Đơn 1: {first}&quot;</i>);
+<i class="t">Step</i>(<i class="s">&quot;Nhận đơn&quot;</i>, first, o =&gt; o.<i class="t">Accept</i>());
+<i class="t">Step</i>(<i class="s">&quot;Giao tài xế&quot;</i>, first, o =&gt; o.<i class="t">HandOver</i>(<i class="s">&quot;Tú&quot;</i>));
+<i class="t">Step</i>(<i class="s">&quot;Hủy&quot;</i>, first, o =&gt; o.<i class="t">Cancel</i>());
+<i class="t">Step</i>(<i class="s">&quot;Hoàn tất&quot;</i>, first, o =&gt; o.<i class="t">Complete</i>());
+
+<i class="k">var</i> second = <i class="k">new</i> <i class="t">Order</i>(<i class="n">120_000</i>);
+<i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;Đơn 2: {second}&quot;</i>);
+<i class="t">Step</i>(<i class="s">&quot;Nhận đơn&quot;</i>, second, o =&gt; o.<i class="t">Accept</i>());
+<i class="t">Step</i>(<i class="s">&quot;Hủy&quot;</i>, second, o =&gt; o.<i class="t">Cancel</i>());
+<i class="t">Step</i>(<i class="s">&quot;Hoàn tất&quot;</i>, second, o =&gt; o.<i class="t">Complete</i>());
+
+<i class="k">static</i> <i class="k">void</i> <i class="t">Step</i>(<i class="k">string</i> label, <i class="t">Order</i> order, <i class="t">Action</i>&lt;<i class="t">Order</i>&gt; action)
+{
+    <i class="k">try</i>
+    {
+        action(order);
+        <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;  {label}: {order}&quot;</i>);
+    }
+    <i class="k">catch</i> (<i class="t">InvalidOperationException</i> e)
+    {
+        <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;  {label}: từ chối, {e.Message}&quot;</i>);
+    }
+}
+
+<i class="c">// Mỗi hàm trả về trạng thái kế tiếp. Không override nghĩa là không cho phép.</i>
+<i class="k">abstract</i> <i class="k">record</i> <i class="t">OrderState</i>(<i class="k">string</i> <i class="t">Name</i>)
+{
+    <i class="k">public</i> <i class="k">virtual</i> <i class="t">OrderState</i> <i class="t">Accept</i>() =&gt; <i class="k">throw</i> <i class="t">Refuse</i>(<i class="s">&quot;nhận&quot;</i>);
+    <i class="k">public</i> <i class="k">virtual</i> <i class="t">OrderState</i> <i class="t">HandOver</i>(<i class="k">string</i> driver) =&gt; <i class="k">throw</i> <i class="t">Refuse</i>(<i class="s">&quot;giao tài xế&quot;</i>);
+    <i class="k">public</i> <i class="k">virtual</i> <i class="t">OrderState</i> <i class="t">Complete</i>() =&gt; <i class="k">throw</i> <i class="t">Refuse</i>(<i class="s">&quot;hoàn tất&quot;</i>);
+    <i class="k">public</i> <i class="k">virtual</i> <i class="t">OrderState</i> <i class="t">Cancel</i>(<i class="t">Order</i> order) =&gt; <i class="k">throw</i> <i class="t">Refuse</i>(<i class="s">&quot;hủy&quot;</i>);
+
+    <i class="t">InvalidOperationException</i> <i class="t">Refuse</i>(<i class="k">string</i> action) =&gt;
+        <i class="k">new</i>(<i class="s">$&quot;đơn {Name} thì không thể {action}&quot;</i>);
+}
+
+<i class="k">record</i> <i class="t">New</i>() : <i class="t">OrderState</i>(<i class="s">&quot;mới&quot;</i>)
+{
+    <i class="k">public</i> <i class="k">override</i> <i class="t">OrderState</i> <i class="t">Accept</i>() =&gt; <i class="k">new</i> <i class="t">Cooking</i>();
+    <i class="k">public</i> <i class="k">override</i> <i class="t">OrderState</i> <i class="t">Cancel</i>(<i class="t">Order</i> order)
+    {
+        order.<i class="t">Refund</i>(order.<i class="t">Total</i>);              <i class="c">// chưa nấu gì: trả đủ</i>
+        <i class="k">return</i> <i class="k">new</i> <i class="t">Cancelled</i>();
+    }
+}
+
+<i class="k">record</i> <i class="t">Cooking</i>() : <i class="t">OrderState</i>(<i class="s">&quot;đang nấu&quot;</i>)
+{
+    <i class="k">public</i> <i class="k">override</i> <i class="t">OrderState</i> <i class="t">HandOver</i>(<i class="k">string</i> driver) =&gt; <i class="k">new</i> <i class="t">Delivering</i>(driver);
+    <i class="k">public</i> <i class="k">override</i> <i class="t">OrderState</i> <i class="t">Cancel</i>(<i class="t">Order</i> order)
+    {
+        order.<i class="t">Refund</i>(order.<i class="t">Total</i> / <i class="n">2</i>);          <i class="c">// quán đã tốn nguyên liệu</i>
+        <i class="k">return</i> <i class="k">new</i> <i class="t">Cancelled</i>();
+    }
+}
+
+<i class="c">// Chỉ lúc đang giao mới có tài xế, nên tên tài xế nằm ở đây.</i>
+<i class="k">record</i> <i class="t">Delivering</i>(<i class="k">string</i> <i class="t">Driver</i>) : <i class="t">OrderState</i>(<i class="s">$&quot;đang giao ({Driver})&quot;</i>)
+{
+    <i class="k">public</i> <i class="k">override</i> <i class="t">OrderState</i> <i class="t">Complete</i>() =&gt; <i class="k">new</i> <i class="t">Done</i>();
+}
+
+<i class="k">record</i> <i class="t">Done</i>() : <i class="t">OrderState</i>(<i class="s">&quot;hoàn tất&quot;</i>);
+<i class="k">record</i> <i class="t">Cancelled</i>() : <i class="t">OrderState</i>(<i class="s">&quot;đã hủy&quot;</i>);
+
+<i class="k">class</i> <i class="t">Order</i>(<i class="k">int</i> total)
+{
+    <i class="t">OrderState</i> state = <i class="k">new</i> <i class="t">New</i>();               <i class="c">// luôn có đúng một trạng thái</i>
+    <i class="k">int</i> refunded;
+
+    <i class="k">public</i> <i class="k">int</i> <i class="t">Total</i> =&gt; total;
+    <i class="k">public</i> <i class="k">void</i> <i class="t">Refund</i>(<i class="k">int</i> amount) =&gt; refunded += amount;
+
+    <i class="k">public</i> <i class="k">void</i> <i class="t">Accept</i>() =&gt; state = state.<i class="t">Accept</i>();
+    <i class="k">public</i> <i class="k">void</i> <i class="t">HandOver</i>(<i class="k">string</i> driver) =&gt; state = state.<i class="t">HandOver</i>(driver);
+    <i class="k">public</i> <i class="k">void</i> <i class="t">Complete</i>() =&gt; state = state.<i class="t">Complete</i>();
+    <i class="k">public</i> <i class="k">void</i> <i class="t">Cancel</i>() =&gt; state = state.<i class="t">Cancel</i>(<i class="k">this</i>);
+
+    <i class="k">public</i> <i class="k">override</i> <i class="k">string</i> <i class="t">ToString</i>() =&gt;
+        state.<i class="t">Name</i> + (refunded &gt; <i class="n">0</i> ? <i class="s">$&quot;, hoàn lại {refunded}đ&quot;</i> : <i class="s">&quot;&quot;</i>);
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Đơn 1: mới
+  Nhận đơn: đang nấu
+  Giao tài xế: đang giao (Tú)
+  Hủy: từ chối, đơn đang giao (Tú) thì không thể hủy
+  Hoàn tất: hoàn tất
+Đơn 2: mới
+  Nhận đơn: đang nấu
+  Hủy: đã hủy, hoàn lại 60000đ
+  Hoàn tất: từ chối, đơn đã hủy thì không thể hoàn tất</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/05-state/csharp">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

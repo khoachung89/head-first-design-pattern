@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State: Trạng thái, Go · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="State design pattern in Go, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p1">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../05-state.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 1 · Chương 5</small><h1>State<span>Go</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/05-state-java.html">Java</a><a href="../code/05-state-csharp.html">C#</a><a href="../code/05-state-python.html">Python</a><a href="../code/05-state-typescript.html">TypeScript</a><a href="../code/05-state-go.html" aria-current="page">Go</a><a href="../code/05-state-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Go 1.24 trở lên. Trong thư mục <code>chapters/05-state/go</code>, chạy <code>go run main.go</code>.</p>
+<figure class="code"><figcaption>main.go</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: vòng đời đơn hàng bằng State. Chạy: go run main.go</i>
+<i class="k">package</i> main
+
+<i class="k">import</i> <i class="s">&quot;fmt&quot;</i>
+
+
+<i class="c">// State: mỗi hàm trả về trạng thái kế tiếp, hoặc lỗi nếu không cho phép.</i>
+<i class="k">type</i> <i class="t">State</i> <i class="k">interface</i> {
+	<i class="t">Name</i>() <i class="k">string</i>
+	<i class="t">Accept</i>() (<i class="t">State</i>, <i class="k">error</i>)
+	<i class="t">HandOver</i>(driver <i class="k">string</i>) (<i class="t">State</i>, <i class="k">error</i>)
+	<i class="t">Complete</i>() (<i class="t">State</i>, <i class="k">error</i>)
+	<i class="t">Cancel</i>(o *<i class="t">Order</i>) (<i class="t">State</i>, <i class="k">error</i>)
+}
+
+<i class="c">// refuseAll từ chối mọi việc. Các trạng thái nhúng nó rồi chỉ viết việc mình cho phép.</i>
+<i class="k">type</i> refuseAll <i class="k">struct</i>{ name <i class="k">string</i> }
+
+<i class="k">func</i> (r refuseAll) <i class="t">Name</i>() <i class="k">string</i>                   { <i class="k">return</i> r.name }
+<i class="k">func</i> (r refuseAll) <i class="t">Accept</i>() (<i class="t">State</i>, <i class="k">error</i>)         { <i class="k">return</i> r.refuse(<i class="s">&quot;nhận&quot;</i>) }
+<i class="k">func</i> (r refuseAll) <i class="t">HandOver</i>(<i class="k">string</i>) (<i class="t">State</i>, <i class="k">error</i>) { <i class="k">return</i> r.refuse(<i class="s">&quot;giao tài xế&quot;</i>) }
+<i class="k">func</i> (r refuseAll) <i class="t">Complete</i>() (<i class="t">State</i>, <i class="k">error</i>)       { <i class="k">return</i> r.refuse(<i class="s">&quot;hoàn tất&quot;</i>) }
+<i class="k">func</i> (r refuseAll) <i class="t">Cancel</i>(*<i class="t">Order</i>) (<i class="t">State</i>, <i class="k">error</i>)   { <i class="k">return</i> r.refuse(<i class="s">&quot;hủy&quot;</i>) }
+
+<i class="k">func</i> (r refuseAll) refuse(action <i class="k">string</i>) (<i class="t">State</i>, <i class="k">error</i>) {
+	<i class="k">return</i> <i class="k">nil</i>, fmt.<i class="t">Errorf</i>(<i class="s">&quot;đơn %s thì không thể %s&quot;</i>, r.name, action)
+}
+
+<i class="k">type</i> fresh <i class="k">struct</i>{ refuseAll }
+<i class="k">type</i> cooking <i class="k">struct</i>{ refuseAll }
+<i class="k">type</i> delivering <i class="k">struct</i>{ refuseAll }
+
+<i class="k">func</i> (fresh) <i class="t">Accept</i>() (<i class="t">State</i>, <i class="k">error</i>) { <i class="k">return</i> cooking{refuseAll{<i class="s">&quot;đang nấu&quot;</i>}}, <i class="k">nil</i> }
+<i class="k">func</i> (fresh) <i class="t">Cancel</i>(o *<i class="t">Order</i>) (<i class="t">State</i>, <i class="k">error</i>) {
+	o.refunded += o.total <i class="c">// chưa nấu gì: trả đủ</i>
+	<i class="k">return</i> cancelled, <i class="k">nil</i>
+}
+
+<i class="c">// HandOver: chỉ lúc đang giao mới có tài xế, nên tên tài xế vào thẳng trạng thái đó.</i>
+<i class="k">func</i> (cooking) <i class="t">HandOver</i>(driver <i class="k">string</i>) (<i class="t">State</i>, <i class="k">error</i>) {
+	<i class="k">return</i> delivering{refuseAll{<i class="s">&quot;đang giao (&quot;</i> + driver + <i class="s">&quot;)&quot;</i>}}, <i class="k">nil</i>
+}
+<i class="k">func</i> (cooking) <i class="t">Cancel</i>(o *<i class="t">Order</i>) (<i class="t">State</i>, <i class="k">error</i>) {
+	o.refunded += o.total / <i class="n">2</i> <i class="c">// quán đã tốn nguyên liệu</i>
+	<i class="k">return</i> cancelled, <i class="k">nil</i>
+}
+
+<i class="k">func</i> (delivering) <i class="t">Complete</i>() (<i class="t">State</i>, <i class="k">error</i>) { <i class="k">return</i> done, <i class="k">nil</i> }
+
+<i class="c">// Hai trạng thái cuối từ chối tất cả, không cần kiểu riêng.</i>
+<i class="k">var</i> (
+	done      = refuseAll{<i class="s">&quot;hoàn tất&quot;</i>}
+	cancelled = refuseAll{<i class="s">&quot;đã hủy&quot;</i>}
+)
+
+
+<i class="k">type</i> <i class="t">Order</i> <i class="k">struct</i> {
+	total, refunded <i class="k">int</i>
+	state           <i class="t">State</i> <i class="c">// luôn có đúng một trạng thái</i>
+}
+
+<i class="k">func</i> <i class="t">NewOrder</i>(total <i class="k">int</i>) *<i class="t">Order</i> {
+	<i class="k">return</i> &amp;<i class="t">Order</i>{total: total, state: fresh{refuseAll{<i class="s">&quot;mới&quot;</i>}}}
+}
+
+<i class="c">// move chỉ đổi trạng thái khi không có lỗi.</i>
+<i class="k">func</i> (o *<i class="t">Order</i>) move(next <i class="t">State</i>, err <i class="k">error</i>) <i class="k">error</i> {
+	<i class="k">if</i> err == <i class="k">nil</i> {
+		o.state = next
+	}
+	<i class="k">return</i> err
+}
+
+<i class="k">func</i> (o *<i class="t">Order</i>) <i class="t">Accept</i>() <i class="k">error</i>                { <i class="k">return</i> o.move(o.state.<i class="t">Accept</i>()) }
+<i class="k">func</i> (o *<i class="t">Order</i>) <i class="t">HandOver</i>(driver <i class="k">string</i>) <i class="k">error</i> { <i class="k">return</i> o.move(o.state.<i class="t">HandOver</i>(driver)) }
+<i class="k">func</i> (o *<i class="t">Order</i>) <i class="t">Complete</i>() <i class="k">error</i>              { <i class="k">return</i> o.move(o.state.<i class="t">Complete</i>()) }
+<i class="k">func</i> (o *<i class="t">Order</i>) <i class="t">Cancel</i>() <i class="k">error</i>                { <i class="k">return</i> o.move(o.state.<i class="t">Cancel</i>(o)) }
+
+<i class="k">func</i> (o *<i class="t">Order</i>) <i class="t">String</i>() <i class="k">string</i> {
+	<i class="k">if</i> o.refunded &gt; <i class="n">0</i> {
+		<i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;%s, hoàn lại %dđ&quot;</i>, o.state.<i class="t">Name</i>(), o.refunded)
+	}
+	<i class="k">return</i> o.state.<i class="t">Name</i>()
+}
+
+<i class="c">// step nhận kết quả của việc vừa làm, rồi in trạng thái mới hoặc lý do từ chối.</i>
+<i class="k">func</i> step(label <i class="k">string</i>, o *<i class="t">Order</i>, err <i class="k">error</i>) {
+	<i class="k">if</i> err != <i class="k">nil</i> {
+		fmt.<i class="t">Printf</i>(<i class="s">&quot;  %s: từ chối, %v\n&quot;</i>, label, err)
+		<i class="k">return</i>
+	}
+	fmt.<i class="t">Printf</i>(<i class="s">&quot;  %s: %v\n&quot;</i>, label, o)
+}
+
+<i class="k">func</i> main() {
+	first := <i class="t">NewOrder</i>(<i class="n">120_000</i>)
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Đơn 1:&quot;</i>, first)
+	step(<i class="s">&quot;Nhận đơn&quot;</i>, first, first.<i class="t">Accept</i>())
+	step(<i class="s">&quot;Giao tài xế&quot;</i>, first, first.<i class="t">HandOver</i>(<i class="s">&quot;Tú&quot;</i>))
+	step(<i class="s">&quot;Hủy&quot;</i>, first, first.<i class="t">Cancel</i>())
+	step(<i class="s">&quot;Hoàn tất&quot;</i>, first, first.<i class="t">Complete</i>())
+
+	second := <i class="t">NewOrder</i>(<i class="n">120_000</i>)
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Đơn 2:&quot;</i>, second)
+	step(<i class="s">&quot;Nhận đơn&quot;</i>, second, second.<i class="t">Accept</i>())
+	step(<i class="s">&quot;Hủy&quot;</i>, second, second.<i class="t">Cancel</i>())
+	step(<i class="s">&quot;Hoàn tất&quot;</i>, second, second.<i class="t">Complete</i>())
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Đơn 1: mới
+  Nhận đơn: đang nấu
+  Giao tài xế: đang giao (Tú)
+  Hủy: từ chối, đơn đang giao (Tú) thì không thể hủy
+  Hoàn tất: hoàn tất
+Đơn 2: mới
+  Nhận đơn: đang nấu
+  Hủy: đã hủy, hoàn lại 60000đ
+  Hoàn tất: từ chối, đơn đã hủy thì không thể hoàn tất</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/05-state/go">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

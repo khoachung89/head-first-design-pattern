@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memento: Bản ghi nhớ, Python · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Memento design pattern in Python, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../25-memento.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 25</small><h1>Memento<span>Python</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/25-memento-java.html">Java</a><a href="../code/25-memento-csharp.html">C#</a><a href="../code/25-memento-python.html" aria-current="page">Python</a><a href="../code/25-memento-typescript.html">TypeScript</a><a href="../code/25-memento-go.html">Go</a><a href="../code/25-memento-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Python 3.12 trở lên. Trong thư mục <code>chapters/25-memento/python</code>, chạy <code>python main.py</code>.</p>
+<figure class="code"><figcaption>main.py</figcaption><pre tabindex="0"><code><i class="c"># Món Tới: lưu nháp giỏ hàng và quay lại bằng Memento. Chạy: python main.py</i>
+<i class="k">from</i> collections <i class="k">import</i> deque
+<i class="k">from</i> dataclasses <i class="k">import</i> dataclass
+
+
+<i class="k">@dataclass</i>(frozen=<i class="k">True</i>)
+<i class="k">class</i> <i class="t">Item</i>:
+    name: str
+    price: int
+
+
+<i class="k">@dataclass</i>(frozen=<i class="k">True</i>)
+<i class="k">class</i> <i class="t">Voucher</i>:
+    code: str
+    amount: int
+
+
+<i class="k">@dataclass</i>(frozen=<i class="k">True</i>)
+<i class="k">class</i> <i class="t">Draft</i>:
+    <i class="s">&quot;&quot;&quot;Bản ghi nhớ. Dấu _ là lời nhắn: chỉ Cart nên đọc các trường này.&quot;&quot;&quot;</i>
+
+    _items: tuple[<i class="t">Item</i>, ...]
+    _note: str
+    _voucher: <i class="t">Voucher</i> | <i class="k">None</i>
+
+
+<i class="k">class</i> <i class="t">Cart</i>:
+    <i class="k">def</i> __init__(<i class="k">self</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.items: list[<i class="t">Item</i>] = []
+        <i class="k">self</i>.note = <i class="s">&quot;&quot;</i>
+        <i class="k">self</i>.voucher: <i class="t">Voucher</i> | <i class="k">None</i> = <i class="k">None</i>
+
+    <i class="k">def</i> save(<i class="k">self</i>) -&gt; <i class="t">Draft</i>:
+        <i class="k">return</i> <i class="t">Draft</i>(tuple(<i class="k">self</i>.items), <i class="k">self</i>.note, <i class="k">self</i>.voucher)
+
+    <i class="k">def</i> restore(<i class="k">self</i>, draft: <i class="t">Draft</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.items = list(draft._items)     <i class="c"># list mới, bản nháp vẫn nguyên</i>
+        <i class="k">self</i>.note = draft._note
+        <i class="k">self</i>.voucher = draft._voucher
+
+    <i class="k">def</i> remove(<i class="k">self</i>, name: str) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>.items = [i <i class="k">for</i> i <i class="k">in</i> <i class="k">self</i>.items <i class="k">if</i> i.name != name]
+
+    <i class="k">@property</i>
+    <i class="k">def</i> to_pay(<i class="k">self</i>) -&gt; int:
+        off = <i class="k">self</i>.voucher.amount <i class="k">if</i> <i class="k">self</i>.voucher <i class="k">else</i> <i class="n">0</i>
+        <i class="k">return</i> max(<i class="n">0</i>, sum(i.price <i class="k">for</i> i <i class="k">in</i> <i class="k">self</i>.items) - off)
+
+    <i class="k">def</i> __str__(<i class="k">self</i>) -&gt; str:
+        names = <i class="s">&quot;, &quot;</i>.join(i.name <i class="k">for</i> i <i class="k">in</i> <i class="k">self</i>.items)
+        code = <i class="k">self</i>.voucher.code <i class="k">if</i> <i class="k">self</i>.voucher <i class="k">else</i> <i class="s">&quot;không mã&quot;</i>
+        <i class="k">return</i> <i class="s">f&quot;{names} | {self.note} | {code} | {self.to_pay}đ&quot;</i>
+
+
+<i class="k">if</i> __name__ == <i class="s">&quot;__main__&quot;</i>:
+    cart = <i class="t">Cart</i>()
+    <i class="c"># Người giữ chỉ là một deque: đầy 20 bản thì tự bỏ bản cũ nhất.</i>
+    drafts: deque[<i class="t">Draft</i>] = deque(maxlen=<i class="n">20</i>)
+    cart.items += [<i class="t">Item</i>(<i class="s">&quot;Cơm tấm&quot;</i>, <i class="n">50_000</i>), <i class="t">Item</i>(<i class="s">&quot;Trà đào&quot;</i>, <i class="n">30_000</i>)]
+    cart.note = <i class="s">&quot;ít cay&quot;</i>
+    cart.voucher = <i class="t">Voucher</i>(<i class="s">&quot;TRUA20&quot;</i>, <i class="n">20_000</i>)
+    print(<i class="s">&quot;Ban đầu:  &quot;</i>, cart)
+
+    drafts.append(cart.save())
+    cart.items.append(<i class="t">Item</i>(<i class="s">&quot;Lẩu bò&quot;</i>, <i class="n">250_000</i>))
+    print(<i class="s">&quot;Sửa lần 1:&quot;</i>, cart)
+
+    drafts.append(cart.save())
+    cart.remove(<i class="s">&quot;Trà đào&quot;</i>)
+    cart.voucher = <i class="k">None</i>
+    print(<i class="s">&quot;Sửa lần 2:&quot;</i>, cart)
+
+    <i class="k">while</i> drafts:
+        cart.restore(drafts.pop())
+        print(<i class="s">&quot;Quay lại: &quot;</i>, cart)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Ban đầu:   Cơm tấm, Trà đào | ít cay | TRUA20 | 60000đ
+Sửa lần 1: Cơm tấm, Trà đào, Lẩu bò | ít cay | TRUA20 | 310000đ
+Sửa lần 2: Cơm tấm, Lẩu bò | ít cay | không mã | 300000đ
+Quay lại:  Cơm tấm, Trà đào, Lẩu bò | ít cay | TRUA20 | 310000đ
+Quay lại:  Cơm tấm, Trà đào | ít cay | TRUA20 | 60000đ</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/25-memento/python">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

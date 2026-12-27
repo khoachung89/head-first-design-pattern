@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visitor: Khách ghé thăm, Java · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Visitor design pattern in Java, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../22-visitor.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 22</small><h1>Visitor<span>Java</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/22-visitor-java.html" aria-current="page">Java</a><a href="../code/22-visitor-csharp.html">C#</a><a href="../code/22-visitor-python.html">Python</a><a href="../code/22-visitor-typescript.html">TypeScript</a><a href="../code/22-visitor-go.html">Go</a><a href="../code/22-visitor-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần JDK 21 trở lên. Trong thư mục <code>chapters/22-visitor/java</code>, chạy <code>java Main.java</code>.</p>
+<figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">import</i> java.util.<i class="t">List</i>;
+<i class="k">import</i> java.util.stream.<i class="t">Collectors</i>;
+
+<i class="c">// Món Tới: tính thuế và in nhãn bếp bằng Visitor. Chạy: java Main.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Main</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">List</i>&lt;<i class="t">Line</i>&gt; order = <i class="t">List</i>.of(
+            <i class="k">new</i> <i class="t">Dish</i>(<i class="s">&quot;Cơm tấm&quot;</i>, <i class="n">50_000</i>),
+            <i class="k">new</i> <i class="t">Drink</i>(<i class="s">&quot;Trà đào&quot;</i>, <i class="n">30_000</i>),
+            <i class="k">new</i> <i class="t">Combo</i>(<i class="s">&quot;Combo trưa&quot;</i>,
+                <i class="t">List</i>.of(<i class="k">new</i> <i class="t">Dish</i>(<i class="s">&quot;Phở bò&quot;</i>, <i class="n">60_000</i>), <i class="k">new</i> <i class="t">Drink</i>(<i class="s">&quot;Trà đá&quot;</i>, <i class="n">10_000</i>))));
+
+        <i class="t">Tax</i> tax = <i class="k">new</i> <i class="t">Tax</i>();
+        <i class="t">KitchenLabel</i> label = <i class="k">new</i> <i class="t">KitchenLabel</i>();
+        <i class="k">int</i> sum = <i class="n">0</i>, portions = <i class="n">0</i>;
+        <i class="k">for</i> (<i class="t">Line</i> line : order) {
+            <i class="k">int</i> t = line.accept(tax);
+            <i class="t">System</i>.out.println(line.name() + <i class="s">&quot;: thuế &quot;</i> + t + <i class="s">&quot;đ, nhãn: &quot;</i> + line.accept(label));
+            sum += t;
+            portions += <i class="t">Portions</i>.of(line);
+        }
+        <i class="t">System</i>.out.println(<i class="s">&quot;Tổng thuế: &quot;</i> + sum + <i class="s">&quot;đ&quot;</i>);
+        <i class="t">System</i>.out.println(<i class="s">&quot;Số phần phải làm: &quot;</i> + portions);
+    }
+}
+
+<i class="c">/** Một việc làm trên các dòng đơn. Mỗi loại dòng có một hàm riêng. */</i>
+<i class="k">interface</i> <i class="t">Visitor</i>&lt;<i class="t">R</i>&gt; {
+    <i class="t">R</i> visitDish(<i class="t">Dish</i> dish);
+    <i class="t">R</i> visitDrink(<i class="t">Drink</i> drink);
+    <i class="t">R</i> visitCombo(<i class="t">Combo</i> combo);
+}
+
+<i class="k">sealed</i> <i class="k">interface</i> <i class="t">Line</i> <i class="k">permits</i> <i class="t">Dish</i>, <i class="t">Drink</i>, <i class="t">Combo</i> {
+    <i class="t">String</i> name();
+    &lt;<i class="t">R</i>&gt; <i class="t">R</i> accept(<i class="t">Visitor</i>&lt;<i class="t">R</i>&gt; v);             <i class="c">// mở cửa cho khách, chỉ một lần này</i>
+}
+
+<i class="k">record</i> <i class="t">Dish</i>(<i class="t">String</i> name, <i class="k">int</i> price) <i class="k">implements</i> <i class="t">Line</i> {
+    <i class="k">public</i> &lt;<i class="t">R</i>&gt; <i class="t">R</i> accept(<i class="t">Visitor</i>&lt;<i class="t">R</i>&gt; v) { <i class="k">return</i> v.visitDish(<i class="k">this</i>); }
+}
+
+<i class="k">record</i> <i class="t">Drink</i>(<i class="t">String</i> name, <i class="k">int</i> price) <i class="k">implements</i> <i class="t">Line</i> {
+    <i class="k">public</i> &lt;<i class="t">R</i>&gt; <i class="t">R</i> accept(<i class="t">Visitor</i>&lt;<i class="t">R</i>&gt; v) { <i class="k">return</i> v.visitDrink(<i class="k">this</i>); }
+}
+
+<i class="k">record</i> <i class="t">Combo</i>(<i class="t">String</i> name, <i class="t">List</i>&lt;<i class="t">Line</i>&gt; parts) <i class="k">implements</i> <i class="t">Line</i> {
+    <i class="k">public</i> &lt;<i class="t">R</i>&gt; <i class="t">R</i> accept(<i class="t">Visitor</i>&lt;<i class="t">R</i>&gt; v) { <i class="k">return</i> v.visitCombo(<i class="k">this</i>); }
+}
+
+<i class="c">/** Món ăn 8%, đồ uống 10%, combo tính theo từng phần bên trong. */</i>
+<i class="k">class</i> <i class="t">Tax</i> <i class="k">implements</i> <i class="t">Visitor</i>&lt;<i class="t">Integer</i>&gt; {
+    <i class="k">public</i> <i class="t">Integer</i> visitDish(<i class="t">Dish</i> d) { <i class="k">return</i> d.price() * <i class="n">8</i> / <i class="n">100</i>; }
+    <i class="k">public</i> <i class="t">Integer</i> visitDrink(<i class="t">Drink</i> d) { <i class="k">return</i> d.price() * <i class="n">10</i> / <i class="n">100</i>; }
+    <i class="k">public</i> <i class="t">Integer</i> visitCombo(<i class="t">Combo</i> c) {
+        <i class="k">int</i> sum = <i class="n">0</i>;
+        <i class="k">for</i> (<i class="t">Line</i> part : c.parts()) sum += part.accept(<i class="k">this</i>);
+        <i class="k">return</i> sum;
+    }
+}
+
+<i class="c">/** Nhãn dán lên món: ai phải làm gì. */</i>
+<i class="k">class</i> <i class="t">KitchenLabel</i> <i class="k">implements</i> <i class="t">Visitor</i>&lt;<i class="t">String</i>&gt; {
+    <i class="k">public</i> <i class="t">String</i> visitDish(<i class="t">Dish</i> d) { <i class="k">return</i> <i class="s">&quot;bếp nấu &quot;</i> + d.name(); }
+    <i class="k">public</i> <i class="t">String</i> visitDrink(<i class="t">Drink</i> d) { <i class="k">return</i> <i class="s">&quot;quầy pha &quot;</i> + d.name(); }
+    <i class="k">public</i> <i class="t">String</i> visitCombo(<i class="t">Combo</i> c) {
+        <i class="k">return</i> c.parts().stream().map(p -&gt; p.accept(<i class="k">this</i>)).collect(<i class="t">Collectors</i>.joining(<i class="s">&quot; + &quot;</i>));
+    }
+}
+
+<i class="c">/** Việc thứ ba viết theo lối mới: Line là sealed nên switch không cần default. */</i>
+<i class="k">class</i> <i class="t">Portions</i> {
+    <i class="k">static</i> <i class="k">int</i> of(<i class="t">Line</i> line) {
+        <i class="k">return</i> <i class="k">switch</i> (line) {
+            <i class="k">case</i> <i class="t">Dish</i> d -&gt; <i class="n">1</i>;
+            <i class="k">case</i> <i class="t">Drink</i> d -&gt; <i class="n">1</i>;
+            <i class="k">case</i> <i class="t">Combo</i> c -&gt; c.parts().stream().mapToInt(<i class="t">Portions</i>::of).sum();
+        };
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Cơm tấm: thuế 4000đ, nhãn: bếp nấu Cơm tấm
+Trà đào: thuế 3000đ, nhãn: quầy pha Trà đào
+Combo trưa: thuế 5800đ, nhãn: bếp nấu Phở bò + quầy pha Trà đá
+Tổng thuế: 12800đ
+Số phần phải làm: 4</code></pre></figure>
+<h2>Bản đầu tiên, trước khi dùng mẫu</h2><figure class="code"><figcaption>Before.java</figcaption><pre tabindex="0"><code><i class="k">import</i> java.util.<i class="t">List</i>;
+
+<i class="c">// Món Tới, bản đầu tiên: tính thuế bằng một chuỗi instanceof. Chạy: java Before.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Before</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">List</i>&lt;<i class="t">Line</i>&gt; order = <i class="t">List</i>.of(
+            <i class="k">new</i> <i class="t">Dish</i>(<i class="s">&quot;Cơm tấm&quot;</i>, <i class="n">50_000</i>),
+            <i class="k">new</i> <i class="t">Drink</i>(<i class="s">&quot;Trà đào&quot;</i>, <i class="n">30_000</i>),
+            <i class="k">new</i> <i class="t">Combo</i>(<i class="s">&quot;Combo trưa&quot;</i>,
+                <i class="t">List</i>.of(<i class="k">new</i> <i class="t">Dish</i>(<i class="s">&quot;Phở bò&quot;</i>, <i class="n">60_000</i>), <i class="k">new</i> <i class="t">Drink</i>(<i class="s">&quot;Trà đá&quot;</i>, <i class="n">10_000</i>))));
+
+        <i class="k">int</i> sum = <i class="n">0</i>;
+        <i class="k">for</i> (<i class="t">Line</i> line : order) {
+            <i class="k">int</i> tax = <i class="t">Tax</i>.of(line);
+            <i class="t">System</i>.out.println(line.name() + <i class="s">&quot; &quot;</i> + line.price() + <i class="s">&quot;đ: thuế &quot;</i> + tax + <i class="s">&quot;đ&quot;</i>);
+            sum += tax;
+        }
+        <i class="t">System</i>.out.println(<i class="s">&quot;Tổng thuế: &quot;</i> + sum + <i class="s">&quot;đ&quot;</i>);
+    }
+}
+
+<i class="k">interface</i> <i class="t">Line</i> {
+    <i class="t">String</i> name();
+    <i class="k">int</i> price();
+}
+
+<i class="k">record</i> <i class="t">Dish</i>(<i class="t">String</i> name, <i class="k">int</i> price) <i class="k">implements</i> <i class="t">Line</i> {}
+<i class="k">record</i> <i class="t">Drink</i>(<i class="t">String</i> name, <i class="k">int</i> price) <i class="k">implements</i> <i class="t">Line</i> {}
+
+<i class="c">/** Mới thêm tháng này. */</i>
+<i class="k">record</i> <i class="t">Combo</i>(<i class="t">String</i> name, <i class="t">List</i>&lt;<i class="t">Line</i>&gt; parts) <i class="k">implements</i> <i class="t">Line</i> {
+    <i class="k">public</i> <i class="k">int</i> price() { <i class="k">return</i> parts.stream().mapToInt(<i class="t">Line</i>::price).sum(); }
+}
+
+<i class="k">class</i> <i class="t">Tax</i> {
+    <i class="k">static</i> <i class="k">int</i> of(<i class="t">Line</i> line) {
+        <i class="k">if</i> (line <i class="k">instanceof</i> <i class="t">Dish</i>) <i class="k">return</i> line.price() * <i class="n">8</i> / <i class="n">100</i>;
+        <i class="k">if</i> (line <i class="k">instanceof</i> <i class="t">Drink</i>) <i class="k">return</i> line.price() * <i class="n">10</i> / <i class="n">100</i>;
+        <i class="k">return</i> <i class="n">0</i>;                       <i class="c">// &quot;chắc không bao giờ tới đây&quot;</i>
+    }
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Cơm tấm 50000đ: thuế 4000đ
+Trà đào 30000đ: thuế 3000đ
+Combo trưa 70000đ: thuế 0đ
+Tổng thuế: 7000đ</code></pre></figure>
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/22-visitor/java">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

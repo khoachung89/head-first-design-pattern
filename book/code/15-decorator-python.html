@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decorator: Lớp bọc thêm việc, Python · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Decorator design pattern in Python, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../15-decorator.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 15</small><h1>Decorator<span>Python</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/15-decorator-java.html">Java</a><a href="../code/15-decorator-csharp.html">C#</a><a href="../code/15-decorator-python.html" aria-current="page">Python</a><a href="../code/15-decorator-typescript.html">TypeScript</a><a href="../code/15-decorator-go.html">Go</a><a href="../code/15-decorator-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Python 3.12 trở lên. Trong thư mục <code>chapters/15-decorator/python</code>, chạy <code>python main.py</code>.</p>
+<figure class="code"><figcaption>main.py</figcaption><pre tabindex="0"><code><i class="c"># Món Tới: chồng ưu đãi lên giá bằng Decorator. Chạy: python main.py</i>
+<i class="k">from</i> dataclasses <i class="k">import</i> dataclass
+<i class="k">from</i> typing <i class="k">import</i> <i class="t">Protocol</i>
+
+
+<i class="k">class</i> <i class="t">Price</i>(<i class="t">Protocol</i>):
+    <i class="s">&quot;&quot;&quot;Hợp đồng. Lớp nào có đủ hai hàm này là dùng được, không cần kế thừa.&quot;&quot;&quot;</i>
+
+    <i class="k">def</i> amount(<i class="k">self</i>) -&gt; int: ...
+    <i class="k">def</i> note(<i class="k">self</i>) -&gt; str: ...
+
+
+<i class="k">@dataclass</i>(frozen=<i class="k">True</i>)
+<i class="k">class</i> <i class="t">MenuPrice</i>:
+    <i class="s">&quot;&quot;&quot;Giá gốc, nằm trong cùng. Không bọc ai cả.&quot;&quot;&quot;</i>
+
+    base: int
+
+    <i class="k">def</i> amount(<i class="k">self</i>) -&gt; int:
+        <i class="k">return</i> <i class="k">self</i>.base
+
+    <i class="k">def</i> note(<i class="k">self</i>) -&gt; str:
+        <i class="k">return</i> <i class="s">&quot;Giá món&quot;</i>
+
+
+<i class="k">@dataclass</i>(frozen=<i class="k">True</i>)
+<i class="k">class</i> <i class="t">PercentOff</i>:
+    <i class="s">&quot;&quot;&quot;Giảm theo phần trăm của số tiền bên trong.&quot;&quot;&quot;</i>
+
+    inner: <i class="t">Price</i>
+    percent: int
+
+    <i class="k">def</i> amount(<i class="k">self</i>) -&gt; int:
+        <i class="k">return</i> <i class="k">self</i>.inner.amount() * (<i class="n">100</i> - <i class="k">self</i>.percent) // <i class="n">100</i>
+
+    <i class="k">def</i> note(<i class="k">self</i>) -&gt; str:
+        <i class="k">return</i> <i class="s">f&quot;{self.inner.note()}, giảm {self.percent}%&quot;</i>
+
+
+<i class="k">@dataclass</i>(frozen=<i class="k">True</i>)
+<i class="k">class</i> <i class="t">AmountOff</i>:
+    <i class="s">&quot;&quot;&quot;Trừ một số tiền cố định, không bao giờ xuống dưới 0.&quot;&quot;&quot;</i>
+
+    inner: <i class="t">Price</i>
+    off: int
+
+    <i class="k">def</i> amount(<i class="k">self</i>) -&gt; int:
+        <i class="k">return</i> max(<i class="n">0</i>, <i class="k">self</i>.inner.amount() - <i class="k">self</i>.off)
+
+    <i class="k">def</i> note(<i class="k">self</i>) -&gt; str:
+        <i class="k">return</i> <i class="s">f&quot;{self.inner.note()}, trừ {self.off}đ&quot;</i>
+
+
+<i class="k">@dataclass</i>(frozen=<i class="k">True</i>)
+<i class="k">class</i> <i class="t">ServiceFee</i>:
+    <i class="s">&quot;&quot;&quot;Cộng phí dịch vụ.&quot;&quot;&quot;</i>
+
+    inner: <i class="t">Price</i>
+    fee: int
+
+    <i class="k">def</i> amount(<i class="k">self</i>) -&gt; int:
+        <i class="k">return</i> <i class="k">self</i>.inner.amount() + <i class="k">self</i>.fee
+
+    <i class="k">def</i> note(<i class="k">self</i>) -&gt; str:
+        <i class="k">return</i> <i class="s">f&quot;{self.inner.note()}, phí dịch vụ {self.fee}đ&quot;</i>
+
+
+<i class="k">def</i> show(p: <i class="t">Price</i>) -&gt; <i class="k">None</i>:
+    print(<i class="s">f&quot;{p.note()}: {p.amount()}đ&quot;</i>)
+
+
+<i class="k">if</i> __name__ == <i class="s">&quot;__main__&quot;</i>:
+    menu = <i class="t">MenuPrice</i>(<i class="n">200_000</i>)
+    show(menu)
+
+    <i class="c"># Cùng hai ưu đãi, khác thứ tự bọc. Lớp trong cùng được tính trước.</i>
+    show(<i class="t">AmountOff</i>(<i class="t">PercentOff</i>(menu, <i class="n">10</i>), <i class="n">20_000</i>))
+    show(<i class="t">PercentOff</i>(<i class="t">AmountOff</i>(menu, <i class="n">20_000</i>), <i class="n">10</i>))
+
+    <i class="c"># Hai phiếu là hai lớp bọc cùng loại, thêm phí dịch vụ ở ngoài cùng.</i>
+    price: <i class="t">Price</i> = menu
+    <i class="k">for</i> voucher <i class="k">in</i> (<i class="n">20_000</i>, <i class="n">10_000</i>):
+        price = <i class="t">AmountOff</i>(price, voucher)
+    show(<i class="t">ServiceFee</i>(price, <i class="n">5_000</i>))</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Giá món: 200000đ
+Giá món, giảm 10%, trừ 20000đ: 160000đ
+Giá món, trừ 20000đ, giảm 10%: 162000đ
+Giá món, trừ 20000đ, trừ 10000đ, phí dịch vụ 5000đ: 175000đ</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/15-decorator/python">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

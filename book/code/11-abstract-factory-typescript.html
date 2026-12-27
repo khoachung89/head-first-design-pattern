@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abstract Factory: Nhà máy trừu tượng, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Abstract Factory design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../11-abstract-factory.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 11</small><h1>Abstract Factory<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/11-abstract-factory-java.html">Java</a><a href="../code/11-abstract-factory-csharp.html">C#</a><a href="../code/11-abstract-factory-python.html">Python</a><a href="../code/11-abstract-factory-typescript.html" aria-current="page">TypeScript</a><a href="../code/11-abstract-factory-go.html">Go</a><a href="../code/11-abstract-factory-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/11-abstract-factory/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới ở hai nước: mỗi nước một bộ đồ đi cùng nhau. Chạy: node main.ts</i>
+
+<i class="k">type</i> <i class="t">Address</i> = { street: <i class="k">string</i>; area: <i class="k">string</i>; city: <i class="k">string</i>; postcode?: <i class="k">string</i> }
+
+<i class="k">abstract</i> <i class="k">class</i> <i class="t">Invoice</i> {
+  <i class="k">protected</i> <i class="k">readonly</i> code: <i class="k">string</i>
+  <i class="k">protected</i> items = <i class="n">0</i>
+  total = <i class="n">0</i>
+
+  <i class="k">constructor</i>(code: <i class="k">string</i>) {
+    <i class="k">this</i>.code = code
+  }
+
+  add(price: <i class="k">number</i>): <i class="k">void</i> {
+    <i class="k">this</i>.items++
+    <i class="k">this</i>.total += price
+  }
+
+  <i class="k">abstract</i> text(): <i class="k">string</i>
+}
+
+<i class="k">class</i> <i class="t">VietnamInvoice</i> <i class="k">extends</i> <i class="t">Invoice</i> {
+  text(): <i class="k">string</i> {
+    <i class="k">return</i> <i class="s">`Hóa đơn ${this.code}: ${this.items} món, tổng ${this.total}đ`</i>
+  }
+}
+
+<i class="k">class</i> <i class="t">ThaiInvoice</i> <i class="k">extends</i> <i class="t">Invoice</i> {
+  text(): <i class="k">string</i> {
+    <i class="k">return</i> <i class="s">`Receipt ${this.code}: ${this.items} items, total ${this.total} THB`</i>
+  }
+}
+
+<i class="c">// Nhà máy là một object chứa các hàm. Thiếu một hàm thì tsc báo lỗi.</i>
+<i class="k">type</i> <i class="t">CountryKit</i> = {
+  askPayment(amount: <i class="k">number</i>): <i class="k">string</i>
+  formatAddress(address: <i class="t">Address</i>): <i class="k">string</i>
+  newInvoice(code: <i class="k">string</i>): <i class="t">Invoice</i>
+}
+
+<i class="k">const</i> vietnam: <i class="t">CountryKit</i> = {
+  askPayment: (amount) =&gt; <i class="s">`Quét VietQR ${amount}đ`</i>,
+  formatAddress: (a) =&gt; <i class="s">`${a.street}, ${a.area}, ${a.city}`</i>,
+  newInvoice: (code) =&gt; <i class="k">new</i> <i class="t">VietnamInvoice</i>(code),
+}
+
+<i class="k">const</i> thailand: <i class="t">CountryKit</i> = {
+  askPayment: (amount) =&gt; <i class="s">`Quét PromptPay ${amount} THB`</i>,
+  formatAddress: (a) =&gt; <i class="s">`${a.street}, ${a.area}, ${a.city} ${a.postcode}`</i>,
+  newInvoice: (code) =&gt; <i class="k">new</i> <i class="t">ThaiInvoice</i>(code),
+}
+
+<i class="c">// Nơi duy nhất gắn mã nước với bộ của nó.</i>
+<i class="k">const</i> kits = { <i class="t">VN</i>: vietnam, <i class="t">TH</i>: thailand }
+
+<i class="c">// Không biết đây là nước nào, chỉ dùng đồ trong bộ.</i>
+<i class="k">function</i> place(kit: <i class="t">CountryKit</i>, code: <i class="k">string</i>, to: <i class="t">Address</i>, prices: <i class="k">number</i>[]): <i class="k">void</i> {
+  <i class="k">const</i> invoice = kit.newInvoice(code)
+  <i class="k">for</i> (<i class="k">const</i> price <i class="k">of</i> prices) invoice.add(price)
+
+  console.log(<i class="s">`Giao tới ${kit.formatAddress(to)}`</i>)
+  console.log(<i class="s">`  ${kit.askPayment(invoice.total)}`</i>)
+  console.log(<i class="s">`  ${invoice.text()}`</i>)
+}
+
+place(
+  kits.<i class="t">VN</i>,
+  <i class="s">'D-41'</i>,
+  { street: <i class="s">'12 Lê Lợi'</i>, area: <i class="s">'phường Bến Thành'</i>, city: <i class="s">'TP.HCM'</i> },
+  [<i class="n">65_000</i>, <i class="n">55_000</i>],
+)
+place(
+  kits.<i class="t">TH</i>,
+  <i class="s">'D-42'</i>,
+  { street: <i class="s">'99 Sukhumvit Rd'</i>, area: <i class="s">'Khlong Toei'</i>, city: <i class="s">'Bangkok'</i>, postcode: <i class="s">'10110'</i> },
+  [<i class="n">120</i>, <i class="n">60</i>],
+)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Giao tới 12 Lê Lợi, phường Bến Thành, TP.HCM
+  Quét VietQR 120000đ
+  Hóa đơn D-41: 2 món, tổng 120000đ
+Giao tới 99 Sukhumvit Rd, Khlong Toei, Bangkok 10110
+  Quét PromptPay 180 THB
+  Receipt D-42: 2 items, total 180 THB</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/11-abstract-factory/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

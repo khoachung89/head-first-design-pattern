@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facade: Mặt tiền · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="The Facade pattern explained in Vietnamese through one place-order call over five subsystems, with diagrams and code in six languages.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="index.html">Sổ tay mẫu thiết kế</a><a class="go" href="16-adapter.html">‹ Trước</a><a href="18-proxy.html">Sau ›</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 17</small><h1>Facade<span>Mặt tiền</span></h1><p>Đặt <b>một cửa đơn giản</b> trước nhiều bộ phận phức tạp, để người dùng chỉ phải nói điều mình muốn.</p><dl class="facts"><div><dt>Tên gốc</dt><dd>Facade</dd></div><div><dt>Nhóm GoF</dt><dd>Cấu trúc</dd></div><div><dt>Đọc kèm</dt><dd>Head First Design Patterns, chương 7</dd></div></dl></div>
+<div class="wrap cols"><aside><nav aria-label="Trong chương này"><ol><li><a href="#chuyen-o-mon-toi">Chuyện ở Món Tới</a></li><li><a href="#cach-viet-dau-tien-va-cho-no-gay">Cách viết đầu tiên và chỗ nó gãy</a></li><li><a href="#y-tuong">Ý tưởng</a></li><li><a href="#hinh-dang-cua-mau">Hình dáng của mẫu</a></li><li><a href="#viet-thanh-code">Viết thành code</a></li><li><a href="#sang-ngon-ngu-khac">Sang ngôn ngữ khác</a></li><li><a href="#khi-nao-dung-khi-nao-dung">Khi nào dùng, khi nào đừng</a></li><li><a href="#gap-ngoai-doi">Gặp ngoài đời</a></li><li><a href="#ho-hang-va-cho-hay-nham">Họ hàng và chỗ hay nhầm</a></li><li><a href="#gap-sach-lai-van-phai-nho">Gấp sách lại vẫn phải nhớ</a></li><li><a href="#tu-hoi-tu-tra-loi">Tự hỏi, tự trả lời</a></li></ol></nav></aside><main><section class="sec" id="chuyen-o-mon-toi"><h2>Chuyện ở Món Tới</h2><p>Khách bấm &quot;Đặt hàng&quot;. Với khách, đó là một việc. Với Món Tới, đó là năm bộ phận cùng làm:</p><ul class="list"><li>Bếp trả lời quán còn mở không, rồi nhận nấu.</li><li>Tính giá cộng tiền món và phí giao.</li><li>Thanh toán thu tiền.</li><li>Giao hàng tìm tài xế.</li><li>Tin nhắn báo cho khách.</li></ul><p>Từng bộ phận đều viết tốt và có kiểm thử riêng. Khó khăn nằm ở chỗ khác: phải gọi chúng <b>theo đúng thứ tự</b>, và phải biết làm gì khi một bước hỏng. Món Tới lại có hai nơi đặt hàng là ứng dụng và trang web.</p></section><section class="sec" id="cach-viet-dau-tien-va-cho-no-gay"><h2>Cách viết đầu tiên và chỗ nó gãy</h2><p>Màn hình của ứng dụng tự gọi từng bộ phận.</p><figure class="code"><figcaption>Ứng dụng: hỏi quán trước, thu tiền sau</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">AppScreen</i> {
+    <i class="k">void</i> order(<i class="t">String</i> shop, <i class="k">int</i> portions) {
+        <i class="k">if</i> (!<i class="k">new</i> <i class="t">Kitchen</i>().isOpen(shop)) {
+            <i class="t">System</i>.out.println(<i class="s">&quot;  báo khách: quán đã đóng cửa&quot;</i>);
+            <i class="k">return</i>;
+        }
+        <i class="k">int</i> total = <i class="k">new</i> <i class="t">Pricing</i>().total(portions);
+        <i class="k">new</i> <i class="t">Payment</i>().charge(total);
+        <i class="k">new</i> <i class="t">Delivery</i>().findDriver();
+        <i class="k">new</i> <i class="t">Notice</i>().send(<i class="s">&quot;Đã nhận đơn &quot;</i> + total + <i class="s">&quot;đ&quot;</i>);
+    }
+}</code></pre></figure><p>Nhóm làm web viết trang của mình sau đó vài tháng. Họ cũng gọi đúng năm bộ phận ấy, chỉ khác thứ tự một chút.</p><figure class="code"><figcaption>Trang web: thu tiền trước, hỏi quán sau</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">WebPage</i> {
+    <i class="k">void</i> order(<i class="t">String</i> shop, <i class="k">int</i> portions) {
+        <i class="k">int</i> total = <i class="k">new</i> <i class="t">Pricing</i>().total(portions);
+        <i class="k">new</i> <i class="t">Payment</i>().charge(total);            <i class="c">// thu tiền trước</i>
+        <i class="k">if</i> (!<i class="k">new</i> <i class="t">Kitchen</i>().isOpen(shop)) {      <i class="c">// rồi mới hỏi quán</i>
+            <i class="t">System</i>.out.println(<i class="s">&quot;  báo khách: quán đã đóng cửa&quot;</i>);
+            <i class="k">return</i>;                             <i class="c">// và quên hoàn tiền</i>
+        }
+        <i class="k">new</i> <i class="t">Delivery</i>().findDriver();
+        <i class="k">new</i> <i class="t">Notice</i>().send(<i class="s">&quot;Đã nhận đơn &quot;</i> + total + <i class="s">&quot;đ&quot;</i>);
+    }
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách đặt trên ứng dụng, quán vừa đóng cửa:
+  báo khách: quán đã đóng cửa
+Khách đặt trên web, cũng quán đó:
+  thanh toán: thu 115000đ
+  báo khách: quán đã đóng cửa</code></pre></figure><p>Hai khách cùng đặt ở một quán vừa đóng cửa. Khách dùng ứng dụng không mất gì. Khách dùng web mất 115.000đ và không có món.</p><p>Nhìn riêng từng dòng thì code của trang web không sai: mọi hàm được gọi đều chạy đúng. Thứ sai là <b>thứ tự</b>, mà thứ tự thì không được ghi ở đâu cả. Nó nằm trong đầu người viết màn hình đầu tiên.</p><p>Mỗi màn hình cũng đang phải biết cả năm bộ phận. Ngày thêm bộ phận thứ sáu, ví dụ tích điểm, cả hai nơi cùng phải sửa. Có thêm ứng dụng cho máy tính bảng đặt tại quán thì thành ba nơi.</p></section><section class="sec" id="y-tuong"><h2>Ý tưởng</h2><p>Khi vào khách sạn, ta nói với lễ tân &quot;cho tôi một phòng, sáng mai cần taxi&quot;. Ta không gọi xuống buồng phòng, bảo vệ và hãng xe. Lễ tân biết phải gọi ai, theo thứ tự nào, và xoay xở khi hết xe.</p><p>Món Tới cũng cần một quầy như vậy. Quầy có đúng một câu: <em>đặt hàng</em>. Phía sau nó là năm bộ phận cũ, giữ nguyên. Ứng dụng và web đều đến quầy.</p><p class="tip">Người dùng nói điều mình muốn. Mặt tiền lo cách làm.</p></section><section class="sec" id="hinh-dang-cua-mau"><h2>Hình dáng của mẫu</h2><figure class="dia"><div class="pan" tabindex="0" role="group" aria-label="Hai màn hình chỉ biết một quầy, quầy biết các bộ phận"><svg viewBox="0 0 570 382" width="570" height="382" role="img" aria-label="Hai màn hình chỉ biết một quầy, quầy biết các bộ phận"><g class="e-uses"><polyline points="270.0,75.0 270.0,97.2 255.0,97.2 255.0,149.0"/><polyline class="tip" points="250.0,140.0 255.0,149.0 260.0,140.0"/></g><g class="e-uses"><polyline points="488.1,75.0 488.1,132.7 285.0,132.7 285.0,149.0"/><polyline class="tip" points="280.0,140.0 285.0,149.0 290.0,140.0"/></g><g class="e-holds"><polyline points="240.0,214.0 240.0,236.2 66.7,236.2 66.7,288.0"/><polygon class="hollow" points="239.97500000000002,214 234.97500000000002,222 239.97500000000002,230 244.97500000000002,222"/><polyline class="tip" points="61.7,279.0 66.7,288.0 71.7,279.0"/></g><g class="e-holds"><polyline points="270.0,214.0 270.0,288.0"/><polygon class="hollow" points="269.975,214 264.975,222 269.975,230 274.975,222"/><polyline class="tip" points="265.0,279.0 270.0,288.0 275.0,279.0"/></g><g class="e-holds"><polyline points="300.0,214.0 300.0,245.1 488.1,245.1 488.1,297.5"/><polygon class="hollow" points="299.975,214 294.975,222 299.975,230 304.975,222"/><polyline class="tip" points="483.1,288.5 488.1,297.5 493.1,288.5"/></g><g class="box"><rect x="219.5" y="10.0" width="100.9" height="65.0" rx="7"/><text x="270.0" y="33.0" class="nm" text-anchor="middle">AppScreen</text><line x1="219.5" x2="320.4" y1="46" y2="46"/><text x="231.5" y="65.0" class="mb" text-anchor="start">order()</text></g><g class="box"><rect x="440.1" y="10.0" width="96.0" height="65.0" rx="7"/><text x="488.1" y="33.0" class="nm" text-anchor="middle">WebPage</text><line x1="440.1" x2="536.1" y1="46" y2="46"/><text x="452.1" y="65.0" class="mb" text-anchor="start">order()</text></g><g class="box"><rect x="157.4" y="149.0" width="225.2" height="65.0" rx="7"/><text x="270.0" y="172.0" class="nm" text-anchor="middle">OrderDesk</text><line x1="157.4" x2="382.6" y1="185" y2="185"/><text x="169.4" y="204.0" class="mb" text-anchor="start">place(shop, portions, area)</text></g><g class="box"><rect x="10.0" y="288.0" width="113.4" height="84.0" rx="7"/><text x="66.7" y="311.0" class="nm" text-anchor="middle">Kitchen</text><line x1="10.0" x2="123.4" y1="324" y2="324"/><text x="22.0" y="343.0" class="mb" text-anchor="start">isOpen(shop)</text><text x="22.0" y="362.0" class="mb" text-anchor="start">cook(...)</text></g><g class="box"><rect x="217.0" y="288.0" width="106.0" height="84.0" rx="7"/><text x="270.0" y="311.0" class="nm" text-anchor="middle">Payment</text><line x1="217.0" x2="322.9" y1="324" y2="324"/><text x="229.0" y="343.0" class="mb" text-anchor="start">charge(...)</text><text x="229.0" y="362.0" class="mb" text-anchor="start">refund(...)</text></g><g class="box"><rect x="416.5" y="297.5" width="143.2" height="65.0" rx="7"/><text x="488.1" y="320.5" class="nm" text-anchor="middle">Delivery</text><line x1="416.5" x2="559.8" y1="333.5" y2="333.5"/><text x="428.5" y="352.5" class="mb" text-anchor="start">findDriver(area)</text></g></svg></div><figcaption>Hai màn hình chỉ biết một quầy, quầy biết các bộ phận</figcaption></figure><p>Hình bỏ bớt <code>Pricing</code> và <code>Notice</code> cho dễ nhìn. Quầy cũng giữ hai bộ phận này.</p><table class="stack"><thead><tr><th>Vai trong mẫu</th><th>Ở Món Tới</th><th>Việc phải làm</th></tr></thead><tbody><tr><td>Facade (mặt tiền)</td><td data-l="Ở Món Tới"><code>OrderDesk</code></td><td data-l="Việc phải làm">Biết gọi ai, theo thứ tự nào, hỏng thì làm gì</td></tr><tr><td>Subsystem (các bộ phận)</td><td data-l="Ở Món Tới"><code>Kitchen</code>, <code>Pricing</code>, <code>Payment</code>, <code>Delivery</code>, <code>Notice</code></td><td data-l="Việc phải làm">Làm việc của mình, không biết có mặt tiền</td></tr><tr><td>Client (người dùng)</td><td data-l="Ở Món Tới">Ứng dụng, web</td><td data-l="Việc phải làm">Gọi một câu và nhận một câu trả lời</td></tr></tbody></table><figure class="dia"><div class="pan" tabindex="0" role="group" aria-label="Không tìm được tài xế: quầy tự trả lại tiền"><svg viewBox="0 0 699 374" width="699" height="374" role="img" aria-label="Không tìm được tài xế: quầy tự trả lại tiền"><line class="life" x1="52" x2="52" y1="42" y2="370"/><g class="box"><rect x="10" y="8" width="84" height="34" rx="7"/><text x="52.0" y="30.0" class="nm" text-anchor="middle">Web</text></g><line class="life" x1="282.1" x2="282.1" y1="42" y2="370"/><g class="box"><rect x="233.65000000000003" y="8" width="96.89999999999999" height="34" rx="7"/><text x="282.1" y="30.0" class="nm" text-anchor="middle">OrderDesk</text></g><line class="life" x1="429.40000000000003" x2="429.40000000000003" y1="42" y2="370"/><g class="box"><rect x="387.40000000000003" y="8" width="84" height="34" rx="7"/><text x="429.4" y="30.0" class="nm" text-anchor="middle">Kitchen</text></g><line class="life" x1="535.4000000000001" x2="535.4000000000001" y1="42" y2="370"/><g class="box"><rect x="493.4000000000001" y="8" width="84" height="34" rx="7"/><text x="535.4" y="30.0" class="nm" text-anchor="middle">Payment</text></g><line class="life" x1="643.8000000000001" x2="643.8000000000001" y1="42" y2="370"/><g class="box"><rect x="599.4000000000001" y="8" width="88.8" height="34" rx="7"/><text x="643.8" y="30.0" class="nm" text-anchor="middle">Delivery</text></g><g class="msg"><line x1="52" x2="282.1" y1="76" y2="76"/><polyline class="tip" points="273.1,71 282.1,76 273.1,81"/></g><text x="167.1" y="69.0" class="lab" text-anchor="middle">place(Cơm Cô Ba, 1, Q9)</text><g class="msg"><line x1="282.1" x2="429.40000000000003" y1="114" y2="114"/><polyline class="tip" points="420.40000000000003,109 429.40000000000003,114 420.40000000000003,119"/></g><text x="355.8" y="107.0" class="lab" text-anchor="middle">isOpen(Cơm Cô Ba)</text><g class="msg back"><line x1="429.40000000000003" x2="282.1" y1="152" y2="152"/><polyline class="tip" points="291.1,147 282.1,152 291.1,157"/></g><text x="355.8" y="145.0" class="lab" text-anchor="middle">có</text><g class="msg"><line x1="282.1" x2="535.4000000000001" y1="190" y2="190"/><polyline class="tip" points="526.4000000000001,185 535.4000000000001,190 526.4000000000001,195"/></g><text x="408.8" y="183.0" class="lab" text-anchor="middle">charge(65000)</text><g class="msg"><line x1="282.1" x2="643.8000000000001" y1="228" y2="228"/><polyline class="tip" points="634.8000000000001,223 643.8000000000001,228 634.8000000000001,233"/></g><text x="463.0" y="221.0" class="lab" text-anchor="middle">findDriver(Q9)</text><g class="msg back"><line x1="643.8000000000001" x2="282.1" y1="266" y2="266"/><polyline class="tip" points="291.1,261 282.1,266 291.1,271"/></g><text x="463.0" y="259.0" class="lab" text-anchor="middle">không có ai</text><g class="msg"><line x1="282.1" x2="535.4000000000001" y1="304" y2="304"/><polyline class="tip" points="526.4000000000001,299 535.4000000000001,304 526.4000000000001,309"/></g><text x="408.8" y="297.0" class="lab" text-anchor="middle">refund(65000)</text><g class="msg back"><line x1="282.1" x2="52" y1="342" y2="342"/><polyline class="tip" points="61,337 52,342 61,347"/></g><text x="167.1" y="335.0" class="lab" text-anchor="middle">không có tài xế, đã hoàn tiền</text></svg></div><figcaption>Không tìm được tài xế: quầy tự trả lại tiền</figcaption></figure></section><section class="sec" id="viet-thanh-code"><h2>Viết thành code</h2><p><b>Bước 1.</b> Giữ nguyên các bộ phận. Chúng không biết có mặt tiền, và cũng không cần đổi gì để có nó.</p><figure class="code"><figcaption>Ba trong năm bộ phận</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">Kitchen</i> {
+    <i class="k">boolean</i> isOpen(<i class="t">String</i> shop) { <i class="k">return</i> shop.equals(<i class="s">&quot;Cơm Cô Ba&quot;</i>); }
+    <i class="k">void</i> cook(<i class="t">String</i> shop, <i class="k">int</i> portions) {
+        <i class="t">System</i>.out.println(<i class="s">&quot;  bếp: &quot;</i> + shop + <i class="s">&quot; nấu &quot;</i> + portions + <i class="s">&quot; phần&quot;</i>);
+    }
+}
+
+<i class="k">class</i> <i class="t">Pricing</i> {
+    <i class="k">int</i> total(<i class="k">int</i> portions) { <i class="k">return</i> portions * <i class="n">50_000</i> + <i class="n">15_000</i>; }
+}
+
+<i class="k">class</i> <i class="t">Payment</i> {
+    <i class="k">void</i> charge(<i class="k">int</i> amount) { <i class="t">System</i>.out.println(<i class="s">&quot;  thanh toán: thu &quot;</i> + amount + <i class="s">&quot;đ&quot;</i>); }
+    <i class="k">void</i> refund(<i class="k">int</i> amount) { <i class="t">System</i>.out.println(<i class="s">&quot;  thanh toán: hoàn &quot;</i> + amount + <i class="s">&quot;đ&quot;</i>); }
+}
+
+<i class="k">class</i> <i class="t">Delivery</i> {
+    <i class="k">boolean</i> findDriver(<i class="t">String</i> area) {
+        <i class="k">boolean</i> found = area.equals(<i class="s">&quot;Q1&quot;</i>);
+        <i class="t">System</i>.out.println(<i class="s">&quot;  giao hàng: &quot;</i> + (found ? <i class="s">&quot;có tài xế&quot;</i> : <i class="s">&quot;không có ai&quot;</i>) + <i class="s">&quot; ở &quot;</i> + area);
+        <i class="k">return</i> found;
+    }
+}</code></pre></figure><p><b>Bước 2.</b> Viết mặt tiền. Thứ tự các bước và cách xử lý khi hỏng giờ nằm ở một chỗ, đọc từ trên xuống là hiểu.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">/** Mặt tiền: một câu &quot;đặt hàng&quot; cho năm bộ phận phía sau. */</i>
+<i class="k">class</i> <i class="t">OrderDesk</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Kitchen</i> kitchen;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Pricing</i> pricing;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Payment</i> payment;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Delivery</i> delivery;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Notice</i> notice;
+
+    <i class="t">OrderDesk</i>(<i class="t">Kitchen</i> k, <i class="t">Pricing</i> pr, <i class="t">Payment</i> pay, <i class="t">Delivery</i> d, <i class="t">Notice</i> n) {
+        kitchen = k;
+        pricing = pr;
+        payment = pay;
+        delivery = d;
+        notice = n;
+    }
+
+    <i class="t">String</i> place(<i class="t">String</i> shop, <i class="k">int</i> portions, <i class="t">String</i> area) {
+        <i class="k">if</i> (!kitchen.isOpen(shop)) <i class="k">return</i> <i class="s">&quot;quán đã đóng cửa&quot;</i>;   <i class="c">// hỏi quán trước khi thu tiền</i>
+        <i class="k">int</i> total = pricing.total(portions);
+        payment.charge(total);
+        <i class="k">if</i> (!delivery.findDriver(area)) {
+            payment.refund(total);                              <i class="c">// hỏng giữa chừng thì trả tiền</i>
+            <i class="k">return</i> <i class="s">&quot;không có tài xế, đã hoàn tiền&quot;</i>;
+        }
+        kitchen.cook(shop, portions);
+        notice.send(<i class="s">&quot;đơn &quot;</i> + total + <i class="s">&quot;đ đang được nấu&quot;</i>);
+        <i class="k">return</i> <i class="s">&quot;đã đặt, &quot;</i> + total + <i class="s">&quot;đ&quot;</i>;
+    }
+}</code></pre></figure><p><code>OrderDesk</code> nhận năm bộ phận từ bên ngoài thay vì tự <code>new</code>. Nhờ vậy kiểm thử có thể đưa vào một <code>Payment</code> giả.</p><p><b>Bước 3.</b> Mọi nơi đặt hàng gọi cùng một hàm.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+    <i class="t">Kitchen</i> kitchen = <i class="k">new</i> <i class="t">Kitchen</i>();
+    <i class="t">OrderDesk</i> desk = <i class="k">new</i> <i class="t">OrderDesk</i>(
+            kitchen, <i class="k">new</i> <i class="t">Pricing</i>(), <i class="k">new</i> <i class="t">Payment</i>(), <i class="k">new</i> <i class="t">Delivery</i>(), <i class="k">new</i> <i class="t">Notice</i>());
+
+    <i class="c">// Ứng dụng và web giờ gọi cùng một hàm.</i>
+    print(<i class="s">&quot;Ứng dụng&quot;</i>, desk.place(<i class="s">&quot;Cơm Cô Ba&quot;</i>, <i class="n">2</i>, <i class="s">&quot;Q1&quot;</i>));
+    print(<i class="s">&quot;Web&quot;</i>, desk.place(<i class="s">&quot;Bún Chú Tư&quot;</i>, <i class="n">2</i>, <i class="s">&quot;Q1&quot;</i>));
+    print(<i class="s">&quot;Web&quot;</i>, desk.place(<i class="s">&quot;Cơm Cô Ba&quot;</i>, <i class="n">1</i>, <i class="s">&quot;Q9&quot;</i>));
+
+    <i class="c">// Trang danh sách quán chỉ cần một câu hỏi nhỏ, nên hỏi thẳng bộ phận bếp.</i>
+    <i class="t">System</i>.out.println(<i class="s">&quot;Cơm Cô Ba &quot;</i> + (kitchen.isOpen(<i class="s">&quot;Cơm Cô Ba&quot;</i>) ? <i class="s">&quot;mở cửa&quot;</i> : <i class="s">&quot;đóng cửa&quot;</i>));
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>thanh toán: thu 115000đ
+  giao hàng: có tài xế ở Q1
+  bếp: Cơm Cô Ba nấu 2 phần
+  tin nhắn: đơn 115000đ đang được nấu
+Ứng dụng nhận: đã đặt, 115000đ
+Web nhận: quán đã đóng cửa
+  thanh toán: thu 65000đ
+  giao hàng: không có ai ở Q9
+  thanh toán: hoàn 65000đ
+Web nhận: không có tài xế, đã hoàn tiền
+Cơm Cô Ba mở cửa</code></pre></figure><p>Quán đóng cửa thì không có dòng thu tiền nào. Không có tài xế thì tiền được trả lại. Web và ứng dụng không cần biết hai luật này, nên cũng không thể làm sai.</p><p>Để ý dòng cuối. Trang danh sách quán chỉ muốn biết quán có mở không, và nó hỏi thẳng <code>Kitchen</code>. <b>Mặt tiền không cấm ai đi cửa sau.</b> Nó là đường tắt cho việc hay làm, không phải bức tường.</p><p class="more">Toàn bộ chương trình, chạy được ngay, ở 6 ngôn ngữ:</p><nav class="langs" aria-label="Ngôn ngữ"><a href="code/17-facade-java.html">Java</a><a href="code/17-facade-csharp.html">C#</a><a href="code/17-facade-python.html">Python</a><a href="code/17-facade-typescript.html">TypeScript</a><a href="code/17-facade-go.html">Go</a><a href="code/17-facade-rust.html">Rust</a></nav></section><section class="sec" id="sang-ngon-ngu-khac"><h2>Sang ngôn ngữ khác</h2><p>Mặt tiền là một ý tưởng về <b>ranh giới</b>, không nhất thiết là một lớp. Ngôn ngữ có module hoặc package tốt thì chính module đó là mặt tiền.</p><table class="stack"><thead><tr><th>Ngôn ngữ</th><th>Khác Java ở đâu</th></tr></thead><tbody><tr><td>C#</td><td data-l="Khác Java ở đâu">Giống Java. Để các bộ phận ở mức <code>internal</code> thì dự án khác không gọi được, khi đó cần thêm một hàm tạo sẵn <code>OrderDesk</code> cho họ</td></tr><tr><td>Python</td><td data-l="Khác Java ở đâu">Có thể tự tạo sẵn các bộ phận và chỉ cho thay bộ phận nào cần. Trong một package, file <code>__init__.py</code> thường là mặt tiền</td></tr><tr><td>TypeScript</td><td data-l="Khác Java ở đâu">Mặt tiền là một hàm <code>placeOrder</code>, module chỉ <code>export</code> đúng hàm đó</td></tr><tr><td>Go</td><td data-l="Khác Java ở đâu">Tên viết thường thì không ra khỏi package, nên package chỉ để lộ <code>OrderDesk</code>. Lỗi trả về là giá trị <code>error</code></td></tr><tr><td>Rust</td><td data-l="Khác Java ở đâu">Một module với một hàm <code>pub</code>. Lý do từ chối là một <code>enum</code>, nên khi dùng <code>match</code>, trình biên dịch nhắc nếu bỏ sót một lý do</td></tr></tbody></table><figure class="code"><figcaption>Rust: mặt tiền là một module</figcaption><pre tabindex="0"><code><i class="c">/// Mặt tiền là một module có đúng một hàm công khai và một kiểu lỗi.</i>
+<i class="k">mod</i> order_desk {
+    <i class="k">use</i> <i class="k">crate</i>::{delivery, kitchen, notice, payment, pricing};
+
+    <i class="k">pub</i> <i class="k">enum</i> <i class="t">Refused</i> {
+        <i class="t">Closed</i>,
+        <i class="t">NoDriver</i>,
+    }
+
+    <i class="c">/// Đặt một đơn và trả về số tiền đã thu.</i>
+    <i class="k">pub</i> <i class="k">fn</i> place(shop: &amp;<i class="k">str</i>, portions: <i class="k">i32</i>, area: &amp;<i class="k">str</i>) -&gt; <i class="t">Result</i>&lt;<i class="k">i32</i>, <i class="t">Refused</i>&gt; {
+        <i class="k">if</i> !kitchen::is_open(shop) {
+            <i class="k">return</i> <i class="t">Err</i>(<i class="t">Refused</i>::<i class="t">Closed</i>); <i class="c">// hỏi quán trước khi thu tiền</i>
+        }
+        <i class="k">let</i> total = pricing::total(portions);
+        payment::charge(total);
+        <i class="k">if</i> !delivery::find_driver(area) {
+            payment::refund(total); <i class="c">// hỏng giữa chừng thì trả tiền</i>
+            <i class="k">return</i> <i class="t">Err</i>(<i class="t">Refused</i>::<i class="t">NoDriver</i>);
+        }
+        kitchen::cook(shop, portions);
+        notice::send(&amp;format!(<i class="s">&quot;đơn {total}đ đang được nấu&quot;</i>));
+        <i class="t">Ok</i>(total)
+    }
+}</code></pre></figure></section><section class="sec" id="khi-nao-dung-khi-nao-dung"><h2>Khi nào dùng, khi nào đừng</h2><p>Nên dùng khi:</p><ul class="list"><li>Từ hai nơi trở lên phải gọi cùng một nhóm bộ phận theo cùng một thứ tự.</li><li>Một thư viện mạnh nhưng nhiều nút vặn, còn mình chỉ dùng vài cách quen thuộc.</li><li>Muốn dọn dần một phần code rối. Đặt mặt tiền ở trước, cho mọi người gọi qua đó, rồi mới sửa phía sau.</li></ul><p>Đừng dùng khi:</p><ul class="list"><li>Mặt tiền chỉ có những hàm chuyển tiếp một đối một. Nó không giấu được gì, chỉ thêm một chỗ phải sửa.</li><li>Mỗi nơi gọi cần một trình tự khác hẳn nhau. Ép chung vào một hàm sẽ sinh ra hàng loạt tham số bật tắt.</li></ul><p>Cái giá phải trả: mặt tiền <b>rất dễ phình</b>. Vì nó đã giữ sẵn mọi bộ phận, ai có việc mới cũng thấy tiện tay viết vào đó. Vài năm sau <code>OrderDesk</code> có 60 hàm: đặt, hủy, đổi món, đối soát, báo cáo. Hãy chia theo việc của người dùng, chẳng hạn một quầy đặt hàng và một quầy đối soát. Và để luật ở đúng bộ phận của nó: công thức giá thuộc về <code>Pricing</code>, mặt tiền chỉ hỏi kết quả.</p><p>Cũng cần nói thật là hoàn tiền trong đời thực khó hơn ví dụ này. Lệnh hoàn cũng có thể hỏng, máy chủ có thể tắt giữa chừng. Mặt tiền cho bạn một chỗ để xử lý chuyện đó, chứ không tự giải quyết nó.</p></section><section class="sec" id="gap-ngoai-doi"><h2>Gặp ngoài đời</h2><table class="stack"><thead><tr><th>Ở đâu</th><th>Che bớt điều gì</th></tr></thead><tbody><tr><td><a href="https://docs.python.org/3/library/subprocess.html" rel="noopener"><code>subprocess.run</code> của Python</a></td><td data-l="Che bớt điều gì">Một hàm cho hầu hết nhu cầu chạy chương trình khác. Tài liệu nói rõ: việc phức tạp hơn thì dùng thẳng lớp <code>Popen</code> bên dưới</td></tr><tr><td><a href="https://pkg.go.dev/net/http#Get" rel="noopener"><code>http.Get</code> của Go</a></td><td data-l="Che bớt điều gì">Gọi giúp một client mặc định. Muốn tự đặt header thì tạo request và dùng client</td></tr><tr><td><a href="https://learn.microsoft.com/en-us/dotnet/api/system.io.file.readalltext" rel="noopener"><code>File.ReadAllText</code> của .NET</a></td><td data-l="Che bớt điều gì">Mở file, đọc hết thành chuỗi, rồi đóng file, trong một lời gọi</td></tr></tbody></table><p>Cả ba đều để ngỏ lớp bên dưới cho người cần nhiều hơn. Đó là dấu hiệu của một mặt tiền tốt.</p><p>Cẩn thận với cái tên: <a href="https://laravel.com/docs/12.x/facades" rel="noopener">Facade của Laravel</a> là một cách gọi các đối tượng trong service container bằng cú pháp hàm tĩnh. Chính tài liệu của họ mô tả chúng là &quot;static proxies&quot;. Vai trò đó gần với <a href="18-proxy.html">Proxy</a> hơn là mẫu trong chương này.</p></section><section class="sec" id="ho-hang-va-cho-hay-nham"><h2>Họ hàng và chỗ hay nhầm</h2><ul class="list"><li><b><a href="16-adapter.html">Adapter</a></b> cũng đưa ra một hợp đồng khác. Adapter phải <b>vừa</b> với một hợp đồng đã có người chờ sẵn. Facade tự nghĩ ra hợp đồng sao cho <b>gọn</b> nhất. Adapter thường bọc một đối tượng, Facade thường che nhiều, nhưng số lượng không phải điểm chính.</li><li><b><a href="08-mediator.html">Mediator</a></b> cũng đứng giữa nhiều đối tượng. Với Facade, lời gọi chỉ đi một chiều và các bộ phận không biết có nó. Với Mediator, các bên <b>biết</b> người điều phối và chủ động báo về cho nó.</li><li><b><a href="18-proxy.html">Proxy</a></b> đứng trước <b>một</b> đối tượng, giữ nguyên hợp đồng, để canh việc gọi. Facade đổi hẳn hợp đồng và không canh gì cả.</li><li><b><a href="15-decorator.html">Decorator</a></b> thêm việc cho một đối tượng mà không đổi hợp đồng. Facade không thêm việc mới, nó chỉ gọi đúng thứ tự những việc đã có.</li><li><b><a href="19-bridge.html">Bridge</a></b> cũng có một lớp phía trên gọi xuống lớp phía dưới, nhưng để <b>cả hai bên</b> đổi riêng được. Facade chỉ lo cho bên gọi được nhẹ.</li></ul><p><a href="02-nguyen-ly.html">Nguyên lý</a> nằm phía sau: chỉ nói chuyện với người quen. Trước đây mỗi màn hình quen năm bộ phận, giờ chỉ quen một quầy.</p></section><section class="keep" id="gap-sach-lai-van-phai-nho"><h2>Gấp sách lại vẫn phải nhớ</h2><ol class="list"><li>Một cửa đơn giản trước nhiều bộ phận phức tạp.</li><li>Thứ tự và cách xử lý khi hỏng nằm ở một chỗ.</li><li>Các bộ phận không biết có mặt tiền.</li><li>Mặt tiền là đường tắt, không phải bức tường.</li><li>Chia mặt tiền theo việc của người dùng, đừng để nó phình.</li></ol></section><section class="sec" id="tu-hoi-tu-tra-loi"><h2>Tự hỏi, tự trả lời</h2><details class="qa"><summary>Mặt tiền khác gì một lớp service bình thường?</summary><p>Nhiều khi không khác. Lớp <code>OrderService</code> trong các dự án web thường chính là một mặt tiền: nó gọi vài bộ phận theo đúng thứ tự. Tên gọi &quot;Facade&quot; có ích khi bạn muốn nhấn mạnh rằng nó che một nhóm lớp và nên được giữ mỏng.</p></details><details class="qa"><summary>Có nên cấm mọi nơi gọi thẳng vào bộ phận phía sau không?</summary><p>Mặc định thì không. Nhưng với việc nguy hiểm, như thu tiền, thì nên cấm bằng công cụ của ngôn ngữ: để <code>Payment</code> ở mức nội bộ của package. Khi ấy việc cấm là quyết định riêng của bạn về ranh giới, không phải yêu cầu của mẫu.</p></details><details class="qa"><summary>Có thể có hai mặt tiền trước cùng một nhóm bộ phận không?</summary><p>Có, và thường là tốt. Khách cần &quot;đặt hàng&quot;, nhân viên cần &quot;đối soát cuối ngày&quot;. Hai quầy có thể cùng dùng <code>Payment</code> mà không cần biết nhau.</p></details><details class="qa"><summary>Mặt tiền có nên là đối tượng duy nhất trong chương trình không?</summary><p>Thường chỉ cần tạo một cái rồi truyền đi. Đừng vội biến nó thành <a href="14-singleton.html">Singleton</a>, vì như vậy kiểm thử sẽ khó thay các bộ phận bên trong.</p></details></section>
+<button class="mark" id="mark" aria-pressed="false">Đánh dấu đã nắm</button>
+<nav class="pager" aria-label="Chương khác"><a href="16-adapter.html"><small>Phần 4 · Chương 16</small>Adapter: Bộ chuyển đổi</a><a href="18-proxy.html"><small>Phần 4 · Chương 18</small>Proxy: Người đại diện</a></nav></main></div>
+<script>
+{
+const b = document.getElementById("mark"), key = "dpbook-done", id = "17-facade";
+let done = [];
+try { done = JSON.parse(localStorage.getItem(key)) || []; } catch {}
+const draw = () => { const on = done.includes(id); b.setAttribute("aria-pressed", on); b.textContent = on ? "Đã nắm chương này" : "Đánh dấu đã nắm"; };
+b.onclick = () => { done = done.includes(id) ? done.filter((x) => x !== id) : [...done, id]; try { localStorage.setItem(key, JSON.stringify(done)); } catch {} draw(); };
+draw();
+}
+</script>
+</body>
+</html>

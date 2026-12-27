@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proxy: Người đại diện, Python · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Proxy design pattern in Python, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../18-proxy.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 18</small><h1>Proxy<span>Python</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/18-proxy-java.html">Java</a><a href="../code/18-proxy-csharp.html">C#</a><a href="../code/18-proxy-python.html" aria-current="page">Python</a><a href="../code/18-proxy-typescript.html">TypeScript</a><a href="../code/18-proxy-go.html">Go</a><a href="../code/18-proxy-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Python 3.12 trở lên. Trong thư mục <code>chapters/18-proxy/python</code>, chạy <code>python main.py</code>.</p>
+<figure class="code"><figcaption>main.py</figcaption><pre tabindex="0"><code><i class="c"># Món Tới: ba kiểu Proxy cho ảnh món và doanh thu. Chạy: python main.py</i>
+<i class="k">from</i> functools <i class="k">import</i> cached_property
+<i class="k">from</i> typing <i class="k">import</i> <i class="t">Protocol</i>
+
+
+<i class="k">class</i> <i class="t">Photo</i>(<i class="t">Protocol</i>):
+    <i class="k">def</i> show(<i class="k">self</i>) -&gt; <i class="k">None</i>: ...
+
+
+<i class="k">class</i> <i class="t">RealPhoto</i>:
+    <i class="s">&quot;&quot;&quot;Ảnh thật. Tạo ra là phải tải, nên tốn.&quot;&quot;&quot;</i>
+
+    <i class="k">def</i> __init__(<i class="k">self</i>, dish: str) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>._dish = dish
+        print(<i class="s">f&quot;  tải ảnh {dish}&quot;</i>)
+
+    <i class="k">def</i> show(<i class="k">self</i>) -&gt; <i class="k">None</i>:
+        print(<i class="s">f&quot;  hiện ảnh {self._dish}&quot;</i>)
+
+
+<i class="k">class</i> <i class="t">LazyPhoto</i>:
+    <i class="s">&quot;&quot;&quot;Đứng thay ảnh thật, tới lúc có người xem mới tải.&quot;&quot;&quot;</i>
+
+    <i class="k">def</i> __init__(<i class="k">self</i>, dish: str) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>._dish = dish
+
+    <i class="k">@cached_property</i>
+    <i class="k">def</i> _real(<i class="k">self</i>) -&gt; <i class="t">RealPhoto</i>:       <i class="c"># chạy một lần, lần sau lấy lại kết quả cũ</i>
+        <i class="k">return</i> <i class="t">RealPhoto</i>(<i class="k">self</i>._dish)
+
+    <i class="k">def</i> show(<i class="k">self</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>._real.show()
+
+
+<i class="k">class</i> <i class="t">Revenue</i>(<i class="t">Protocol</i>):
+    <i class="k">def</i> of(<i class="k">self</i>, month: int) -&gt; int: ...
+
+
+<i class="k">class</i> <i class="t">RevenueTable</i>:
+    <i class="s">&quot;&quot;&quot;Đối tượng thật: cộng sổ mỗi lần được hỏi.&quot;&quot;&quot;</i>
+
+    <i class="k">def</i> of(<i class="k">self</i>, month: int) -&gt; int:
+        print(<i class="s">f&quot;  cộng sổ tháng {month}&quot;</i>)
+        <i class="k">return</i> <i class="n">84_000_000</i>
+
+
+<i class="k">class</i> <i class="t">CachedRevenue</i>:
+    <i class="s">&quot;&quot;&quot;Đã hỏi tháng nào thì nhớ tháng đó.&quot;&quot;&quot;</i>
+
+    <i class="k">def</i> __init__(<i class="k">self</i>, real: <i class="t">Revenue</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>._real = real
+        <i class="k">self</i>._known: dict[int, int] = {}
+
+    <i class="k">def</i> of(<i class="k">self</i>, month: int) -&gt; int:
+        <i class="k">if</i> month <i class="k">not</i> <i class="k">in</i> <i class="k">self</i>._known:
+            <i class="k">self</i>._known[month] = <i class="k">self</i>._real.of(month)
+        <i class="k">return</i> <i class="k">self</i>._known[month]
+
+
+<i class="k">class</i> <i class="t">GuardedRevenue</i>:
+    <i class="s">&quot;&quot;&quot;Canh cửa: không phải chủ quán thì dừng ở đây.&quot;&quot;&quot;</i>
+
+    <i class="k">def</i> __init__(<i class="k">self</i>, real: <i class="t">Revenue</i>, role: str) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>._real = real
+        <i class="k">self</i>._role = role
+
+    <i class="k">def</i> of(<i class="k">self</i>, month: int) -&gt; int:
+        <i class="k">if</i> <i class="k">self</i>._role != <i class="s">&quot;chủ quán&quot;</i>:
+            <i class="k">raise</i> <i class="t">PermissionError</i>(<i class="s">&quot;không có quyền&quot;</i>)
+        <i class="k">return</i> <i class="k">self</i>._real.of(month)
+
+
+<i class="k">def</i> show(who: str, revenue: <i class="t">Revenue</i>) -&gt; <i class="k">None</i>:
+    <i class="k">try</i>:
+        print(<i class="s">f&quot;{who} xem tháng 5: {revenue.of(5)}đ&quot;</i>)
+    <i class="k">except</i> <i class="t">PermissionError</i> <i class="k">as</i> e:
+        print(<i class="s">f&quot;{who} xem tháng 5: {e}&quot;</i>)
+
+
+<i class="k">if</i> __name__ == <i class="s">&quot;__main__&quot;</i>:
+    print(<i class="s">&quot;Khách mở thực đơn ba món&quot;</i>)
+    menu: list[<i class="t">Photo</i>] = [<i class="t">LazyPhoto</i>(<i class="s">&quot;cơm tấm&quot;</i>), <i class="t">LazyPhoto</i>(<i class="s">&quot;bún bò&quot;</i>), <i class="t">LazyPhoto</i>(<i class="s">&quot;chè&quot;</i>)]
+    print(<i class="s">&quot;Khách bấm vào bún bò, hai lần&quot;</i>)
+    menu[<i class="n">1</i>].show()
+    menu[<i class="n">1</i>].show()
+
+    shared = <i class="t">CachedRevenue</i>(<i class="t">RevenueTable</i>())      <i class="c"># cả hai người dùng chung</i>
+    show(<i class="s">&quot;chủ quán&quot;</i>, <i class="t">GuardedRevenue</i>(shared, <i class="s">&quot;chủ quán&quot;</i>))
+    show(<i class="s">&quot;chủ quán&quot;</i>, <i class="t">GuardedRevenue</i>(shared, <i class="s">&quot;chủ quán&quot;</i>))
+    show(<i class="s">&quot;tài xế&quot;</i>, <i class="t">GuardedRevenue</i>(shared, <i class="s">&quot;tài xế&quot;</i>))</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách mở thực đơn ba món
+Khách bấm vào bún bò, hai lần
+  tải ảnh bún bò
+  hiện ảnh bún bò
+  hiện ảnh bún bò
+  cộng sổ tháng 5
+chủ quán xem tháng 5: 84000000đ
+chủ quán xem tháng 5: 84000000đ
+tài xế xem tháng 5: không có quyền</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/18-proxy/python">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

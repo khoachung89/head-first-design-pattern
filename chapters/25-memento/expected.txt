@@ -1,0 +1,5 @@
+Ban đầu:   Cơm tấm, Trà đào | ít cay | TRUA20 | 60000đ
+Sửa lần 1: Cơm tấm, Trà đào, Lẩu bò | ít cay | TRUA20 | 310000đ
+Sửa lần 2: Cơm tấm, Lẩu bò | ít cay | không mã | 300000đ
+Quay lại:  Cơm tấm, Trà đào, Lẩu bò | ít cay | TRUA20 | 310000đ
+Quay lại:  Cơm tấm, Trà đào | ít cay | TRUA20 | 60000đ

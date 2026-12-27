@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abstract Factory: Nhà máy trừu tượng, Go · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Abstract Factory design pattern in Go, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../11-abstract-factory.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 11</small><h1>Abstract Factory<span>Go</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/11-abstract-factory-java.html">Java</a><a href="../code/11-abstract-factory-csharp.html">C#</a><a href="../code/11-abstract-factory-python.html">Python</a><a href="../code/11-abstract-factory-typescript.html">TypeScript</a><a href="../code/11-abstract-factory-go.html" aria-current="page">Go</a><a href="../code/11-abstract-factory-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Go 1.24 trở lên. Trong thư mục <code>chapters/11-abstract-factory/go</code>, chạy <code>go run main.go</code>.</p>
+<figure class="code"><figcaption>main.go</figcaption><pre tabindex="0"><code><i class="c">// Món Tới ở hai nước: mỗi nước một bộ đồ đi cùng nhau. Chạy: go run main.go</i>
+<i class="k">package</i> main
+
+<i class="k">import</i> <i class="s">&quot;fmt&quot;</i>
+
+<i class="k">type</i> <i class="t">Address</i> <i class="k">struct</i>{ <i class="t">Street</i>, <i class="t">Area</i>, <i class="t">City</i>, <i class="t">Postcode</i> <i class="k">string</i> }
+
+<i class="k">type</i> <i class="t">Invoice</i> <i class="k">interface</i> {
+	<i class="t">Add</i>(price <i class="k">int</i>)
+	<i class="t">Total</i>() <i class="k">int</i>
+	<i class="t">Text</i>() <i class="k">string</i>
+}
+
+
+<i class="c">// CountryKit là nhà máy trừu tượng: một lần hỏi, đủ bộ cho một nước.</i>
+<i class="k">type</i> <i class="t">CountryKit</i> <i class="k">interface</i> {
+	<i class="t">AskPayment</i>(amount <i class="k">int</i>) <i class="k">string</i>
+	<i class="t">FormatAddress</i>(a <i class="t">Address</i>) <i class="k">string</i>
+	<i class="t">NewInvoice</i>(code <i class="k">string</i>) <i class="t">Invoice</i>
+}
+
+<i class="k">type</i> <i class="t">ThailandKit</i> <i class="k">struct</i>{}
+
+<i class="k">func</i> (<i class="t">ThailandKit</i>) <i class="t">AskPayment</i>(amount <i class="k">int</i>) <i class="k">string</i> {
+	<i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;Quét PromptPay %d THB&quot;</i>, amount)
+}
+
+<i class="k">func</i> (<i class="t">ThailandKit</i>) <i class="t">FormatAddress</i>(a <i class="t">Address</i>) <i class="k">string</i> {
+	<i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;%s, %s, %s %s&quot;</i>, a.<i class="t">Street</i>, a.<i class="t">Area</i>, a.<i class="t">City</i>, a.<i class="t">Postcode</i>)
+}
+
+<i class="k">func</i> (<i class="t">ThailandKit</i>) <i class="t">NewInvoice</i>(code <i class="k">string</i>) <i class="t">Invoice</i> { <i class="k">return</i> &amp;<i class="t">ThaiInvoice</i>{tally{code: code}} }
+
+
+<i class="k">type</i> <i class="t">VietnamKit</i> <i class="k">struct</i>{}
+
+<i class="k">func</i> (<i class="t">VietnamKit</i>) <i class="t">AskPayment</i>(amount <i class="k">int</i>) <i class="k">string</i> {
+	<i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;Quét VietQR %dđ&quot;</i>, amount)
+}
+
+<i class="k">func</i> (<i class="t">VietnamKit</i>) <i class="t">FormatAddress</i>(a <i class="t">Address</i>) <i class="k">string</i> {
+	<i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;%s, %s, %s&quot;</i>, a.<i class="t">Street</i>, a.<i class="t">Area</i>, a.<i class="t">City</i>)
+}
+
+<i class="k">func</i> (<i class="t">VietnamKit</i>) <i class="t">NewInvoice</i>(code <i class="k">string</i>) <i class="t">Invoice</i> { <i class="k">return</i> &amp;<i class="t">VietnamInvoice</i>{tally{code: code}} }
+
+<i class="c">// tally là phần cộng tiền giống nhau ở mọi nước, được nhúng vào từng loại hóa đơn.</i>
+<i class="k">type</i> tally <i class="k">struct</i> {
+	code         <i class="k">string</i>
+	items, total <i class="k">int</i>
+}
+
+<i class="k">func</i> (t *tally) <i class="t">Add</i>(price <i class="k">int</i>) { t.items++; t.total += price }
+<i class="k">func</i> (t *tally) <i class="t">Total</i>() <i class="k">int</i>    { <i class="k">return</i> t.total }
+
+<i class="k">type</i> <i class="t">VietnamInvoice</i> <i class="k">struct</i>{ tally }
+
+<i class="k">func</i> (i *<i class="t">VietnamInvoice</i>) <i class="t">Text</i>() <i class="k">string</i> {
+	<i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;Hóa đơn %s: %d món, tổng %dđ&quot;</i>, i.code, i.items, i.total)
+}
+
+<i class="k">type</i> <i class="t">ThaiInvoice</i> <i class="k">struct</i>{ tally }
+
+<i class="k">func</i> (i *<i class="t">ThaiInvoice</i>) <i class="t">Text</i>() <i class="k">string</i> {
+	<i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;Receipt %s: %d items, total %d THB&quot;</i>, i.code, i.items, i.total)
+}
+
+<i class="c">// Place không biết đây là nước nào, chỉ dùng đồ trong bộ.</i>
+<i class="k">func</i> <i class="t">Place</i>(kit <i class="t">CountryKit</i>, code <i class="k">string</i>, to <i class="t">Address</i>, prices ...<i class="k">int</i>) {
+	invoice := kit.<i class="t">NewInvoice</i>(code)
+	<i class="k">for</i> _, price := <i class="k">range</i> prices {
+		invoice.<i class="t">Add</i>(price)
+	}
+
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Giao tới&quot;</i>, kit.<i class="t">FormatAddress</i>(to))
+	fmt.<i class="t">Println</i>(<i class="s">&quot; &quot;</i>, kit.<i class="t">AskPayment</i>(invoice.<i class="t">Total</i>()))
+	fmt.<i class="t">Println</i>(<i class="s">&quot; &quot;</i>, invoice.<i class="t">Text</i>())
+}
+
+<i class="c">// kits là nơi duy nhất gắn mã nước với bộ của nó.</i>
+<i class="k">var</i> kits = <i class="k">map</i>[<i class="k">string</i>]<i class="t">CountryKit</i>{<i class="s">&quot;VN&quot;</i>: <i class="t">VietnamKit</i>{}, <i class="s">&quot;TH&quot;</i>: <i class="t">ThailandKit</i>{}}
+
+<i class="k">func</i> main() {
+	lan := <i class="t">Address</i>{<i class="t">Street</i>: <i class="s">&quot;12 Lê Lợi&quot;</i>, <i class="t">Area</i>: <i class="s">&quot;phường Bến Thành&quot;</i>, <i class="t">City</i>: <i class="s">&quot;TP.HCM&quot;</i>}
+	<i class="t">Place</i>(kits[<i class="s">&quot;VN&quot;</i>], <i class="s">&quot;D-41&quot;</i>, lan, <i class="n">65_000</i>, <i class="n">55_000</i>)
+
+	somchai := <i class="t">Address</i>{<i class="s">&quot;99 Sukhumvit Rd&quot;</i>, <i class="s">&quot;Khlong Toei&quot;</i>, <i class="s">&quot;Bangkok&quot;</i>, <i class="s">&quot;10110&quot;</i>}
+	<i class="t">Place</i>(kits[<i class="s">&quot;TH&quot;</i>], <i class="s">&quot;D-42&quot;</i>, somchai, <i class="n">120</i>, <i class="n">60</i>)
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Giao tới 12 Lê Lợi, phường Bến Thành, TP.HCM
+  Quét VietQR 120000đ
+  Hóa đơn D-41: 2 món, tổng 120000đ
+Giao tới 99 Sukhumvit Rd, Khlong Toei, Bangkok 10110
+  Quét PromptPay 180 THB
+  Receipt D-42: 2 items, total 180 THB</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/11-abstract-factory/go">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

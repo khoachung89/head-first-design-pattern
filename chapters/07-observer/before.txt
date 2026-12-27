@@ -1,0 +1,5 @@
+App khách nhận: DH01 đang nấu
+Lỗi: app khách mất kết nối
+Đơn: hoàn tất
+Màn hình bếp: đang nấu
+Điểm thưởng: 0

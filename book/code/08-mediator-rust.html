@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mediator: Người điều phối, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Mediator design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p2">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../08-mediator.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 2 · Chương 8</small><h1>Mediator<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/08-mediator-java.html">Java</a><a href="../code/08-mediator-csharp.html">C#</a><a href="../code/08-mediator-python.html">Python</a><a href="../code/08-mediator-typescript.html">TypeScript</a><a href="../code/08-mediator-go.html">Go</a><a href="../code/08-mediator-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/08-mediator/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: khách, quán và tài xế phối hợp qua bàn điều phối. Chạy: rustc main.rs &amp;&amp; ./main</i>
+<i class="k">use</i> std::collections::<i class="t">VecDeque</i>;
+
+<i class="c">/// Tin gửi tới bàn điều phối. Các bên không giữ tham chiếu tới bàn, nên không có vòng sở hữu.</i>
+<i class="k">enum</i> <i class="t">News</i>&lt;'a&gt; {
+    <i class="t">Placed</i>(&amp;'a <i class="k">str</i>),
+    <i class="t">DriverLost</i>,
+    <i class="t">OutOfStock</i>,
+    <i class="t">CustomerCancelled</i>,
+}
+
+<i class="c">/// Bàn sở hữu mọi bên, và là nơi duy nhất có luật phối hợp. Mỗi lúc chỉ lo một đơn.</i>
+<i class="k">struct</i> <i class="t">DispatchDesk</i> {
+    customer: <i class="t">Customer</i>,
+    restaurant: <i class="t">Restaurant</i>,
+    driver: <i class="t">Option</i>&lt;<i class="t">Driver</i>&gt;,
+    free: <i class="t">VecDeque</i>&lt;<i class="t">Driver</i>&gt;,
+}
+
+<i class="k">impl</i> <i class="t">DispatchDesk</i> {
+    <i class="k">fn</i> hear(&amp;<i class="k">mut</i> <i class="k">self</i>, news: <i class="t">News</i>) {
+        <i class="k">match</i> news {
+            <i class="t">News</i>::<i class="t">Placed</i>(dish) =&gt; {
+                println!(<i class="s">&quot;{} đặt {dish}&quot;</i>, <i class="k">self</i>.customer.<i class="n">0</i>);
+                <i class="k">self</i>.restaurant.cook(dish);
+                <i class="k">self</i>.assign_driver();
+            }
+            <i class="t">News</i>::<i class="t">DriverLost</i> =&gt; {
+                <i class="k">let</i> <i class="t">Some</i>(lost) = <i class="k">self</i>.driver.take() <i class="k">else</i> { <i class="k">return</i> };
+                println!(<i class="s">&quot;{} báo hỏng xe&quot;</i>, lost.<i class="n">0</i>);
+                <i class="k">self</i>.assign_driver();
+                <i class="k">if</i> <i class="k">let</i> <i class="t">Some</i>(d) = &amp;<i class="k">self</i>.driver {
+                    <i class="k">self</i>.customer.driver_changed(&amp;d.<i class="n">0</i>);
+                }
+            }
+            <i class="t">News</i>::<i class="t">OutOfStock</i> =&gt; {
+                println!(<i class="s">&quot;{} báo hết món&quot;</i>, <i class="k">self</i>.restaurant.<i class="n">0</i>);
+                <i class="k">self</i>.customer.order_cancelled();
+                <i class="k">self</i>.release_driver();
+            }
+            <i class="t">News</i>::<i class="t">CustomerCancelled</i> =&gt; {
+                println!(<i class="s">&quot;{} hủy đơn&quot;</i>, <i class="k">self</i>.customer.<i class="n">0</i>);
+                <i class="k">self</i>.restaurant.order_cancelled();
+                <i class="k">self</i>.release_driver();
+            }
+        }
+    }
+
+    <i class="k">fn</i> assign_driver(&amp;<i class="k">mut</i> <i class="k">self</i>) {
+        <i class="k">self</i>.driver = <i class="k">self</i>.free.pop_front();
+        <i class="k">if</i> <i class="k">let</i> <i class="t">Some</i>(d) = &amp;<i class="k">self</i>.driver {
+            d.pick_up();
+        }
+    }
+
+    <i class="c">/// Mọi đường hủy đơn đều đi qua đây, nên tài xế luôn được báo.</i>
+    <i class="k">fn</i> release_driver(&amp;<i class="k">mut</i> <i class="k">self</i>) {
+        <i class="k">if</i> <i class="k">let</i> <i class="t">Some</i>(d) = <i class="k">self</i>.driver.take() {
+            d.order_cancelled();
+            <i class="k">self</i>.free.push_back(d);
+        }
+    }
+}
+
+<i class="k">struct</i> <i class="t">Customer</i>(<i class="t">String</i>);
+<i class="k">impl</i> <i class="t">Customer</i> {
+    <i class="k">fn</i> driver_changed(&amp;<i class="k">self</i>, driver: &amp;<i class="k">str</i>) {
+        does(&amp;<i class="k">self</i>.<i class="n">0</i>, &amp;format!(<i class="s">&quot;người giao mới: {driver}&quot;</i>));
+    }
+    <i class="k">fn</i> order_cancelled(&amp;<i class="k">self</i>) {
+        does(&amp;<i class="k">self</i>.<i class="n">0</i>, <i class="s">&quot;được hoàn tiền&quot;</i>);
+    }
+}
+
+<i class="k">struct</i> <i class="t">Restaurant</i>(<i class="t">String</i>);
+<i class="k">impl</i> <i class="t">Restaurant</i> {
+    <i class="k">fn</i> cook(&amp;<i class="k">self</i>, dish: &amp;<i class="k">str</i>) {
+        does(&amp;<i class="k">self</i>.<i class="n">0</i>, &amp;format!(<i class="s">&quot;bắt đầu nấu {dish}&quot;</i>));
+    }
+    <i class="k">fn</i> order_cancelled(&amp;<i class="k">self</i>) {
+        does(&amp;<i class="k">self</i>.<i class="n">0</i>, <i class="s">&quot;ngừng nấu&quot;</i>);
+    }
+}
+
+<i class="k">struct</i> <i class="t">Driver</i>(<i class="t">String</i>);
+<i class="k">impl</i> <i class="t">Driver</i> {
+    <i class="k">fn</i> pick_up(&amp;<i class="k">self</i>) {
+        does(&amp;<i class="k">self</i>.<i class="n">0</i>, <i class="s">&quot;tới quán lấy món&quot;</i>);
+    }
+    <i class="k">fn</i> order_cancelled(&amp;<i class="k">self</i>) {
+        does(&amp;<i class="k">self</i>.<i class="n">0</i>, <i class="s">&quot;quay về, chờ đơn khác&quot;</i>);
+    }
+}
+
+<i class="k">fn</i> does(name: &amp;<i class="k">str</i>, what: &amp;<i class="k">str</i>) {
+    println!(<i class="s">&quot;  {name}: {what}&quot;</i>);
+}
+
+<i class="k">fn</i> main() {
+    <i class="k">let</i> <i class="k">mut</i> desk = <i class="t">DispatchDesk</i> {
+        customer: <i class="t">Customer</i>(<i class="s">&quot;Khách Lan&quot;</i>.into()),
+        restaurant: <i class="t">Restaurant</i>(<i class="s">&quot;Quán Cô Ba&quot;</i>.into()),
+        driver: <i class="t">None</i>,
+        free: [<i class="s">&quot;Tài xế Nam&quot;</i>, <i class="s">&quot;Tài xế Hà&quot;</i>].map(|n| <i class="t">Driver</i>(n.into())).into(),
+    };
+
+    desk.hear(<i class="t">News</i>::<i class="t">Placed</i>(<i class="s">&quot;bún bò&quot;</i>));
+    desk.hear(<i class="t">News</i>::<i class="t">DriverLost</i>);
+    desk.hear(<i class="t">News</i>::<i class="t">OutOfStock</i>);
+
+    desk.hear(<i class="t">News</i>::<i class="t">Placed</i>(<i class="s">&quot;cơm tấm&quot;</i>));
+    desk.hear(<i class="t">News</i>::<i class="t">CustomerCancelled</i>);
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách Lan đặt bún bò
+  Quán Cô Ba: bắt đầu nấu bún bò
+  Tài xế Nam: tới quán lấy món
+Tài xế Nam báo hỏng xe
+  Tài xế Hà: tới quán lấy món
+  Khách Lan: người giao mới: Tài xế Hà
+Quán Cô Ba báo hết món
+  Khách Lan: được hoàn tiền
+  Tài xế Hà: quay về, chờ đơn khác
+Khách Lan đặt cơm tấm
+  Quán Cô Ba: bắt đầu nấu cơm tấm
+  Tài xế Hà: tới quán lấy món
+Khách Lan hủy đơn
+  Quán Cô Ba: ngừng nấu
+  Tài xế Hà: quay về, chờ đơn khác</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/08-mediator/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

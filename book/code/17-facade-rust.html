@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facade: Mặt tiền, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Facade design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../17-facade.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 17</small><h1>Facade<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/17-facade-java.html">Java</a><a href="../code/17-facade-csharp.html">C#</a><a href="../code/17-facade-python.html">Python</a><a href="../code/17-facade-typescript.html">TypeScript</a><a href="../code/17-facade-go.html">Go</a><a href="../code/17-facade-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/17-facade/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: đặt hàng qua một Facade. Chạy: rustc main.rs &amp;&amp; ./main</i>
+
+<i class="k">mod</i> kitchen {
+    <i class="k">pub</i> <i class="k">fn</i> is_open(shop: &amp;<i class="k">str</i>) -&gt; <i class="k">bool</i> {
+        shop == <i class="s">&quot;Cơm Cô Ba&quot;</i>
+    }
+    <i class="k">pub</i> <i class="k">fn</i> cook(shop: &amp;<i class="k">str</i>, portions: <i class="k">i32</i>) {
+        println!(<i class="s">&quot;  bếp: {shop} nấu {portions} phần&quot;</i>);
+    }
+}
+
+<i class="k">mod</i> pricing {
+    <i class="k">pub</i> <i class="k">fn</i> total(portions: <i class="k">i32</i>) -&gt; <i class="k">i32</i> {
+        portions * <i class="n">50_000</i> + <i class="n">15_000</i>
+    }
+}
+
+<i class="k">mod</i> payment {
+    <i class="k">pub</i> <i class="k">fn</i> charge(amount: <i class="k">i32</i>) {
+        println!(<i class="s">&quot;  thanh toán: thu {amount}đ&quot;</i>);
+    }
+    <i class="k">pub</i> <i class="k">fn</i> refund(amount: <i class="k">i32</i>) {
+        println!(<i class="s">&quot;  thanh toán: hoàn {amount}đ&quot;</i>);
+    }
+}
+
+<i class="k">mod</i> delivery {
+    <i class="k">pub</i> <i class="k">fn</i> find_driver(area: &amp;<i class="k">str</i>) -&gt; <i class="k">bool</i> {
+        <i class="k">let</i> found = area == <i class="s">&quot;Q1&quot;</i>;
+        println!(<i class="s">&quot;  giao hàng: {} ở {area}&quot;</i>, <i class="k">if</i> found { <i class="s">&quot;có tài xế&quot;</i> } <i class="k">else</i> { <i class="s">&quot;không có ai&quot;</i> });
+        found
+    }
+}
+
+<i class="k">mod</i> notice {
+    <i class="k">pub</i> <i class="k">fn</i> send(text: &amp;<i class="k">str</i>) {
+        println!(<i class="s">&quot;  tin nhắn: {text}&quot;</i>);
+    }
+}
+
+<i class="c">/// Mặt tiền là một module có đúng một hàm công khai và một kiểu lỗi.</i>
+<i class="k">mod</i> order_desk {
+    <i class="k">use</i> <i class="k">crate</i>::{delivery, kitchen, notice, payment, pricing};
+
+    <i class="k">pub</i> <i class="k">enum</i> <i class="t">Refused</i> {
+        <i class="t">Closed</i>,
+        <i class="t">NoDriver</i>,
+    }
+
+    <i class="c">/// Đặt một đơn và trả về số tiền đã thu.</i>
+    <i class="k">pub</i> <i class="k">fn</i> place(shop: &amp;<i class="k">str</i>, portions: <i class="k">i32</i>, area: &amp;<i class="k">str</i>) -&gt; <i class="t">Result</i>&lt;<i class="k">i32</i>, <i class="t">Refused</i>&gt; {
+        <i class="k">if</i> !kitchen::is_open(shop) {
+            <i class="k">return</i> <i class="t">Err</i>(<i class="t">Refused</i>::<i class="t">Closed</i>); <i class="c">// hỏi quán trước khi thu tiền</i>
+        }
+        <i class="k">let</i> total = pricing::total(portions);
+        payment::charge(total);
+        <i class="k">if</i> !delivery::find_driver(area) {
+            payment::refund(total); <i class="c">// hỏng giữa chừng thì trả tiền</i>
+            <i class="k">return</i> <i class="t">Err</i>(<i class="t">Refused</i>::<i class="t">NoDriver</i>);
+        }
+        kitchen::cook(shop, portions);
+        notice::send(&amp;format!(<i class="s">&quot;đơn {total}đ đang được nấu&quot;</i>));
+        <i class="t">Ok</i>(total)
+    }
+}
+
+<i class="k">use</i> order_desk::{<i class="t">Refused</i>, place};
+
+<i class="k">fn</i> show(who: &amp;<i class="k">str</i>, answer: <i class="t">Result</i>&lt;<i class="k">i32</i>, <i class="t">Refused</i>&gt;) {
+    <i class="k">match</i> answer {
+        <i class="t">Ok</i>(total) =&gt; println!(<i class="s">&quot;{who} nhận: đã đặt, {total}đ&quot;</i>),
+        <i class="t">Err</i>(<i class="t">Refused</i>::<i class="t">Closed</i>) =&gt; println!(<i class="s">&quot;{who} nhận: quán đã đóng cửa&quot;</i>),
+        <i class="t">Err</i>(<i class="t">Refused</i>::<i class="t">NoDriver</i>) =&gt; println!(<i class="s">&quot;{who} nhận: không có tài xế, đã hoàn tiền&quot;</i>),
+    }
+}
+
+<i class="k">fn</i> main() {
+    <i class="c">// Ứng dụng và web giờ gọi cùng một hàm.</i>
+    show(<i class="s">&quot;Ứng dụng&quot;</i>, place(<i class="s">&quot;Cơm Cô Ba&quot;</i>, <i class="n">2</i>, <i class="s">&quot;Q1&quot;</i>));
+    show(<i class="s">&quot;Web&quot;</i>, place(<i class="s">&quot;Bún Chú Tư&quot;</i>, <i class="n">2</i>, <i class="s">&quot;Q1&quot;</i>));
+    show(<i class="s">&quot;Web&quot;</i>, place(<i class="s">&quot;Cơm Cô Ba&quot;</i>, <i class="n">1</i>, <i class="s">&quot;Q9&quot;</i>));
+
+    <i class="c">// Trang danh sách quán chỉ cần một câu hỏi nhỏ, nên hỏi thẳng bộ phận bếp.</i>
+    <i class="k">let</i> state = <i class="k">if</i> kitchen::is_open(<i class="s">&quot;Cơm Cô Ba&quot;</i>) { <i class="s">&quot;mở cửa&quot;</i> } <i class="k">else</i> { <i class="s">&quot;đóng cửa&quot;</i> };
+    println!(<i class="s">&quot;Cơm Cô Ba {state}&quot;</i>);
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>thanh toán: thu 115000đ
+  giao hàng: có tài xế ở Q1
+  bếp: Cơm Cô Ba nấu 2 phần
+  tin nhắn: đơn 115000đ đang được nấu
+Ứng dụng nhận: đã đặt, 115000đ
+Web nhận: quán đã đóng cửa
+  thanh toán: thu 65000đ
+  giao hàng: không có ai ở Q9
+  thanh toán: hoàn 65000đ
+Web nhận: không có tài xế, đã hoàn tiền
+Cơm Cô Ba mở cửa</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/17-facade/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

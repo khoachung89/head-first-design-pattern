@@ -1,0 +1,11 @@
+DH01: đang nấu
+  App khách: đang nấu
+  Màn hình bếp: đang nấu
+DH01: đang giao
+  App khách: đang giao
+  Màn hình bếp: đang giao
+Bếp xong việc, thôi nghe
+DH01: hoàn tất
+  Ghi lỗi: app khách mất kết nối
+  Điểm thưởng: +12
+Tổng điểm: 12

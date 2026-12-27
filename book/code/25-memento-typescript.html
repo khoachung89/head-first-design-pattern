@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memento: Bản ghi nhớ, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Memento design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../25-memento.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 25</small><h1>Memento<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/25-memento-java.html">Java</a><a href="../code/25-memento-csharp.html">C#</a><a href="../code/25-memento-python.html">Python</a><a href="../code/25-memento-typescript.html" aria-current="page">TypeScript</a><a href="../code/25-memento-go.html">Go</a><a href="../code/25-memento-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/25-memento/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: lưu nháp giỏ hàng và quay lại bằng Memento. Chạy: node main.ts</i>
+
+<i class="k">type</i> <i class="t">Item</i> = <i class="t">Readonly</i>&lt;{ name: <i class="k">string</i>; price: <i class="k">number</i> }&gt;
+<i class="k">type</i> <i class="t">Voucher</i> = <i class="t">Readonly</i>&lt;{ code: <i class="k">string</i>; amount: <i class="k">number</i> }&gt;
+
+<i class="k">class</i> <i class="t">Cart</i> {
+  <i class="k">#items</i>: <i class="k">readonly</i> <i class="t">Item</i>[] = []
+  note = <i class="s">''</i>
+  voucher: <i class="t">Voucher</i> | <i class="k">null</i> = <i class="k">null</i>
+
+  <i class="c">// Bản nháp là một hàm nhớ sẵn trạng thái cũ. Người giữ chỉ gọi được, không xem được.</i>
+  save(): () =&gt; <i class="k">void</i> {
+    <i class="k">const</i> [items, note, voucher] = [<i class="k">this</i>.<i class="k">#items</i>, <i class="k">this</i>.note, <i class="k">this</i>.voucher]
+    <i class="k">return</i> () =&gt; {
+      <i class="k">this</i>.<i class="k">#items</i> = items
+      <i class="k">this</i>.note = note
+      <i class="k">this</i>.voucher = voucher
+    }
+  }
+
+  <i class="c">// Mỗi lần sửa tạo mảng mới, nên mảng mà bản nháp đang giữ không bao giờ đổi.</i>
+  add(item: <i class="t">Item</i>): <i class="k">void</i> {
+    <i class="k">this</i>.<i class="k">#items</i> = [...<i class="k">this</i>.<i class="k">#items</i>, item]
+  }
+
+  remove(name: <i class="k">string</i>): <i class="k">void</i> {
+    <i class="k">this</i>.<i class="k">#items</i> = <i class="k">this</i>.<i class="k">#items</i>.filter((i) =&gt; i.name !== name)
+  }
+
+  <i class="k">get</i> toPay(): <i class="k">number</i> {
+    <i class="k">const</i> sum = <i class="k">this</i>.<i class="k">#items</i>.reduce((total, i) =&gt; total + i.price, <i class="n">0</i>)
+    <i class="k">return</i> <i class="t">Math</i>.max(<i class="n">0</i>, sum - (<i class="k">this</i>.voucher?.amount ?? <i class="n">0</i>))
+  }
+
+  toString(): <i class="k">string</i> {
+    <i class="k">const</i> names = <i class="k">this</i>.<i class="k">#items</i>.map((i) =&gt; i.name).join(<i class="s">', '</i>)
+    <i class="k">return</i> <i class="s">`${names} | ${this.note} | ${this.voucher?.code ?? 'không mã'} | ${this.toPay}đ`</i>
+  }
+}
+
+<i class="c">// Người giữ: cất và trả lại đúng thứ tự.</i>
+<i class="k">class</i> <i class="t">Drafts</i> {
+  <i class="k">#stack</i>: (() =&gt; <i class="k">void</i>)[] = []
+  <i class="k">#max</i>: <i class="k">number</i>
+
+  <i class="k">constructor</i>(max: <i class="k">number</i>) {
+    <i class="k">this</i>.<i class="k">#max</i> = max
+  }
+
+  push(draft: () =&gt; <i class="k">void</i>): <i class="k">void</i> {
+    <i class="k">if</i> (<i class="k">this</i>.<i class="k">#stack</i>.length === <i class="k">this</i>.<i class="k">#max</i>) <i class="k">this</i>.<i class="k">#stack</i>.shift() <i class="c">// đầy thì bỏ bản cũ nhất</i>
+    <i class="k">this</i>.<i class="k">#stack</i>.push(draft)
+  }
+
+  pop(): (() =&gt; <i class="k">void</i>) | <i class="k">undefined</i> {
+    <i class="k">return</i> <i class="k">this</i>.<i class="k">#stack</i>.pop()
+  }
+}
+
+<i class="k">const</i> cart = <i class="k">new</i> <i class="t">Cart</i>()
+<i class="k">const</i> drafts = <i class="k">new</i> <i class="t">Drafts</i>(<i class="n">20</i>)
+cart.add({ name: <i class="s">'Cơm tấm'</i>, price: <i class="n">50_000</i> })
+cart.add({ name: <i class="s">'Trà đào'</i>, price: <i class="n">30_000</i> })
+cart.note = <i class="s">'ít cay'</i>
+cart.voucher = { code: <i class="s">'TRUA20'</i>, amount: <i class="n">20_000</i> }
+console.log(<i class="s">`Ban đầu:   ${cart}`</i>)
+
+drafts.push(cart.save())
+cart.add({ name: <i class="s">'Lẩu bò'</i>, price: <i class="n">250_000</i> })
+console.log(<i class="s">`Sửa lần 1: ${cart}`</i>)
+
+drafts.push(cart.save())
+cart.remove(<i class="s">'Trà đào'</i>)
+cart.voucher = <i class="k">null</i>
+console.log(<i class="s">`Sửa lần 2: ${cart}`</i>)
+
+<i class="k">for</i> (<i class="k">let</i> restore = drafts.pop(); restore; restore = drafts.pop()) {
+  restore()
+  console.log(<i class="s">`Quay lại:  ${cart}`</i>)
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Ban đầu:   Cơm tấm, Trà đào | ít cay | TRUA20 | 60000đ
+Sửa lần 1: Cơm tấm, Trà đào, Lẩu bò | ít cay | TRUA20 | 310000đ
+Sửa lần 2: Cơm tấm, Lẩu bò | ít cay | không mã | 300000đ
+Quay lại:  Cơm tấm, Trà đào, Lẩu bò | ít cay | TRUA20 | 310000đ
+Quay lại:  Cơm tấm, Trà đào | ít cay | TRUA20 | 60000đ</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/25-memento/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

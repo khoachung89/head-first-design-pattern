@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observer: Người quan sát, Java · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Observer design pattern in Java, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p2">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../07-observer.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 2 · Chương 7</small><h1>Observer<span>Java</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/07-observer-java.html" aria-current="page">Java</a><a href="../code/07-observer-csharp.html">C#</a><a href="../code/07-observer-python.html">Python</a><a href="../code/07-observer-typescript.html">TypeScript</a><a href="../code/07-observer-go.html">Go</a><a href="../code/07-observer-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần JDK 21 trở lên. Trong thư mục <code>chapters/07-observer/java</code>, chạy <code>java Main.java</code>.</p>
+<figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">import</i> java.util.<i class="t">ArrayList</i>;
+<i class="k">import</i> java.util.<i class="t">List</i>;
+
+<i class="c">// Món Tới: báo tin đổi trạng thái đơn bằng Observer. Chạy: java Main.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Main</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">Order</i> order = <i class="k">new</i> <i class="t">Order</i>(<i class="s">&quot;DH01&quot;</i>, <i class="n">120_000</i>);
+        <i class="t">CustomerApp</i> app = <i class="k">new</i> <i class="t">CustomerApp</i>();
+        <i class="t">LoyaltyPoints</i> points = <i class="k">new</i> <i class="t">LoyaltyPoints</i>();
+
+        order.subscribe(app);
+        <i class="c">// Bếp chỉ có một dòng nên viết lambda. Giữ lại thứ dùng để thôi nghe.</i>
+        <i class="t">Runnable</i> kitchenLeaves = order.subscribe((o, status) -&gt;
+            <i class="t">System</i>.out.println(<i class="s">&quot;  Màn hình bếp: &quot;</i> + status));
+        order.subscribe(points);
+
+        order.setStatus(<i class="s">&quot;đang nấu&quot;</i>);
+        order.setStatus(<i class="s">&quot;đang giao&quot;</i>);
+
+        <i class="t">System</i>.out.println(<i class="s">&quot;Bếp xong việc, thôi nghe&quot;</i>);
+        kitchenLeaves.run();
+
+        app.online = <i class="k">false</i>;                     <i class="c">// điện thoại khách mất mạng</i>
+        order.setStatus(<i class="s">&quot;hoàn tất&quot;</i>);
+        <i class="t">System</i>.out.println(<i class="s">&quot;Tổng điểm: &quot;</i> + points.total);
+    }
+}
+
+<i class="c">/** Ai muốn nghe tin thì có hàm này. Lời báo mang theo đơn và trạng thái mới. */</i>
+<i class="k">interface</i> <i class="t">StatusListener</i> {
+    <i class="k">void</i> onChange(<i class="t">Order</i> order, <i class="t">String</i> status);
+}
+
+<i class="k">class</i> <i class="t">Order</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i> code;
+    <i class="k">private</i> <i class="k">final</i> <i class="k">int</i> total;
+    <i class="k">private</i> <i class="t">String</i> status = <i class="s">&quot;mới&quot;</i>;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">List</i>&lt;<i class="t">StatusListener</i>&gt; listeners = <i class="k">new</i> <i class="t">ArrayList</i>&lt;&gt;();
+
+    <i class="t">Order</i>(<i class="t">String</i> code, <i class="k">int</i> total) {
+        <i class="k">this</i>.code = code;
+        <i class="k">this</i>.total = total;
+    }
+
+    <i class="c">/** Trả về một việc: gọi nó thì thôi nghe. */</i>
+    <i class="t">Runnable</i> subscribe(<i class="t">StatusListener</i> listener) {
+        listeners.add(listener);
+        <i class="k">return</i> () -&gt; listeners.remove(listener);
+    }
+
+    <i class="k">void</i> setStatus(<i class="t">String</i> status) {
+        <i class="k">if</i> (status.equals(<i class="k">this</i>.status)) <i class="k">return</i>;             <i class="c">// không có gì mới thì im lặng</i>
+        <i class="k">this</i>.status = status;
+        <i class="t">System</i>.out.println(code + <i class="s">&quot;: &quot;</i> + status);
+        <i class="k">for</i> (<i class="t">StatusListener</i> l : <i class="t">List</i>.copyOf(listeners)) {   <i class="c">// có người thôi nghe giữa chừng</i>
+            <i class="k">try</i> {
+                l.onChange(<i class="k">this</i>, status);
+            } <i class="k">catch</i> (<i class="t">RuntimeException</i> e) {                  <i class="c">// một người hỏng, người khác vẫn nghe</i>
+                <i class="t">System</i>.out.println(<i class="s">&quot;  Ghi lỗi: &quot;</i> + e.getMessage());
+            }
+        }
+    }
+
+    <i class="k">int</i> total() { <i class="k">return</i> total; }
+}
+
+<i class="k">class</i> <i class="t">CustomerApp</i> <i class="k">implements</i> <i class="t">StatusListener</i> {
+    <i class="k">boolean</i> online = <i class="k">true</i>;
+
+    <i class="k">public</i> <i class="k">void</i> onChange(<i class="t">Order</i> order, <i class="t">String</i> status) {
+        <i class="k">if</i> (!online) <i class="k">throw</i> <i class="k">new</i> <i class="t">IllegalStateException</i>(<i class="s">&quot;app khách mất kết nối&quot;</i>);
+        <i class="t">System</i>.out.println(<i class="s">&quot;  App khách: &quot;</i> + status);
+    }
+}
+
+<i class="c">/** Mỗi 10.000đ được 1 điểm, chỉ cộng khi đơn hoàn tất. */</i>
+<i class="k">class</i> <i class="t">LoyaltyPoints</i> <i class="k">implements</i> <i class="t">StatusListener</i> {
+    <i class="k">int</i> total;
+
+    <i class="k">public</i> <i class="k">void</i> onChange(<i class="t">Order</i> order, <i class="t">String</i> status) {
+        <i class="k">if</i> (!status.equals(<i class="s">&quot;hoàn tất&quot;</i>)) <i class="k">return</i>;
+        <i class="k">int</i> earned = order.total() / <i class="n">10_000</i>;    <i class="c">// cần thêm số tiền thì hỏi lại đơn</i>
+        total += earned;
+        <i class="t">System</i>.out.println(<i class="s">&quot;  Điểm thưởng: +&quot;</i> + earned);
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>DH01: đang nấu
+  App khách: đang nấu
+  Màn hình bếp: đang nấu
+DH01: đang giao
+  App khách: đang giao
+  Màn hình bếp: đang giao
+Bếp xong việc, thôi nghe
+DH01: hoàn tất
+  Ghi lỗi: app khách mất kết nối
+  Điểm thưởng: +12
+Tổng điểm: 12</code></pre></figure>
+<h2>Bản đầu tiên, trước khi dùng mẫu</h2><figure class="code"><figcaption>Before.java</figcaption><pre tabindex="0"><code><i class="c">// Món Tới, bản đầu tiên: đơn hàng tự gọi từng nơi cần biết tin. Chạy: java Before.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Before</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">CustomerApp</i> app = <i class="k">new</i> <i class="t">CustomerApp</i>();
+        <i class="t">KitchenScreen</i> kitchen = <i class="k">new</i> <i class="t">KitchenScreen</i>();
+        <i class="t">LoyaltyPoints</i> points = <i class="k">new</i> <i class="t">LoyaltyPoints</i>();
+        <i class="t">Order</i> order = <i class="k">new</i> <i class="t">Order</i>(<i class="s">&quot;DH01&quot;</i>, <i class="n">120_000</i>, app, kitchen, points);
+
+        order.setStatus(<i class="s">&quot;đang nấu&quot;</i>);
+
+        app.online = <i class="k">false</i>;                     <i class="c">// điện thoại khách mất mạng</i>
+        <i class="k">try</i> {
+            order.setStatus(<i class="s">&quot;hoàn tất&quot;</i>);
+        } <i class="k">catch</i> (<i class="t">IllegalStateException</i> e) {
+            <i class="t">System</i>.out.println(<i class="s">&quot;Lỗi: &quot;</i> + e.getMessage());
+        }
+        <i class="t">System</i>.out.println(<i class="s">&quot;Đơn: &quot;</i> + order.status);
+        <i class="t">System</i>.out.println(<i class="s">&quot;Màn hình bếp: &quot;</i> + kitchen.showing);
+        <i class="t">System</i>.out.println(<i class="s">&quot;Điểm thưởng: &quot;</i> + points.total);
+    }
+}
+
+<i class="k">class</i> <i class="t">Order</i> {
+    <i class="k">final</i> <i class="t">String</i> code;
+    <i class="k">final</i> <i class="k">int</i> total;
+    <i class="t">String</i> status = <i class="s">&quot;mới&quot;</i>;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">CustomerApp</i> app;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">KitchenScreen</i> kitchen;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">LoyaltyPoints</i> points;         <i class="c">// thêm tháng trước</i>
+
+    <i class="t">Order</i>(<i class="t">String</i> code, <i class="k">int</i> total, <i class="t">CustomerApp</i> app, <i class="t">KitchenScreen</i> kitchen, <i class="t">LoyaltyPoints</i> points) {
+        <i class="k">this</i>.code = code;
+        <i class="k">this</i>.total = total;
+        <i class="k">this</i>.app = app;
+        <i class="k">this</i>.kitchen = kitchen;
+        <i class="k">this</i>.points = points;
+    }
+
+    <i class="k">void</i> setStatus(<i class="t">String</i> status) {
+        <i class="k">this</i>.status = status;
+        app.push(code + <i class="s">&quot; &quot;</i> + status);          <i class="c">// hỏng ở đây thì hai dòng dưới không chạy</i>
+        kitchen.show(status);
+        <i class="k">if</i> (status.equals(<i class="s">&quot;hoàn tất&quot;</i>)) points.add(total / <i class="n">10_000</i>);
+    }
+}
+
+<i class="k">class</i> <i class="t">CustomerApp</i> {
+    <i class="k">boolean</i> online = <i class="k">true</i>;
+    <i class="k">void</i> push(<i class="t">String</i> text) {
+        <i class="k">if</i> (!online) <i class="k">throw</i> <i class="k">new</i> <i class="t">IllegalStateException</i>(<i class="s">&quot;app khách mất kết nối&quot;</i>);
+        <i class="t">System</i>.out.println(<i class="s">&quot;App khách nhận: &quot;</i> + text);
+    }
+}
+
+<i class="k">class</i> <i class="t">KitchenScreen</i> {
+    <i class="t">String</i> showing = <i class="s">&quot;&quot;</i>;
+    <i class="k">void</i> show(<i class="t">String</i> status) { showing = status; }
+}
+
+<i class="k">class</i> <i class="t">LoyaltyPoints</i> {
+    <i class="k">int</i> total;
+    <i class="k">void</i> add(<i class="k">int</i> n) { total += n; }
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>App khách nhận: DH01 đang nấu
+Lỗi: app khách mất kết nối
+Đơn: hoàn tất
+Màn hình bếp: đang nấu
+Điểm thưởng: 0</code></pre></figure>
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/07-observer/java">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command: Mệnh lệnh, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Command design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p1">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../06-command.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 1 · Chương 6</small><h1>Command<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/06-command-java.html">Java</a><a href="../code/06-command-csharp.html">C#</a><a href="../code/06-command-python.html">Python</a><a href="../code/06-command-typescript.html" aria-current="page">TypeScript</a><a href="../code/06-command-go.html">Go</a><a href="../code/06-command-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/06-command/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: sửa đơn có hoàn tác và làm lại bằng Command. Chạy: node main.ts</i>
+
+<i class="c">// Nơi làm thật: đơn hàng không biết gì về mệnh lệnh hay lịch sử.</i>
+<i class="k">class</i> <i class="t">Order</i> {
+  <i class="k">#dishes</i> = <i class="k">new</i> <i class="t">Map</i>&lt;<i class="k">string</i>, <i class="k">number</i>&gt;()
+  note = <i class="s">''</i>
+
+  quantity(dish: <i class="k">string</i>): <i class="k">number</i> {
+    <i class="k">return</i> <i class="k">this</i>.<i class="k">#dishes</i>.<i class="k">get</i>(dish) ?? <i class="n">0</i>
+  }
+  <i class="k">set</i>(dish: <i class="k">string</i>, qty: <i class="k">number</i>): <i class="k">void</i> {
+    <i class="k">this</i>.<i class="k">#dishes</i>.<i class="k">set</i>(dish, qty) <i class="c">// số 0 là không có món</i>
+  }
+  toString(): <i class="k">string</i> {
+    <i class="k">const</i> list = [...<i class="k">this</i>.<i class="k">#dishes</i>].filter(([, n]) =&gt; n &gt; <i class="n">0</i>).map(([d, n]) =&gt; <i class="s">`${d} ${n}`</i>)
+    <i class="k">return</i> list.join(<i class="s">', '</i>) + (<i class="k">this</i>.note ? <i class="s">` (${this.note})`</i> : <i class="s">''</i>)
+  }
+}
+
+<i class="c">// Hàm run làm việc rồi trả về đúng cái hàm để quay lại.</i>
+<i class="k">type</i> <i class="t">Undo</i> = () =&gt; <i class="k">void</i>
+<i class="k">type</i> <i class="t">Command</i> = { name: <i class="k">string</i>; run: () =&gt; <i class="t">Undo</i> }
+
+<i class="k">const</i> setQuantity = (order: <i class="t">Order</i>, dish: <i class="k">string</i>, qty: <i class="k">number</i>): <i class="t">Command</i> =&gt; ({
+  name: <i class="s">`đổi ${dish} thành ${qty}`</i>,
+  run() {
+    <i class="k">const</i> old = order.quantity(dish) <i class="c">// hàm trả về nhớ giúp số cũ</i>
+    order.<i class="k">set</i>(dish, qty)
+    <i class="k">return</i> () =&gt; order.<i class="k">set</i>(dish, old)
+  },
+})
+
+<i class="k">const</i> addDish = (order: <i class="t">Order</i>, dish: <i class="k">string</i>, qty: <i class="k">number</i>): <i class="t">Command</i> =&gt; ({
+  name: <i class="s">`thêm ${qty} ${dish}`</i>,
+  run: () =&gt; setQuantity(order, dish, order.quantity(dish) + qty).run(),
+})
+
+<i class="k">const</i> setNote = (order: <i class="t">Order</i>, note: <i class="k">string</i>): <i class="t">Command</i> =&gt; ({
+  name: <i class="s">`ghi chú: ${note}`</i>,
+  run() {
+    <i class="k">const</i> old = order.note
+    order.note = note
+    <i class="k">return</i> () =&gt; {
+      order.note = old
+    }
+  },
+})
+
+<i class="c">// Nhiều mệnh lệnh gộp thành một, nên hoàn tác một lần là hết.</i>
+<i class="k">const</i> macro = (name: <i class="k">string</i>, ...steps: <i class="t">Command</i>[]): <i class="t">Command</i> =&gt; ({
+  name,
+  run() {
+    <i class="k">const</i> undos = steps.map((step) =&gt; step.run())
+    <i class="k">return</i> () =&gt; undos.reverse().forEach((undo) =&gt; undo()) <i class="c">// lùi từ việc cuối</i>
+  },
+})
+
+<i class="c">// Nơi bấm nút. Nó không biết mệnh lệnh nào làm việc gì.</i>
+<i class="k">class</i> <i class="t">History</i> {
+  <i class="k">#done</i>: { command: <i class="t">Command</i>; undo: <i class="t">Undo</i> }[] = []
+  <i class="k">#undone</i>: <i class="t">Command</i>[] = []
+
+  run(command: <i class="t">Command</i>): <i class="k">void</i> {
+    <i class="k">this</i>.<i class="k">#done</i>.push({ command, undo: command.run() })
+    <i class="k">this</i>.<i class="k">#undone</i> = [] <i class="c">// đã rẽ sang hướng khác, hết đường làm lại</i>
+  }
+  undo(): <i class="k">void</i> {
+    <i class="k">const</i> last = <i class="k">this</i>.<i class="k">#done</i>.pop()
+    <i class="k">if</i> (!last) <i class="k">return</i>
+    last.undo()
+    <i class="k">this</i>.<i class="k">#undone</i>.push(last.command)
+  }
+  redo(): <i class="k">void</i> {
+    <i class="k">const</i> command = <i class="k">this</i>.<i class="k">#undone</i>.pop()
+    <i class="k">if</i> (command) <i class="k">this</i>.<i class="k">#done</i>.push({ command, undo: command.run() })
+  }
+  toString(): <i class="k">string</i> {
+    <i class="k">return</i> <i class="k">this</i>.<i class="k">#done</i>.map(({ command }) =&gt; command.name).join(<i class="s">' | '</i>)
+  }
+}
+
+<i class="k">const</i> order = <i class="k">new</i> <i class="t">Order</i>()
+<i class="k">const</i> history = <i class="k">new</i> <i class="t">History</i>()
+
+history.run(addDish(order, <i class="s">'Phở'</i>, <i class="n">2</i>))
+history.run(addDish(order, <i class="s">'Trà đá'</i>, <i class="n">3</i>))
+history.run(setQuantity(order, <i class="s">'Trà đá'</i>, <i class="n">5</i>))
+console.log(<i class="s">`Sau 3 lần sửa: ${order}`</i>)
+
+history.undo()
+console.log(<i class="s">`Hoàn tác: ${order}`</i>)
+history.undo()
+console.log(<i class="s">`Hoàn tác: ${order}`</i>)
+history.redo()
+console.log(<i class="s">`Làm lại: ${order}`</i>)
+
+history.run(
+  macro(
+    <i class="s">'Suất gia đình'</i>, <i class="c">// một nút, ba việc</i>
+    addDish(order, <i class="s">'Cơm gà'</i>, <i class="n">4</i>),
+    addDish(order, <i class="s">'Canh chua'</i>, <i class="n">1</i>),
+    setNote(order, <i class="s">'thêm 4 chén'</i>),
+  ),
+)
+console.log(<i class="s">`Suất gia đình: ${order}`</i>)
+history.undo()
+console.log(<i class="s">`Hoàn tác: ${order}`</i>)
+console.log(<i class="s">`Nhật ký: ${history}`</i>)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Sau 3 lần sửa: Phở 2, Trà đá 5
+Hoàn tác: Phở 2, Trà đá 3
+Hoàn tác: Phở 2
+Làm lại: Phở 2, Trà đá 3
+Suất gia đình: Phở 2, Trà đá 3, Cơm gà 4, Canh chua 1 (thêm 4 chén)
+Hoàn tác: Phở 2, Trà đá 3
+Nhật ký: thêm 2 Phở | thêm 3 Trà đá</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/06-command/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command: Mệnh lệnh · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="The Command pattern explained in Vietnamese through editing a food order with undo, redo and macros, with diagrams and code in six languages.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/book.css">
+</head>
+<body class="p1">
+<header class="bar"><div class="wrap"><a class="home" href="index.html">Sổ tay mẫu thiết kế</a><a class="go" href="05-state.html">‹ Trước</a><a href="07-observer.html">Sau ›</a></div></header>
+<div class="wrap lead"><small>Phần 1 · Chương 6</small><h1>Command<span>Mệnh lệnh</span></h1><p>Gói một việc cần làm thành một đối tượng. Nhờ vậy có thể cất nó đi, làm lại, <b>hoàn tác</b>, xếp hàng hoặc gộp nhiều việc thành một.</p><dl class="facts"><div><dt>Tên gốc</dt><dd>Command</dd></div><div><dt>Nhóm GoF</dt><dd>Hành vi</dd></div><div><dt>Đọc kèm</dt><dd>Head First Design Patterns, chương 6</dd></div></dl></div>
+<div class="wrap cols"><aside><nav aria-label="Trong chương này"><ol><li><a href="#chuyen-o-mon-toi">Chuyện ở Món Tới</a></li><li><a href="#cach-viet-dau-tien-va-cho-no-gay">Cách viết đầu tiên và chỗ nó gãy</a></li><li><a href="#y-tuong">Ý tưởng</a></li><li><a href="#hinh-dang-cua-mau">Hình dáng của mẫu</a></li><li><a href="#viet-thanh-code">Viết thành code</a></li><li><a href="#sang-ngon-ngu-khac">Sang ngôn ngữ khác</a></li><li><a href="#khi-nao-dung-khi-nao-dung">Khi nào dùng, khi nào đừng</a></li><li><a href="#gap-ngoai-doi">Gặp ngoài đời</a></li><li><a href="#ho-hang-va-cho-hay-nham">Họ hàng và chỗ hay nhầm</a></li><li><a href="#gap-sach-lai-van-phai-nho">Gấp sách lại vẫn phải nhớ</a></li><li><a href="#tu-hoi-tu-tra-loi">Tự hỏi, tự trả lời</a></li></ol></nav></aside><main><section class="sec" id="chuyen-o-mon-toi"><h2>Chuyện ở Món Tới</h2><p>Nhiều khách vẫn thích gọi điện đặt món. Nhân viên tổng đài vừa nghe vừa sửa đơn: thêm hai phở, thêm ba trà đá, à không, năm trà đá, ghi chú ít cay. Khách đổi ý liên tục, và nhân viên bấm nhầm cũng không ít.</p><p>Họ xin một nút <b>Hoàn tác</b> như trong mọi phần mềm soạn thảo. Rồi xin thêm nút <b>Làm lại</b>. Rồi xin một nút &quot;Suất gia đình&quot;, bấm một lần là thêm đủ các món hay gọi chung.</p><p>Cả ba nút đều cần một thứ mà code hiện giờ không có: khả năng nhìn lại <b>việc đã làm</b>, chứ không chỉ kết quả của nó.</p></section><section class="sec" id="cach-viet-dau-tien-va-cho-no-gay"><h2>Cách viết đầu tiên và chỗ nó gãy</h2><p>Muốn hoàn tác thì phải nhớ việc vừa làm. Vậy thêm ba biến: tên việc, món nào, số lượng bao nhiêu.</p><figure class="code"><figcaption>Màn hình sửa đơn, nhớ một việc gần nhất</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">Editor</i> {
+    <i class="k">final</i> <i class="t">Map</i>&lt;<i class="t">String</i>, <i class="t">Integer</i>&gt; dishes = <i class="k">new</i> <i class="t">LinkedHashMap</i>&lt;&gt;();
+    <i class="k">private</i> <i class="t">String</i> lastAction = <i class="s">&quot;&quot;</i>, lastDish;   <i class="c">// chỉ nhớ một việc</i>
+    <i class="k">private</i> <i class="k">int</i> lastQty;
+
+    <i class="k">void</i> add(<i class="t">String</i> dish, <i class="k">int</i> qty) {
+        lastAction = <i class="s">&quot;them&quot;</i>; lastDish = dish; lastQty = qty;
+        dishes.merge(dish, qty, <i class="t">Integer</i>::sum);
+    }
+
+    <i class="k">void</i> setQuantity(<i class="t">String</i> dish, <i class="k">int</i> qty) {
+        lastAction = <i class="s">&quot;doi&quot;</i>; lastDish = dish; lastQty = dishes.getOrDefault(dish, <i class="n">0</i>);
+        dishes.put(dish, qty);
+    }
+
+    <i class="k">void</i> undo() {
+        <i class="k">if</i> (lastAction.equals(<i class="s">&quot;them&quot;</i>)) dishes.merge(lastDish, -lastQty, <i class="t">Integer</i>::sum);
+        <i class="k">if</i> (lastAction.equals(<i class="s">&quot;doi&quot;</i>)) dishes.put(lastDish, lastQty);
+    }
+}</code></pre></figure><p>Thử bấm hoàn tác một lần thì đúng. Nhưng nhân viên hiếm khi chỉ bấm một lần. Ở đây khách gọi 2 phở, 3 trà đá, rồi thêm 2 trà đá nữa.</p><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Đơn đang có: Phở 2, Trà đá 5
+Hoàn tác lần 1: Phở 2, Trà đá 3
+Hoàn tác lần 2: Phở 2, Trà đá 1</code></pre></figure><p>Lần đầu bỏ đi 2 trà đá vừa thêm, đúng. Lần thứ hai đáng lẽ phải bỏ nốt 3 trà đá ban đầu, chỉ còn 2 phở. Nhưng code chỉ nhớ <b>một</b> việc, nên nó trừ 2 thêm lần nữa. Đơn còn 1 trà đá, một con số khách chưa bao giờ gọi.</p><p>Có thể vá bằng cách xóa trí nhớ sau khi hoàn tác. Khi đó nút Hoàn tác chỉ bấm được một lần, và những chỗ yếu khác vẫn còn:</p><table class="stack"><thead><tr><th>Chỗ yếu</th><th>Hậu quả</th></tr></thead><tbody><tr><td>Chỉ nhớ một việc</td><td data-l="Hậu quả">Không lùi được hai bước, không có gì để làm lại</td></tr><tr><td>Hàm <code>undo</code> phải biết mọi loại việc</td><td data-l="Hậu quả">Thêm việc &quot;ghi chú&quot; là phải sửa cả <code>undo</code>, quên thì bấm không có tác dụng</td></tr><tr><td>Ba biến dùng chung cho mọi loại việc</td><td data-l="Hậu quả">Ghi chú cần nhớ một đoạn chữ, không nhét vào <code>lastQty</code> được</td></tr></tbody></table></section><section class="sec" id="y-tuong"><h2>Ý tưởng</h2><p>Một lời gọi hàm chạy xong là mất, không để lại gì để cầm. Hãy biến nó thành <b>một vật</b>: một đối tượng ghi đủ làm gì, trên đơn nào, với số liệu nào.</p><p>Đã là một vật thì cất được. Cất vào một chồng, ta có lịch sử. Mỗi vật còn biết cách tự làm và tự gỡ, nên nút Hoàn tác không cần hiểu gì cả: lấy vật trên cùng, bảo nó gỡ.</p><p class="tip">Đừng nhớ &quot;vừa có chuyện gì&quot;. Hãy giữ lại chính việc đó, kèm cách gỡ nó.</p></section><section class="sec" id="hinh-dang-cua-mau"><h2>Hình dáng của mẫu</h2><figure class="dia"><div class="pan" tabindex="0" role="group" aria-label="Lịch sử chỉ biết Command, còn từng mệnh lệnh mới biết đơn hàng"><svg viewBox="0 0 533 515" width="533" height="515" role="img" aria-label="Lịch sử chỉ biết Command, còn từng mệnh lệnh mới biết đơn hàng"><g class="e-holds"><polyline points="106.0,80.5 215.2,80.5"/><polygon class="hollow" points="106,80.5 114,85.5 122,80.5 114,75.5"/><polyline class="tip" points="206.2,85.5 215.2,80.5 206.2,75.5"/></g><g class="e-implements"><polyline points="426.5,67.5 329.3,67.5"/><polygon class="hollow" points="317.3,67.5 329.3,60.5 329.3,74.5"/></g><g class="e-holds"><polyline points="426.5,93.5 317.3,93.5"/><polygon class="hollow" points="426.5,93.5 418.5,88.5 410.5,93.5 418.5,98.5"/><polyline class="tip" points="326.3,88.5 317.3,93.5 326.3,98.5"/></g><g class="e-implements"><polyline points="58.0,234.5 58.0,191.7 266.3,191.7 266.3,151.0"/><polygon class="hollow" points="266.3,139.0 273.3,151.0 259.3,151.0"/></g><g class="e-implements"><polyline points="266.3,225.0 266.3,151.0"/><polygon class="hollow" points="266.3,139.0 273.3,151.0 259.3,151.0"/></g><g class="e-implements"><polyline points="474.5,234.5 474.5,191.7 266.3,191.7 266.3,151.0"/><polygon class="hollow" points="266.3,139.0 273.3,151.0 259.3,151.0"/></g><g class="e-uses"><polyline points="58.0,337.5 58.0,369.2 236.3,369.2 236.3,421.0"/><polyline class="tip" points="231.3,412.0 236.3,421.0 241.3,412.0"/></g><g class="e-uses"><polyline points="266.3,347.0 266.3,421.0"/><polyline class="tip" points="261.3,412.0 266.3,421.0 271.3,412.0"/></g><g class="e-uses"><polyline points="474.5,337.5 474.5,378.1 296.3,378.1 296.3,421.0"/><polyline class="tip" points="291.3,412.0 296.3,421.0 301.3,412.0"/></g><g class="box"><rect x="10.0" y="10.0" width="96.0" height="141.0" rx="7"/><text x="58.0" y="33.0" class="nm" text-anchor="middle">History</text><line x1="10.0" x2="106.0" y1="46" y2="46"/><text x="22.0" y="65.0" class="mb" text-anchor="start">done</text><text x="22.0" y="84.0" class="mb" text-anchor="start">undone</text><text x="22.0" y="103.0" class="mb" text-anchor="start">run(cmd)</text><text x="22.0" y="122.0" class="mb" text-anchor="start">undo()</text><text x="22.0" y="141.0" class="mb" text-anchor="start">redo()</text></g><g class="box abs"><rect x="215.2" y="22.0" width="102.1" height="117.0" rx="7"/><text x="266.3" y="41.0" class="st" text-anchor="middle">«interface»</text><text x="266.3" y="59.0" class="nm" text-anchor="middle">Command</text><line x1="215.2" x2="317.3" y1="68" y2="68"/><text x="227.2" y="87.0" class="mb" text-anchor="start">run()</text><text x="227.2" y="106.0" class="mb" text-anchor="start">undo()</text><text x="227.2" y="125.0" class="mb" text-anchor="start">name()</text></g><g class="box"><rect x="426.5" y="29.0" width="96.0" height="103.0" rx="7"/><text x="474.5" y="52.0" class="nm" text-anchor="middle">Macro</text><line x1="426.5" x2="522.5" y1="65" y2="65"/><text x="438.5" y="84.0" class="mb" text-anchor="start">steps</text><text x="438.5" y="103.0" class="mb" text-anchor="start">run()</text><text x="438.5" y="122.0" class="mb" text-anchor="start">undo()</text></g><g class="box"><rect x="10.0" y="234.5" width="96.0" height="103.0" rx="7"/><text x="58.0" y="257.5" class="nm" text-anchor="middle">AddDish</text><line x1="10.0" x2="106.0" y1="270.5" y2="270.5"/><text x="22.0" y="289.5" class="mb" text-anchor="start">order</text><text x="22.0" y="308.5" class="mb" text-anchor="start">dish</text><text x="22.0" y="327.5" class="mb" text-anchor="start">qty</text></g><g class="box"><rect x="207.7" y="225.0" width="117.1" height="122.0" rx="7"/><text x="266.3" y="248.0" class="nm" text-anchor="middle">SetQuantity</text><line x1="207.7" x2="324.8" y1="261" y2="261"/><text x="219.7" y="280.0" class="mb" text-anchor="start">order</text><text x="219.7" y="299.0" class="mb" text-anchor="start">dish</text><text x="219.7" y="318.0" class="mb" text-anchor="start">qty</text><text x="219.7" y="337.0" class="mb" text-anchor="start">old</text></g><g class="box"><rect x="426.5" y="234.5" width="96.0" height="103.0" rx="7"/><text x="474.5" y="257.5" class="nm" text-anchor="middle">SetNote</text><line x1="426.5" x2="522.5" y1="270.5" y2="270.5"/><text x="438.5" y="289.5" class="mb" text-anchor="start">order</text><text x="438.5" y="308.5" class="mb" text-anchor="start">note</text><text x="438.5" y="327.5" class="mb" text-anchor="start">old</text></g><g class="box"><rect x="202.1" y="421.0" width="128.3" height="84.0" rx="7"/><text x="266.3" y="444.0" class="nm" text-anchor="middle">Order</text><line x1="202.1" x2="330.4" y1="457" y2="457"/><text x="214.1" y="476.0" class="mb" text-anchor="start">quantity(dish)</text><text x="214.1" y="495.0" class="mb" text-anchor="start">set(dish, qty)</text></g><text x="160.6" y="73.5" class="lab" text-anchor="middle">giữ nhiều</text><text x="371.9" y="86.5" class="lab" text-anchor="middle">gồm nhiều</text></svg></div><figcaption>Lịch sử chỉ biết Command, còn từng mệnh lệnh mới biết đơn hàng</figcaption></figure><table class="stack"><thead><tr><th>Vai trong mẫu</th><th>Ở Món Tới</th><th>Việc phải làm</th></tr></thead><tbody><tr><td>Command (hợp đồng)</td><td data-l="Ở Món Tới"><code>Command</code></td><td data-l="Việc phải làm">Hứa có <code>run</code> và <code>undo</code></td></tr><tr><td>Concrete command (mệnh lệnh cụ thể)</td><td data-l="Ở Món Tới"><code>AddDish</code>, <code>SetQuantity</code>, <code>SetNote</code></td><td data-l="Việc phải làm">Giữ đủ số liệu để làm và để gỡ</td></tr><tr><td>Receiver (nơi làm thật)</td><td data-l="Ở Món Tới"><code>Order</code></td><td data-l="Việc phải làm">Có các thao tác cơ bản, không biết gì về mệnh lệnh</td></tr><tr><td>Invoker (nơi bấm nút)</td><td data-l="Ở Món Tới"><code>History</code></td><td data-l="Việc phải làm">Chạy, cất vào lịch sử, gỡ ra. Không biết bên trong là việc gì</td></tr><tr><td>Client (nơi tạo)</td><td data-l="Ở Món Tới"><code>main</code></td><td data-l="Việc phải làm">Chọn mệnh lệnh, đưa số liệu vào</td></tr></tbody></table><figure class="dia"><div class="pan" tabindex="0" role="group" aria-label="Cùng một đối tượng vừa làm, vừa biết đường gỡ"><svg viewBox="0 0 567 450" width="567" height="450" role="img" aria-label="Cùng một đối tượng vừa làm, vừa biết đường gỡ"><line class="life" x1="58.449999999999996" x2="58.449999999999996" y1="42" y2="446"/><g class="box"><rect x="10" y="8" width="96.89999999999999" height="34" rx="7"/><text x="58.4" y="30.0" class="nm" text-anchor="middle">Nhân viên</text></g><line class="life" x1="247.15" x2="247.15" y1="42" y2="446"/><g class="box"><rect x="205.15" y="8" width="84" height="34" rx="7"/><text x="247.2" y="30.0" class="nm" text-anchor="middle">History</text></g><line class="life" x1="367.7" x2="367.7" y1="42" y2="446"/><g class="box"><rect x="311.15" y="8" width="113.1" height="34" rx="7"/><text x="367.7" y="30.0" class="nm" text-anchor="middle">SetQuantity</text></g><line class="life" x1="515" x2="515" y1="42" y2="446"/><g class="box"><rect x="473" y="8" width="84" height="34" rx="7"/><text x="515.0" y="30.0" class="nm" text-anchor="middle">Order</text></g><g class="msg"><line x1="58.449999999999996" x2="247.15" y1="76" y2="76"/><polyline class="tip" points="238.15,71 247.15,76 238.15,81"/></g><text x="152.8" y="69.0" class="lab" text-anchor="middle">run(đổi Trà đá thành 5)</text><g class="msg"><line x1="247.15" x2="367.7" y1="114" y2="114"/><polyline class="tip" points="358.7,109 367.7,114 358.7,119"/></g><text x="307.4" y="107.0" class="lab" text-anchor="middle">run()</text><g class="msg"><line x1="367.7" x2="515" y1="152" y2="152"/><polyline class="tip" points="506,147 515,152 506,157"/></g><text x="441.4" y="145.0" class="lab" text-anchor="middle">quantity(Trà đá)</text><g class="msg back"><line x1="515" x2="367.7" y1="190" y2="190"/><polyline class="tip" points="376.7,185 367.7,190 376.7,195"/></g><text x="441.4" y="183.0" class="lab" text-anchor="middle">3, nhớ lại số này</text><g class="msg"><line x1="367.7" x2="515" y1="228" y2="228"/><polyline class="tip" points="506,223 515,228 506,233"/></g><text x="441.4" y="221.0" class="lab" text-anchor="middle">set(Trà đá, 5)</text><line class="cut" x1="10" x2="557" y1="262" y2="262"/><text x="14.0" y="256.0" class="st" text-anchor="start">bấm Hoàn tác</text><g class="msg"><line x1="58.449999999999996" x2="247.15" y1="302" y2="302"/><polyline class="tip" points="238.15,297 247.15,302 238.15,307"/></g><text x="152.8" y="295.0" class="lab" text-anchor="middle">undo()</text><g class="msg"><line x1="247.15" x2="367.7" y1="340" y2="340"/><polyline class="tip" points="358.7,335 367.7,340 358.7,345"/></g><text x="307.4" y="333.0" class="lab" text-anchor="middle">undo()</text><g class="msg"><line x1="367.7" x2="515" y1="378" y2="378"/><polyline class="tip" points="506,373 515,378 506,383"/></g><text x="441.4" y="371.0" class="lab" text-anchor="middle">set(Trà đá, 3)</text><rect class="nt" x="114.4" y="390" width="265.5" height="26" rx="5"/><text x="247.2" y="407.0" class="lab in" text-anchor="middle">chuyển mệnh lệnh sang chồng làm lại</text></svg></div><figcaption>Cùng một đối tượng vừa làm, vừa biết đường gỡ</figcaption></figure></section><section class="sec" id="viet-thanh-code"><h2>Viết thành code</h2><p><b>Bước 1.</b> Viết hợp đồng. Có <code>name</code> để in được nhật ký cho người đọc.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">interface</i> <i class="t">Command</i> {
+    <i class="k">void</i> run();
+    <i class="k">void</i> undo();
+    <i class="t">String</i> name();
+}</code></pre></figure><p><b>Bước 2.</b> Mỗi loại việc một lớp. Hai lớp dưới đây gỡ theo hai cách khác nhau. &quot;Thêm 3&quot; có phép ngược là &quot;bớt 3&quot;, nên không cần nhớ gì thêm. &quot;Đổi thành 5&quot; thì không có phép ngược, nên phải nhớ số cũ, và số đó chỉ biết được <b>lúc chạy</b>, không phải lúc tạo.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">/** Mỗi mệnh lệnh tự nhớ điều nó cần để quay lại. */</i>
+<i class="k">class</i> <i class="t">AddDish</i> <i class="k">implements</i> <i class="t">Command</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Order</i> order;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i> dish;
+    <i class="k">private</i> <i class="k">final</i> <i class="k">int</i> qty;
+
+    <i class="t">AddDish</i>(<i class="t">Order</i> order, <i class="t">String</i> dish, <i class="k">int</i> qty) {
+        <i class="k">this</i>.order = order;
+        <i class="k">this</i>.dish = dish;
+        <i class="k">this</i>.qty = qty;
+    }
+    <i class="k">public</i> <i class="k">void</i> run()    { order.set(dish, order.quantity(dish) + qty); }
+    <i class="k">public</i> <i class="k">void</i> undo()   { order.set(dish, order.quantity(dish) - qty); }
+    <i class="k">public</i> <i class="t">String</i> name() { <i class="k">return</i> <i class="s">&quot;thêm &quot;</i> + qty + <i class="s">&quot; &quot;</i> + dish; }
+}
+
+<i class="k">class</i> <i class="t">SetQuantity</i> <i class="k">implements</i> <i class="t">Command</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Order</i> order;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i> dish;
+    <i class="k">private</i> <i class="k">final</i> <i class="k">int</i> qty;
+    <i class="k">private</i> <i class="k">int</i> old;                            <i class="c">// chỉ biết được lúc chạy</i>
+
+    <i class="t">SetQuantity</i>(<i class="t">Order</i> order, <i class="t">String</i> dish, <i class="k">int</i> qty) {
+        <i class="k">this</i>.order = order;
+        <i class="k">this</i>.dish = dish;
+        <i class="k">this</i>.qty = qty;
+    }
+    <i class="k">public</i> <i class="k">void</i> run()    { old = order.quantity(dish); order.set(dish, qty); }
+    <i class="k">public</i> <i class="k">void</i> undo()   { order.set(dish, old); }
+    <i class="k">public</i> <i class="t">String</i> name() { <i class="k">return</i> <i class="s">&quot;đổi &quot;</i> + dish + <i class="s">&quot; thành &quot;</i> + qty; }
+}</code></pre></figure><p><b>Bước 3.</b> Lịch sử là hai chồng. Hoàn tác chuyển một mệnh lệnh từ chồng này sang chồng kia, làm lại thì chuyển ngược về.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">/** Nơi bấm nút. Nó không biết mệnh lệnh nào làm việc gì. */</i>
+<i class="k">class</i> <i class="t">History</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Deque</i>&lt;<i class="t">Command</i>&gt; done = <i class="k">new</i> <i class="t">ArrayDeque</i>&lt;&gt;(), undone = <i class="k">new</i> <i class="t">ArrayDeque</i>&lt;&gt;();
+
+    <i class="k">void</i> run(<i class="t">Command</i> c) {
+        c.run();
+        done.addLast(c);
+        undone.clear();                         <i class="c">// đã rẽ sang hướng khác, hết đường làm lại</i>
+    }
+    <i class="k">void</i> undo() {
+        <i class="k">if</i> (done.isEmpty()) <i class="k">return</i>;
+        <i class="t">Command</i> c = done.removeLast();
+        c.undo();
+        undone.addLast(c);
+    }
+    <i class="k">void</i> redo() {
+        <i class="k">if</i> (undone.isEmpty()) <i class="k">return</i>;
+        <i class="t">Command</i> c = undone.removeLast();
+        c.run();
+        done.addLast(c);
+    }
+    <i class="k">@Override</i> <i class="k">public</i> <i class="t">String</i> toString() {
+        <i class="k">return</i> done.stream().map(<i class="t">Command</i>::name).collect(<i class="t">Collectors</i>.joining(<i class="s">&quot; | &quot;</i>));
+    }
+}</code></pre></figure><p>Dòng <code>undone.clear()</code> hay bị quên. Lùi hai bước rồi gõ một việc mới là đã rẽ sang hướng khác. Những việc trong chồng làm lại được tính trên một đơn không còn tồn tại nữa, nên phải bỏ.</p><p><b>Bước 4.</b> Nút &quot;Suất gia đình&quot; là một mệnh lệnh chứa nhiều mệnh lệnh. Lúc gỡ phải đi <b>ngược</b> từ việc cuối, vì việc sau có thể dựa trên kết quả của việc trước.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">/** Nhiều mệnh lệnh gộp thành một, nên hoàn tác một lần là hết. */</i>
+<i class="k">record</i> <i class="t">Macro</i>(<i class="t">String</i> name, <i class="t">List</i>&lt;<i class="t">Command</i>&gt; steps) <i class="k">implements</i> <i class="t">Command</i> {
+    <i class="k">public</i> <i class="k">void</i> run()  { steps.forEach(<i class="t">Command</i>::run); }
+    <i class="k">public</i> <i class="k">void</i> undo() { steps.reversed().forEach(<i class="t">Command</i>::undo); }     <i class="c">// lùi từ việc cuối</i>
+}</code></pre></figure><p><b>Bước 5.</b> Dùng thử.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+    <i class="t">Order</i> order = <i class="k">new</i> <i class="t">Order</i>();
+    <i class="t">History</i> history = <i class="k">new</i> <i class="t">History</i>();
+
+    history.run(<i class="k">new</i> <i class="t">AddDish</i>(order, <i class="s">&quot;Phở&quot;</i>, <i class="n">2</i>));
+    history.run(<i class="k">new</i> <i class="t">AddDish</i>(order, <i class="s">&quot;Trà đá&quot;</i>, <i class="n">3</i>));
+    history.run(<i class="k">new</i> <i class="t">SetQuantity</i>(order, <i class="s">&quot;Trà đá&quot;</i>, <i class="n">5</i>));
+    <i class="t">System</i>.out.println(<i class="s">&quot;Sau 3 lần sửa: &quot;</i> + order);
+
+    history.undo();
+    <i class="t">System</i>.out.println(<i class="s">&quot;Hoàn tác: &quot;</i> + order);
+    history.undo();
+    <i class="t">System</i>.out.println(<i class="s">&quot;Hoàn tác: &quot;</i> + order);
+    history.redo();
+    <i class="t">System</i>.out.println(<i class="s">&quot;Làm lại: &quot;</i> + order);
+
+    history.run(<i class="k">new</i> <i class="t">Macro</i>(<i class="s">&quot;Suất gia đình&quot;</i>, <i class="t">List</i>.of(     <i class="c">// một nút, ba việc</i>
+        <i class="k">new</i> <i class="t">AddDish</i>(order, <i class="s">&quot;Cơm gà&quot;</i>, <i class="n">4</i>),
+        <i class="k">new</i> <i class="t">AddDish</i>(order, <i class="s">&quot;Canh chua&quot;</i>, <i class="n">1</i>),
+        <i class="k">new</i> <i class="t">SetNote</i>(order, <i class="s">&quot;thêm 4 chén&quot;</i>))));
+    <i class="t">System</i>.out.println(<i class="s">&quot;Suất gia đình: &quot;</i> + order);
+    history.undo();
+    <i class="t">System</i>.out.println(<i class="s">&quot;Hoàn tác: &quot;</i> + order);
+    <i class="t">System</i>.out.println(<i class="s">&quot;Nhật ký: &quot;</i> + history);
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Sau 3 lần sửa: Phở 2, Trà đá 5
+Hoàn tác: Phở 2, Trà đá 3
+Hoàn tác: Phở 2
+Làm lại: Phở 2, Trà đá 3
+Suất gia đình: Phở 2, Trà đá 3, Cơm gà 4, Canh chua 1 (thêm 4 chén)
+Hoàn tác: Phở 2, Trà đá 3
+Nhật ký: thêm 2 Phở | thêm 3 Trà đá</code></pre></figure><p>Hoàn tác hai lần giờ về đúng 2 phở. Suất gia đình thêm hai món và một ghi chú, và một lần bấm Hoàn tác gỡ hết cả ba. <code>History</code> không hề biết có thứ gọi là macro.</p><p class="more">Toàn bộ chương trình, chạy được ngay, ở 6 ngôn ngữ:</p><nav class="langs" aria-label="Ngôn ngữ"><a href="code/06-command-java.html">Java</a><a href="code/06-command-csharp.html">C#</a><a href="code/06-command-python.html">Python</a><a href="code/06-command-typescript.html">TypeScript</a><a href="code/06-command-go.html">Go</a><a href="code/06-command-rust.html">Rust</a></nav></section><section class="sec" id="sang-ngon-ngu-khac"><h2>Sang ngôn ngữ khác</h2><p>Một mệnh lệnh gồm một việc và cách gỡ nó. Ngôn ngữ nào có hàm lồng nhau nhớ được biến bên ngoài (closure) thì viết được rất gọn: hàm <code>run</code> làm việc, rồi <b>trả về luôn hàm để gỡ</b>.</p><figure class="code"><figcaption>TypeScript: chạy xong thì nhận lại đường lùi</figcaption><pre tabindex="0"><code><i class="c">// Hàm run làm việc rồi trả về đúng cái hàm để quay lại.</i>
+<i class="k">type</i> <i class="t">Undo</i> = () =&gt; <i class="k">void</i>
+<i class="k">type</i> <i class="t">Command</i> = { name: <i class="k">string</i>; run: () =&gt; <i class="t">Undo</i> }
+
+<i class="k">const</i> setQuantity = (order: <i class="t">Order</i>, dish: <i class="k">string</i>, qty: <i class="k">number</i>): <i class="t">Command</i> =&gt; ({
+  name: <i class="s">`đổi ${dish} thành ${qty}`</i>,
+  run() {
+    <i class="k">const</i> old = order.quantity(dish) <i class="c">// hàm trả về nhớ giúp số cũ</i>
+    order.<i class="k">set</i>(dish, qty)
+    <i class="k">return</i> () =&gt; order.<i class="k">set</i>(dish, old)
+  },
+})
+
+<i class="k">const</i> addDish = (order: <i class="t">Order</i>, dish: <i class="k">string</i>, qty: <i class="k">number</i>): <i class="t">Command</i> =&gt; ({
+  name: <i class="s">`thêm ${qty} ${dish}`</i>,
+  run: () =&gt; setQuantity(order, dish, order.quantity(dish) + qty).run(),
+})
+
+<i class="k">const</i> setNote = (order: <i class="t">Order</i>, note: <i class="k">string</i>): <i class="t">Command</i> =&gt; ({
+  name: <i class="s">`ghi chú: ${note}`</i>,
+  run() {
+    <i class="k">const</i> old = order.note
+    order.note = note
+    <i class="k">return</i> () =&gt; {
+      order.note = old
+    }
+  },
+})
+
+<i class="c">// Nhiều mệnh lệnh gộp thành một, nên hoàn tác một lần là hết.</i>
+<i class="k">const</i> macro = (name: <i class="k">string</i>, ...steps: <i class="t">Command</i>[]): <i class="t">Command</i> =&gt; ({
+  name,
+  run() {
+    <i class="k">const</i> undos = steps.map((step) =&gt; step.run())
+    <i class="k">return</i> () =&gt; undos.reverse().forEach((undo) =&gt; undo()) <i class="c">// lùi từ việc cuối</i>
+  },
+})</code></pre></figure><p>Cách này có thêm một điểm lợi: chưa chạy thì chưa có hàm gỡ, nên không thể gỡ nhầm một việc chưa làm.</p><table class="stack"><thead><tr><th>Ngôn ngữ</th><th>Khác Java ở đâu</th></tr></thead><tbody><tr><td>C#</td><td data-l="Khác Java ở đâu">Vẫn dùng lớp, nhưng tham số của constructor dùng thẳng được trong hàm nên bớt nhiều dòng gán</td></tr><tr><td>Python</td><td data-l="Khác Java ở đâu">Hàm <code>run</code> trả về hàm <code>undo</code> nằm bên trong nó. Số cũ được hàm trong nhớ giúp</td></tr><tr><td>TypeScript</td><td data-l="Khác Java ở đâu">Như Python. Mệnh lệnh là một object nhỏ gồm <code>name</code> và <code>run</code></td></tr><tr><td>Go</td><td data-l="Khác Java ở đâu">Một struct có trường <code>Run</code> kiểu hàm. Map của Go không giữ thứ tự, nên đơn hàng dùng slice</td></tr><tr><td>Rust</td><td data-l="Khác Java ở đâu">Nhiều mệnh lệnh không thể cùng giữ quyền sửa một đơn. Vì vậy mệnh lệnh chỉ giữ số liệu, còn đơn được cho mượn lúc gọi <code>run</code> và <code>undo</code></td></tr></tbody></table><p>Cách của Rust đáng học theo ở mọi ngôn ngữ, nếu mệnh lệnh phải đi xa. Chỉ chứa số liệu thì nó ghi được xuống đĩa hoặc gửi qua mạng. Ôm theo cả đối tượng đơn hàng như bản Java, hoặc là một closure, thì nó chỉ sống được trong bộ nhớ.</p></section><section class="sec" id="khi-nao-dung-khi-nao-dung"><h2>Khi nào dùng, khi nào đừng</h2><p>Nên dùng khi:</p><ul class="list"><li>Cần hoàn tác, làm lại, hoặc nhật ký ai đã làm gì.</li><li>Việc được tạo ra ở một nơi, một lúc, nhưng chạy ở nơi khác, lúc khác: hàng đợi, lịch hẹn, thử lại khi lỗi.</li><li>Một việc có nhiều đường vào, như nút bấm, phím tắt và menu.</li><li>Muốn cho người dùng tự ghép nhiều việc thành một.</li></ul><p>Đừng dùng khi:</p><ul class="list"><li>Chỉ cần gọi một hàm ngay bây giờ và quên nó đi. Hãy gọi hàm.</li><li>Chỉ cần truyền việc đi, không cần gỡ hay ghi lại. Một lambda là đủ.</li></ul><p>Cái giá phải trả: mỗi việc là một lớp, và mỗi lớp phải viết đúng <b>hai</b> chiều. Chiều gỡ ít được chạy nên hay sai mà không ai biết. Hãy kiểm thử nó bằng một luật chung: chạy rồi gỡ thì đơn phải y như trước.</p><h3>Việc không gỡ được</h3><p>Tin nhắn đã gửi thì không rút về được, tiền đã thu thì không thể coi như chưa thu. Với những việc này, &quot;gỡ&quot; có nghĩa là làm thêm một việc bù lại: gửi tin đính chính, hoàn tiền. Lịch sử khi đó có hai dòng, không phải không dòng nào. Đừng để giao diện hứa một nút Hoàn tác mà code không làm được.</p><h3>Hàng đợi và chuyện chạy hai lần</h3><p>Khi mệnh lệnh nằm trong hàng đợi, sớm muộn sẽ có cái bị chạy lại. Máy xử lý làm xong nhưng tắt trước khi kịp báo, thế là hàng đợi giao việc đó cho máy khác. &quot;Đổi trà đá thành 5&quot; chạy hai lần vẫn là 5. &quot;Thêm 3 trà đá&quot; chạy hai lần thành 6. Vì vậy hoặc chọn kiểu mệnh lệnh chạy lại không sao, hoặc gắn cho mỗi mệnh lệnh một mã, và bỏ qua mã đã làm.</p></section><section class="sec" id="gap-ngoai-doi"><h2>Gặp ngoài đời</h2><table class="stack"><thead><tr><th>Ở đâu</th><th>Mệnh lệnh là gì</th></tr></thead><tbody><tr><td><a href="https://doc.qt.io/qt-6/qundostack.html" rel="noopener"><code>QUndoStack</code> của Qt</a></td><td data-l="Mệnh lệnh là gì">Chồng hoàn tác có sẵn: đẩy mệnh lệnh vào là chạy, có làm lại, có macro, còn gộp được các việc nhỏ liền nhau</td></tr><tr><td><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/javax/swing/undo/UndoManager.html" rel="noopener"><code>UndoManager</code> của Java Swing</a></td><td data-l="Mệnh lệnh là gì">Giữ một danh sách các lần sửa, mỗi lần sửa tự biết hoàn tác và làm lại</td></tr><tr><td><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Executor.html" rel="noopener"><code>Executor</code> của Java</a></td><td data-l="Mệnh lệnh là gì">Mỗi <code>Runnable</code> là một việc được gói lại. Nơi giao việc không cần biết luồng nào sẽ chạy và chạy lúc nào</td></tr><tr><td><a href="https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/" rel="noopener">AOF của Redis</a></td><td data-l="Mệnh lệnh là gì">Ghi lại từng lệnh ghi đã nhận. Khi khởi động, Redis chạy lại các lệnh đó để dựng lại dữ liệu</td></tr><tr><td><a href="https://code.visualstudio.com/api/extension-guides/command" rel="noopener">Lệnh trong VS Code</a></td><td data-l="Mệnh lệnh là gì">Mỗi việc có một mã. Phím tắt, nút trên giao diện và phần mở rộng đều gọi qua mã đó</td></tr></tbody></table></section><section class="sec" id="ho-hang-va-cho-hay-nham"><h2>Họ hàng và chỗ hay nhầm</h2><ul class="list"><li><b><a href="03-strategy.html">Strategy</a></b> cũng gói code vào đối tượng. Strategy trả lời &quot;làm <b>cách nào</b>&quot;, các chiến lược thay thế nhau cho cùng một việc. Command trả lời &quot;làm <b>việc gì</b>&quot;, mỗi mệnh lệnh là một việc khác. Nếu bạn muốn cất nó vào danh sách để dùng sau thì đó là Command.</li><li><b><a href="25-memento.html">Memento</a></b> hoàn tác bằng cách chụp lại <b>cả trạng thái</b> cũ. Command chỉ nhớ <b>phần thay đổi</b>. Memento dễ viết đúng hơn, Command tốn ít bộ nhớ hơn. Có thể dùng chung: mệnh lệnh nào khó gỡ thì cho nó giữ một bản chụp.</li><li><b><a href="20-composite.html">Composite</a></b> là hình dáng của <code>Macro</code>: một nhóm mệnh lệnh cũng là một mệnh lệnh.</li><li><b><a href="07-observer.html">Observer</a></b> báo rằng một chuyện <b>đã xảy ra</b>, và không quan tâm ai nghe. Command yêu cầu một việc <b>hãy xảy ra</b>, và có đúng một nơi làm.</li></ul><p><a href="02-nguyen-ly.html">Nguyên lý</a> thấy rõ nhất ở đây là &quot;giữ các đối tượng gắn lỏng với nhau&quot;: nơi bấm nút và nơi làm việc không biết nhau, chỉ gặp nhau qua mệnh lệnh.</p></section><section class="keep" id="gap-sach-lai-van-phai-nho"><h2>Gấp sách lại vẫn phải nhớ</h2><ol class="list"><li>Biến lời gọi hàm thành một đối tượng thì cất, xếp hàng và gỡ được.</li><li>Mỗi mệnh lệnh tự biết cách gỡ chính nó.</li><li>Việc không có phép ngược thì phải nhớ giá trị cũ, và nhớ lúc chạy.</li><li>Có việc mới thì xóa chồng làm lại. Gỡ một nhóm thì đi ngược từ cuối.</li><li>Muốn lưu hoặc gửi mệnh lệnh đi thì để nó chỉ chứa số liệu.</li></ol></section><section class="sec" id="tu-hoi-tu-tra-loi"><h2>Tự hỏi, tự trả lời</h2><details class="qa"><summary>Lịch sử dài mãi thì có tốn bộ nhớ không?</summary><p>Có, nên phần mềm thường đặt giới hạn, ví dụ 100 bước, và bỏ bước cũ nhất. Mệnh lệnh ở đây chỉ giữ vài con số nên chưa đáng lo. Mệnh lệnh sửa ảnh mà giữ cả tấm ảnh cũ thì khác.</p></details><details class="qa"><summary>Macro chạy tới bước thứ ba thì lỗi, hai bước đầu tính sao?</summary><p>Bản trong chương này bỏ ngỏ chuyện đó. Cách thường làm là bắt lỗi trong <code>run</code> của macro, gỡ ngược các bước đã xong, rồi ném lỗi ra tiếp. Như vậy nhóm việc hoặc xong hết, hoặc coi như chưa làm.</p></details><details class="qa"><summary>Hai nhân viên cùng sửa một đơn thì hoàn tác của ai?</summary><p>Đây là chỗ khó. Gỡ &quot;đổi thành 5&quot; về số 3 có thể xóa mất thay đổi của người kia. Cách đơn giản là khóa đơn cho một người sửa. Muốn nhiều người cùng sửa thì mệnh lệnh phải kiểm tra giá trị hiện tại trước khi gỡ, và biết từ chối.</p></details><details class="qa"><summary>Mệnh lệnh có nên tự chứa luật kinh doanh, như &quot;quán đóng cửa thì không thêm món&quot;?</summary><p>Nên để luật ở <code>Order</code>. Mệnh lệnh chỉ gọi đúng thao tác với đúng số liệu. Để luật trong mệnh lệnh thì đường nào không đi qua mệnh lệnh sẽ lọt luật.</p></details></section>
+<button class="mark" id="mark" aria-pressed="false">Đánh dấu đã nắm</button>
+<nav class="pager" aria-label="Chương khác"><a href="05-state.html"><small>Phần 1 · Chương 5</small>State: Trạng thái</a><a href="07-observer.html"><small>Phần 2 · Chương 7</small>Observer: Người quan sát</a></nav></main></div>
+<script>
+{
+const b = document.getElementById("mark"), key = "dpbook-done", id = "06-command";
+let done = [];
+try { done = JSON.parse(localStorage.getItem(key)) || []; } catch {}
+const draw = () => { const on = done.includes(id); b.setAttribute("aria-pressed", on); b.textContent = on ? "Đã nắm chương này" : "Đánh dấu đã nắm"; };
+b.onclick = () => { done = done.includes(id) ? done.filter((x) => x !== id) : [...done, id]; try { localStorage.setItem(key, JSON.stringify(done)); } catch {} draw(); };
+draw();
+}
+</script>
+</body>
+</html>

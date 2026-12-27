@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory Method: Phương thức nhà máy, Java · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Factory Method design pattern in Java, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../10-factory-method.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 10</small><h1>Factory Method<span>Java</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/10-factory-method-java.html" aria-current="page">Java</a><a href="../code/10-factory-method-csharp.html">C#</a><a href="../code/10-factory-method-python.html">Python</a><a href="../code/10-factory-method-typescript.html">TypeScript</a><a href="../code/10-factory-method-go.html">Go</a><a href="../code/10-factory-method-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần JDK 21 trở lên. Trong thư mục <code>chapters/10-factory-method/java</code>, chạy <code>java Main.java</code>.</p>
+<figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: gửi tin bằng Factory Method. Chạy: java Main.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Main</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">String</i> text = <i class="s">&quot;Đơn D-31 còn khoảng 5 phút nữa tới. &quot;</i>
+                + <i class="s">&quot;Tài xế Nam sẽ chờ ở sảnh tòa B, bạn xuống nhận giúp nhé.&quot;</i>;
+        <i class="k">for</i> (<i class="t">String</i> choice : <i class="k">new</i> <i class="t">String</i>[] {<i class="s">&quot;sms&quot;</i>, <i class="s">&quot;email&quot;</i>, <i class="s">&quot;app&quot;</i>}) {
+            <i class="t">System</i>.out.println(<i class="s">&quot;Khách chọn &quot;</i> + choice);
+            notifierFor(choice).send(text);
+        }
+    }
+
+    <i class="c">/** Đây là simple factory: một hàm gom việc chọn lớp vào một chỗ. */</i>
+    <i class="k">static</i> <i class="t">Notifier</i> notifierFor(<i class="t">String</i> choice) {
+        <i class="k">return</i> <i class="k">switch</i> (choice) {
+            <i class="k">case</i> <i class="s">&quot;sms&quot;</i> -&gt; <i class="k">new</i> <i class="t">SmsNotifier</i>();
+            <i class="k">case</i> <i class="s">&quot;email&quot;</i> -&gt; <i class="k">new</i> <i class="t">EmailNotifier</i>();
+            <i class="k">case</i> <i class="s">&quot;app&quot;</i> -&gt; <i class="k">new</i> <i class="t">AppNotifier</i>();
+            <i class="k">default</i> -&gt; <i class="k">throw</i> <i class="k">new</i> <i class="t">IllegalArgumentException</i>(<i class="s">&quot;Không có kênh &quot;</i> + choice);
+        };
+    }
+}
+
+<i class="k">interface</i> <i class="t">Channel</i> {
+    <i class="k">int</i> limit();                                        <i class="c">// số ký tự tối đa của một tin</i>
+    <i class="k">boolean</i> deliver(<i class="t">String</i> text);                       <i class="c">// false khi gửi hỏng</i>
+}
+
+<i class="k">abstract</i> <i class="k">class</i> <i class="t">Notifier</i> {
+    <i class="c">/** Factory method: lớp cha gọi, lớp con quyết định tạo kênh nào. */</i>
+    <i class="k">protected</i> <i class="k">abstract</i> <i class="t">Channel</i> createChannel();
+
+    <i class="k">final</i> <i class="k">void</i> send(<i class="t">String</i> text) {
+        <i class="k">for</i> (<i class="k">int</i> attempt = <i class="n">1</i>; attempt &lt;= <i class="n">2</i>; attempt++) {
+            <i class="t">Channel</i> channel = createChannel();          <i class="c">// kênh hỏng thì bỏ, mỗi lần một kênh mới</i>
+            <i class="k">if</i> (channel.deliver(shorten(text, channel.limit()))) <i class="k">return</i>;
+        }
+        <i class="t">System</i>.out.println(<i class="s">&quot;  Không gửi được, chuyển cho tổng đài&quot;</i>);
+    }
+
+    <i class="k">private</i> <i class="k">static</i> <i class="t">String</i> shorten(<i class="t">String</i> text, <i class="k">int</i> limit) {
+        <i class="k">return</i> text.length() &lt;= limit ? text : text.substring(<i class="n">0</i>, limit - <i class="n">3</i>) + <i class="s">&quot;...&quot;</i>;
+    }
+}
+
+<i class="k">class</i> <i class="t">SmsNotifier</i> <i class="k">extends</i> <i class="t">Notifier</i> {
+    <i class="k">private</i> <i class="k">int</i> opened = <i class="n">0</i>;
+
+    <i class="k">protected</i> <i class="t">Channel</i> createChannel() {
+        <i class="k">return</i> <i class="k">new</i> <i class="t">SmsChannel</i>(<i class="s">&quot;MONTOI&quot;</i>, ++opened);      <i class="c">// nơi duy nhất biết cách mở kênh SMS</i>
+    }
+}
+
+<i class="k">class</i> <i class="t">EmailNotifier</i> <i class="k">extends</i> <i class="t">Notifier</i> {
+    <i class="k">protected</i> <i class="t">Channel</i> createChannel() { <i class="k">return</i> <i class="k">new</i> <i class="t">EmailChannel</i>(<i class="s">&quot;donhang@montoi.example&quot;</i>); }
+}
+
+<i class="k">class</i> <i class="t">AppNotifier</i> <i class="k">extends</i> <i class="t">Notifier</i> {
+    <i class="k">protected</i> <i class="t">Channel</i> createChannel() { <i class="k">return</i> <i class="k">new</i> <i class="t">AppChannel</i>(); }
+}
+
+<i class="k">record</i> <i class="t">SmsChannel</i>(<i class="t">String</i> sender, <i class="k">int</i> line) <i class="k">implements</i> <i class="t">Channel</i> {
+    <i class="k">public</i> <i class="k">int</i> limit() { <i class="k">return</i> <i class="n">70</i>; }                   <i class="c">// một tin SMS có dấu dài tối đa 70 ký tự</i>
+
+    <i class="k">public</i> <i class="k">boolean</i> deliver(<i class="t">String</i> text) {
+        <i class="k">if</i> (line == <i class="n">1</i>) {                                <i class="c">// giả lập: đường truyền đầu tiên bận</i>
+            <i class="t">System</i>.out.println(<i class="s">&quot;  SMS đường 1: bận&quot;</i>);
+            <i class="k">return</i> <i class="k">false</i>;
+        }
+        <i class="t">System</i>.out.println(<i class="s">&quot;  SMS từ &quot;</i> + sender + <i class="s">&quot;: &quot;</i> + text);
+        <i class="k">return</i> <i class="k">true</i>;
+    }
+}
+
+<i class="k">record</i> <i class="t">EmailChannel</i>(<i class="t">String</i> from) <i class="k">implements</i> <i class="t">Channel</i> {
+    <i class="k">public</i> <i class="k">int</i> limit() { <i class="k">return</i> <i class="n">10_000</i>; }
+
+    <i class="k">public</i> <i class="k">boolean</i> deliver(<i class="t">String</i> text) {
+        <i class="t">System</i>.out.println(<i class="s">&quot;  Email từ &quot;</i> + from + <i class="s">&quot;: &quot;</i> + text);
+        <i class="k">return</i> <i class="k">true</i>;
+    }
+}
+
+<i class="k">record</i> <i class="t">AppChannel</i>() <i class="k">implements</i> <i class="t">Channel</i> {
+    <i class="k">public</i> <i class="k">int</i> limit() { <i class="k">return</i> <i class="n">45</i>; }                   <i class="c">// vừa một dòng trên màn hình khóa</i>
+
+    <i class="k">public</i> <i class="k">boolean</i> deliver(<i class="t">String</i> text) {
+        <i class="t">System</i>.out.println(<i class="s">&quot;  Thông báo trên app: &quot;</i> + text);
+        <i class="k">return</i> <i class="k">true</i>;
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách chọn sms
+  SMS đường 1: bận
+  SMS từ MONTOI: Đơn D-31 còn khoảng 5 phút nữa tới. Tài xế Nam sẽ chờ ở sảnh tòa B,...
+Khách chọn email
+  Email từ donhang@montoi.example: Đơn D-31 còn khoảng 5 phút nữa tới. Tài xế Nam sẽ chờ ở sảnh tòa B, bạn xuống nhận giúp nhé.
+Khách chọn app
+  Thông báo trên app: Đơn D-31 còn khoảng 5 phút nữa tới. Tài xế...</code></pre></figure>
+<h2>Bản đầu tiên, trước khi dùng mẫu</h2><figure class="code"><figcaption>Before.java</figcaption><pre tabindex="0"><code><i class="c">// Món Tới, bản đầu tiên: nơi gửi tin tự tạo kênh. Chạy: java Before.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Before</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">Notifier</i> notifier = <i class="k">new</i> <i class="t">Notifier</i>();
+        <i class="t">System</i>.out.println(<i class="s">&quot;Đơn D-30:&quot;</i>);
+        notifier.send(<i class="s">&quot;sms&quot;</i>, <i class="s">&quot;Món còn khoảng 5 phút nữa tới.&quot;</i>);
+        <i class="t">System</i>.out.println(<i class="s">&quot;Đơn D-31, đúng lúc đường truyền bận:&quot;</i>);
+        notifier.send(<i class="s">&quot;sms&quot;</i>, <i class="s">&quot;Món còn khoảng 5 phút nữa tới.&quot;</i>);
+    }
+}
+
+<i class="k">class</i> <i class="t">Notifier</i> {
+    <i class="k">void</i> send(<i class="t">String</i> kind, <i class="t">String</i> text) {
+        <i class="t">Channel</i> channel;
+        <i class="k">if</i> (kind.equals(<i class="s">&quot;sms&quot;</i>)) channel = <i class="k">new</i> <i class="t">SmsChannel</i>(<i class="s">&quot;MONTOI&quot;</i>);
+        <i class="k">else</i> channel = <i class="k">new</i> <i class="t">EmailChannel</i>(<i class="s">&quot;donhang@montoi.example&quot;</i>);
+        <i class="k">if</i> (channel.deliver(text)) <i class="k">return</i>;
+
+        <i class="c">// Gửi hỏng thì mở kênh mới, thử thêm một lần. Thêm vào tuần trước.</i>
+        <i class="k">if</i> (kind.equals(<i class="s">&quot;sms&quot;</i>)) channel = <i class="k">new</i> <i class="t">SmsChannel</i>();
+        <i class="k">else</i> channel = <i class="k">new</i> <i class="t">EmailChannel</i>(<i class="s">&quot;donhang@montoi.example&quot;</i>);
+        channel.deliver(text);
+    }
+}
+
+<i class="k">interface</i> <i class="t">Channel</i> {
+    <i class="k">boolean</i> deliver(<i class="t">String</i> text);
+}
+
+<i class="k">class</i> <i class="t">SmsChannel</i> <i class="k">implements</i> <i class="t">Channel</i> {
+    <i class="k">private</i> <i class="k">static</i> <i class="k">int</i> opened = <i class="n">0</i>;
+    <i class="k">private</i> <i class="k">final</i> <i class="k">int</i> line = ++opened;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i> sender;
+
+    <i class="t">SmsChannel</i>() { <i class="k">this</i>(<i class="s">&quot;một đầu số lạ&quot;</i>); }             <i class="c">// không khai tên thì nhà mạng chọn số</i>
+    <i class="t">SmsChannel</i>(<i class="t">String</i> sender) { <i class="k">this</i>.sender = sender; }
+
+    <i class="k">public</i> <i class="k">boolean</i> deliver(<i class="t">String</i> text) {
+        <i class="k">if</i> (line == <i class="n">2</i>) {                                <i class="c">// giả lập: đường truyền thứ hai bận</i>
+            <i class="t">System</i>.out.println(<i class="s">&quot;  SMS đường &quot;</i> + line + <i class="s">&quot;: bận&quot;</i>);
+            <i class="k">return</i> <i class="k">false</i>;
+        }
+        <i class="t">System</i>.out.println(<i class="s">&quot;  SMS từ &quot;</i> + sender + <i class="s">&quot;: &quot;</i> + text);
+        <i class="k">return</i> <i class="k">true</i>;
+    }
+}
+
+<i class="k">record</i> <i class="t">EmailChannel</i>(<i class="t">String</i> from) <i class="k">implements</i> <i class="t">Channel</i> {
+    <i class="k">public</i> <i class="k">boolean</i> deliver(<i class="t">String</i> text) {
+        <i class="t">System</i>.out.println(<i class="s">&quot;  Email từ &quot;</i> + from + <i class="s">&quot;: &quot;</i> + text);
+        <i class="k">return</i> <i class="k">true</i>;
+    }
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Đơn D-30:
+  SMS từ MONTOI: Món còn khoảng 5 phút nữa tới.
+Đơn D-31, đúng lúc đường truyền bận:
+  SMS đường 2: bận
+  SMS từ một đầu số lạ: Món còn khoảng 5 phút nữa tới.</code></pre></figure>
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/10-factory-method/java">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

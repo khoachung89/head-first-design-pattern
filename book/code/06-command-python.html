@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command: Mệnh lệnh, Python · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Command design pattern in Python, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p1">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../06-command.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 1 · Chương 6</small><h1>Command<span>Python</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/06-command-java.html">Java</a><a href="../code/06-command-csharp.html">C#</a><a href="../code/06-command-python.html" aria-current="page">Python</a><a href="../code/06-command-typescript.html">TypeScript</a><a href="../code/06-command-go.html">Go</a><a href="../code/06-command-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Python 3.12 trở lên. Trong thư mục <code>chapters/06-command/python</code>, chạy <code>python main.py</code>.</p>
+<figure class="code"><figcaption>main.py</figcaption><pre tabindex="0"><code><i class="c"># Món Tới: sửa đơn có hoàn tác và làm lại bằng Command. Chạy: python main.py</i>
+<i class="k">from</i> collections.abc <i class="k">import</i> <i class="t">Callable</i>
+<i class="k">from</i> dataclasses <i class="k">import</i> dataclass, field
+
+
+<i class="k">@dataclass</i>
+<i class="k">class</i> <i class="t">Order</i>:
+    <i class="s">&quot;&quot;&quot;Nơi làm thật: đơn hàng không biết gì về mệnh lệnh hay lịch sử.&quot;&quot;&quot;</i>
+
+    dishes: dict[str, int] = field(default_factory=dict)  <i class="c"># số 0 là không có món</i>
+    note: str = <i class="s">&quot;&quot;</i>
+
+    <i class="k">def</i> __str__(<i class="k">self</i>) -&gt; str:
+        text = <i class="s">&quot;, &quot;</i>.join(<i class="s">f&quot;{d} {n}&quot;</i> <i class="k">for</i> d, n <i class="k">in</i> <i class="k">self</i>.dishes.items() <i class="k">if</i> n &gt; <i class="n">0</i>)
+        <i class="k">return</i> <i class="s">f&quot;{text} ({self.note})&quot;</i> <i class="k">if</i> <i class="k">self</i>.note <i class="k">else</i> text
+
+
+<i class="t">Undo</i> = <i class="t">Callable</i>[[], <i class="k">None</i>]
+
+
+<i class="k">@dataclass</i>(frozen=<i class="k">True</i>)
+<i class="k">class</i> <i class="t">Command</i>:
+    <i class="s">&quot;&quot;&quot;Hàm run làm việc rồi trả về đúng cái hàm để quay lại.&quot;&quot;&quot;</i>
+
+    name: str
+    run: <i class="t">Callable</i>[[], <i class="t">Undo</i>]
+
+
+<i class="k">def</i> set_quantity(order: <i class="t">Order</i>, dish: str, qty: int) -&gt; <i class="t">Command</i>:
+    <i class="k">def</i> run() -&gt; <i class="t">Undo</i>:
+        old = order.dishes.get(dish, <i class="n">0</i>)     <i class="c"># hàm undo bên dưới nhớ giúp số cũ</i>
+        order.dishes[dish] = qty
+
+        <i class="k">def</i> undo() -&gt; <i class="k">None</i>:
+            order.dishes[dish] = old
+        <i class="k">return</i> undo
+    <i class="k">return</i> <i class="t">Command</i>(<i class="s">f&quot;đổi {dish} thành {qty}&quot;</i>, run)
+
+
+<i class="k">def</i> add_dish(order: <i class="t">Order</i>, dish: str, qty: int) -&gt; <i class="t">Command</i>:
+    <i class="k">def</i> run() -&gt; <i class="t">Undo</i>:
+        <i class="k">return</i> set_quantity(order, dish, order.dishes.get(dish, <i class="n">0</i>) + qty).run()
+    <i class="k">return</i> <i class="t">Command</i>(<i class="s">f&quot;thêm {qty} {dish}&quot;</i>, run)
+
+
+<i class="k">def</i> set_note(order: <i class="t">Order</i>, note: str) -&gt; <i class="t">Command</i>:
+    <i class="k">def</i> run() -&gt; <i class="t">Undo</i>:
+        old, order.note = order.note, note
+
+        <i class="k">def</i> undo() -&gt; <i class="k">None</i>:
+            order.note = old
+        <i class="k">return</i> undo
+    <i class="k">return</i> <i class="t">Command</i>(<i class="s">f&quot;ghi chú: {note}&quot;</i>, run)
+
+
+<i class="k">def</i> macro(name: str, *steps: <i class="t">Command</i>) -&gt; <i class="t">Command</i>:
+    <i class="s">&quot;&quot;&quot;Nhiều mệnh lệnh gộp thành một, nên hoàn tác một lần là hết.&quot;&quot;&quot;</i>
+    <i class="k">def</i> run() -&gt; <i class="t">Undo</i>:
+        undos = [step.run() <i class="k">for</i> step <i class="k">in</i> steps]
+
+        <i class="k">def</i> undo() -&gt; <i class="k">None</i>:
+            <i class="k">for</i> u <i class="k">in</i> reversed(undos):       <i class="c"># lùi từ việc cuối</i>
+                u()
+        <i class="k">return</i> undo
+    <i class="k">return</i> <i class="t">Command</i>(name, run)
+
+
+<i class="k">class</i> <i class="t">History</i>:
+    <i class="s">&quot;&quot;&quot;Nơi bấm nút. Nó không biết mệnh lệnh nào làm việc gì.&quot;&quot;&quot;</i>
+
+    <i class="k">def</i> __init__(<i class="k">self</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>._done: list[tuple[<i class="t">Command</i>, <i class="t">Undo</i>]] = []
+        <i class="k">self</i>._undone: list[<i class="t">Command</i>] = []
+
+    <i class="k">def</i> run(<i class="k">self</i>, command: <i class="t">Command</i>) -&gt; <i class="k">None</i>:
+        <i class="k">self</i>._done.append((command, command.run()))
+        <i class="k">self</i>._undone.clear()                <i class="c"># đã rẽ sang hướng khác, hết đường làm lại</i>
+
+    <i class="k">def</i> undo(<i class="k">self</i>) -&gt; <i class="k">None</i>:
+        <i class="k">if</i> <i class="k">self</i>._done:
+            command, undo = <i class="k">self</i>._done.pop()
+            undo()
+            <i class="k">self</i>._undone.append(command)
+
+    <i class="k">def</i> redo(<i class="k">self</i>) -&gt; <i class="k">None</i>:
+        <i class="k">if</i> <i class="k">self</i>._undone:
+            command = <i class="k">self</i>._undone.pop()
+            <i class="k">self</i>._done.append((command, command.run()))
+
+    <i class="k">def</i> __str__(<i class="k">self</i>) -&gt; str:
+        <i class="k">return</i> <i class="s">&quot; | &quot;</i>.join(command.name <i class="k">for</i> command, _ <i class="k">in</i> <i class="k">self</i>._done)
+
+
+<i class="k">if</i> __name__ == <i class="s">&quot;__main__&quot;</i>:
+    order, history = <i class="t">Order</i>(), <i class="t">History</i>()
+
+    history.run(add_dish(order, <i class="s">&quot;Phở&quot;</i>, <i class="n">2</i>))
+    history.run(add_dish(order, <i class="s">&quot;Trà đá&quot;</i>, <i class="n">3</i>))
+    history.run(set_quantity(order, <i class="s">&quot;Trà đá&quot;</i>, <i class="n">5</i>))
+    print(<i class="s">f&quot;Sau 3 lần sửa: {order}&quot;</i>)
+
+    history.undo()
+    print(<i class="s">f&quot;Hoàn tác: {order}&quot;</i>)
+    history.undo()
+    print(<i class="s">f&quot;Hoàn tác: {order}&quot;</i>)
+    history.redo()
+    print(<i class="s">f&quot;Làm lại: {order}&quot;</i>)
+
+    history.run(macro(<i class="s">&quot;Suất gia đình&quot;</i>,      <i class="c"># một nút, ba việc</i>
+                      add_dish(order, <i class="s">&quot;Cơm gà&quot;</i>, <i class="n">4</i>),
+                      add_dish(order, <i class="s">&quot;Canh chua&quot;</i>, <i class="n">1</i>),
+                      set_note(order, <i class="s">&quot;thêm 4 chén&quot;</i>)))
+    print(<i class="s">f&quot;Suất gia đình: {order}&quot;</i>)
+    history.undo()
+    print(<i class="s">f&quot;Hoàn tác: {order}&quot;</i>)
+    print(<i class="s">f&quot;Nhật ký: {history}&quot;</i>)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Sau 3 lần sửa: Phở 2, Trà đá 5
+Hoàn tác: Phở 2, Trà đá 3
+Hoàn tác: Phở 2
+Làm lại: Phở 2, Trà đá 3
+Suất gia đình: Phở 2, Trà đá 3, Cơm gà 4, Canh chua 1 (thêm 4 chén)
+Hoàn tác: Phở 2, Trà đá 3
+Nhật ký: thêm 2 Phở | thêm 3 Trà đá</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/06-command/python">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

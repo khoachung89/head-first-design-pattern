@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chain of Responsibility: Chuỗi trách nhiệm, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Chain of Responsibility design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p2">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../09-chain-of-responsibility.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 2 · Chương 9</small><h1>Chain of Responsibility<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/09-chain-of-responsibility-java.html">Java</a><a href="../code/09-chain-of-responsibility-csharp.html">C#</a><a href="../code/09-chain-of-responsibility-python.html">Python</a><a href="../code/09-chain-of-responsibility-typescript.html" aria-current="page">TypeScript</a><a href="../code/09-chain-of-responsibility-go.html">Go</a><a href="../code/09-chain-of-responsibility-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/09-chain-of-responsibility/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: kiểm tra đơn bằng một chuỗi bước. Chạy: node main.ts</i>
+
+<i class="k">type</i> <i class="t">Order</i> = {
+  code: <i class="k">string</i>
+  items: <i class="k">number</i>
+  hour: <i class="k">number</i>
+  area: <i class="k">string</i>
+  voucher?: <i class="k">string</i>
+}
+
+<i class="k">type</i> <i class="t">Reply</i> = { ok: <i class="k">true</i> } | { ok: <i class="k">false</i>; why: <i class="k">string</i> }
+<i class="k">type</i> <i class="t">Step</i> = (order: <i class="t">Order</i>, next: () =&gt; <i class="t">Reply</i>) =&gt; <i class="t">Reply</i>
+
+<i class="k">const</i> no = (why: <i class="k">string</i>): <i class="t">Reply</i> =&gt; ({ ok: <i class="k">false</i>, why })
+
+<i class="k">const</i> notEmpty: <i class="t">Step</i> = (o, next) =&gt; (o.items === <i class="n">0</i> ? no(<i class="s">'giỏ đang trống'</i>) : next())
+
+<i class="k">const</i> openBetween = (<i class="k">from</i>: <i class="k">number</i>, to: <i class="k">number</i>): <i class="t">Step</i> =&gt; (o, next) =&gt;
+  o.hour &lt; <i class="k">from</i> || o.hour &gt;= to ? no(<i class="s">'quán đã đóng cửa'</i>) : next()
+
+<i class="k">const</i> inArea = (...areas: <i class="k">string</i>[]): <i class="t">Step</i> =&gt; (o, next) =&gt;
+  areas.includes(o.area) ? next() : no(<i class="s">'ngoài vùng giao'</i>)
+
+<i class="k">const</i> useVoucher = (live: <i class="t">Set</i>&lt;<i class="k">string</i>&gt;): <i class="t">Step</i> =&gt; (o, next) =&gt; {
+  <i class="k">if</i> (!o.voucher) <i class="k">return</i> next()
+  <i class="k">if</i> (!live.has(o.voucher)) <i class="k">return</i> no(<i class="s">`voucher ${o.voucher} không còn dùng được`</i>)
+  <i class="k">const</i> reply = next()
+  <i class="k">if</i> (reply.ok) live.delete(o.voucher) <i class="c">// chỉ trừ khi đơn thật sự được nhận</i>
+  <i class="k">return</i> reply
+}
+
+<i class="c">// Không chặn ai. Đứng đầu chuỗi nên thấy câu trả lời cuối cùng của mọi đơn.</i>
+<i class="k">const</i> log: <i class="t">Step</i> = (o, next) =&gt; {
+  <i class="k">const</i> reply = next()
+  console.log(<i class="s">`${o.code}: ${reply.ok ? 'nhận đơn' : `</i>từ chối, ${reply.why}<i class="s">`}`</i>)
+  <i class="k">return</i> reply
+}
+
+<i class="c">// Chạy bước thứ i, đưa cho nó một hàm để gọi bước i + 1. Hết chuỗi thì nhận đơn.</i>
+<i class="k">function</i> chain(...steps: <i class="t">Step</i>[]): (order: <i class="t">Order</i>) =&gt; <i class="t">Reply</i> {
+  <i class="k">const</i> run = (order: <i class="t">Order</i>, i: <i class="k">number</i>): <i class="t">Reply</i> =&gt;
+    i === steps.length ? { ok: <i class="k">true</i> } : steps[i](order, () =&gt; run(order, i + <i class="n">1</i>))
+  <i class="k">return</i> (order) =&gt; run(order, <i class="n">0</i>)
+}
+
+<i class="k">const</i> live = <i class="k">new</i> <i class="t">Set</i>([<i class="s">'GIAM20'</i>]) <i class="c">// voucher còn dùng được</i>
+
+<i class="k">const</i> delivery = chain(
+  log,
+  notEmpty,
+  openBetween(<i class="n">7</i>, <i class="n">22</i>),
+  inArea(<i class="s">'Quận 1'</i>, <i class="s">'Quận 3'</i>),
+  useVoucher(live),
+)
+delivery({ code: <i class="s">'D-21'</i>, items: <i class="n">0</i>, hour: <i class="n">12</i>, area: <i class="s">'Quận 1'</i> })
+delivery({ code: <i class="s">'D-22'</i>, items: <i class="n">2</i>, hour: <i class="n">23</i>, area: <i class="s">'Quận 1'</i> })
+delivery({ code: <i class="s">'D-23'</i>, items: <i class="n">2</i>, hour: <i class="n">12</i>, area: <i class="s">'Thủ Đức'</i>, voucher: <i class="s">'GIAM20'</i> })
+delivery({ code: <i class="s">'D-23'</i>, items: <i class="n">2</i>, hour: <i class="n">12</i>, area: <i class="s">'Quận 3'</i>, voucher: <i class="s">'GIAM20'</i> }) <i class="c">// sửa địa chỉ</i>
+delivery({ code: <i class="s">'D-24'</i>, items: <i class="n">2</i>, hour: <i class="n">12</i>, area: <i class="s">'Quận 1'</i>, voucher: <i class="s">'TET'</i> })
+
+<i class="c">// Khách tự tới lấy: cùng các bước, chỉ bỏ vùng giao.</i>
+<i class="k">const</i> pickup = chain(log, notEmpty, openBetween(<i class="n">7</i>, <i class="n">22</i>), useVoucher(live))
+pickup({ code: <i class="s">'D-25'</i>, items: <i class="n">1</i>, hour: <i class="n">12</i>, area: <i class="s">'Thủ Đức'</i> })</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>D-21: từ chối, giỏ đang trống
+D-22: từ chối, quán đã đóng cửa
+D-23: từ chối, ngoài vùng giao
+D-23: nhận đơn
+D-24: từ chối, voucher TET không còn dùng được
+D-25: nhận đơn</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/09-chain-of-responsibility/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mẫu kết hợp và MVC, Java · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Mẫu kết hợp và MVC design pattern in Java, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p6">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../26-mau-ket-hop.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 6 · Chương 26</small><h1>Mẫu kết hợp và MVC<span>Java</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/26-mau-ket-hop-java.html" aria-current="page">Java</a><a href="../code/26-mau-ket-hop-csharp.html">C#</a><a href="../code/26-mau-ket-hop-python.html">Python</a><a href="../code/26-mau-ket-hop-typescript.html">TypeScript</a><a href="../code/26-mau-ket-hop-go.html">Go</a><a href="../code/26-mau-ket-hop-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần JDK 21 trở lên. Trong thư mục <code>chapters/26-mau-ket-hop/java</code>, chạy <code>java Main.java</code>.</p>
+<figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">import</i> java.util.<i class="t">ArrayList</i>;
+<i class="k">import</i> java.util.<i class="t">List</i>;
+<i class="k">import</i> java.util.stream.<i class="t">Collectors</i>;
+
+<i class="c">// Món Tới: bảng bếp viết theo MVC. Chạy: java Main.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Main</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">KitchenModel</i> model = <i class="k">new</i> <i class="t">KitchenModel</i>(<i class="t">List</i>.of(<i class="s">&quot;M1&quot;</i>, <i class="s">&quot;M2&quot;</i>));
+
+        <i class="t">ListScreen</i> chefScreen = <i class="k">new</i> <i class="t">ListScreen</i>(model, <i class="k">new</i> <i class="t">ChefController</i>(model));
+        <i class="t">ListScreen</i> wallScreen = <i class="k">new</i> <i class="t">ListScreen</i>(model, <i class="k">new</i> <i class="t">ReadOnlyController</i>());
+        model.watch(chefScreen::draw);
+        model.watch(<i class="k">new</i> <i class="t">CountScreen</i>(model)::draw);
+
+        chefScreen.draw();
+        <i class="t">System</i>.out.println(<i class="s">&quot;-- đầu bếp chạm M1&quot;</i>);
+        chefScreen.tap(<i class="s">&quot;M1&quot;</i>);
+        <i class="t">System</i>.out.println(<i class="s">&quot;-- đầu bếp chạm M1 lần nữa&quot;</i>);
+        chefScreen.tap(<i class="s">&quot;M1&quot;</i>);
+        <i class="t">System</i>.out.println(<i class="s">&quot;-- chạm M2 trên màn hình treo tường&quot;</i>);
+        wallScreen.tap(<i class="s">&quot;M2&quot;</i>);
+    }
+}
+
+<i class="c">/** Model: giữ dữ liệu và luật. Không biết có màn hình nào. */</i>
+<i class="k">class</i> <i class="t">KitchenModel</i> {
+    <i class="k">private</i> <i class="k">static</i> <i class="k">final</i> <i class="t">List</i>&lt;<i class="t">String</i>&gt; <i class="t">STEPS</i> = <i class="t">List</i>.of(<i class="s">&quot;chờ nấu&quot;</i>, <i class="s">&quot;đang nấu&quot;</i>, <i class="s">&quot;xong&quot;</i>);
+
+    <i class="k">static</i> <i class="k">class</i> <i class="t">Ticket</i> {
+        <i class="k">final</i> <i class="t">String</i> code;
+        <i class="k">int</i> step = <i class="n">0</i>;
+        <i class="t">Ticket</i>(<i class="t">String</i> code) { <i class="k">this</i>.code = code; }
+        <i class="t">String</i> status() { <i class="k">return</i> <i class="t">STEPS</i>.get(step); }
+        <i class="k">boolean</i> done() { <i class="k">return</i> step == <i class="t">STEPS</i>.size() - <i class="n">1</i>; }
+    }
+
+    <i class="k">private</i> <i class="k">final</i> <i class="t">List</i>&lt;<i class="t">Ticket</i>&gt; tickets;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">List</i>&lt;<i class="t">Runnable</i>&gt; watchers = <i class="k">new</i> <i class="t">ArrayList</i>&lt;&gt;();
+
+    <i class="t">KitchenModel</i>(<i class="t">List</i>&lt;<i class="t">String</i>&gt; codes) { tickets = codes.stream().map(<i class="t">Ticket</i>::<i class="k">new</i>).toList(); }
+
+    <i class="k">void</i> watch(<i class="t">Runnable</i> watcher) { watchers.add(watcher); }
+
+    <i class="k">void</i> advance(<i class="t">String</i> code) {
+        <i class="k">for</i> (<i class="t">Ticket</i> t : tickets) <i class="k">if</i> (t.code.equals(code) &amp;&amp; !t.done()) t.step++;
+        watchers.forEach(<i class="t">Runnable</i>::run);        <i class="c">// Observer: báo là có thay đổi, ai nghe thì tự đọc</i>
+    }
+
+    <i class="t">List</i>&lt;<i class="t">Ticket</i>&gt; tickets() { <i class="k">return</i> tickets; }
+}
+
+<i class="c">/** Controller: dịch thao tác của người dùng thành việc trên model. */</i>
+<i class="k">interface</i> <i class="t">Controller</i> {
+    <i class="k">void</i> tapped(<i class="t">String</i> code);
+}
+
+<i class="k">class</i> <i class="t">ChefController</i> <i class="k">implements</i> <i class="t">Controller</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">KitchenModel</i> model;
+    <i class="t">ChefController</i>(<i class="t">KitchenModel</i> model) { <i class="k">this</i>.model = model; }
+    <i class="k">public</i> <i class="k">void</i> tapped(<i class="t">String</i> code) { model.advance(code); }
+}
+
+<i class="k">class</i> <i class="t">ReadOnlyController</i> <i class="k">implements</i> <i class="t">Controller</i> {
+    <i class="k">public</i> <i class="k">void</i> tapped(<i class="t">String</i> code) { <i class="t">System</i>.out.println(<i class="s">&quot;Màn hình này chỉ để xem&quot;</i>); }
+}
+
+<i class="c">/** View: vẽ model lên màn hình, chuyển thao tác cho controller. */</i>
+<i class="k">class</i> <i class="t">ListScreen</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">KitchenModel</i> model;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Controller</i> controller;        <i class="c">// Strategy: đổi controller là đổi cách phản ứng</i>
+
+    <i class="t">ListScreen</i>(<i class="t">KitchenModel</i> model, <i class="t">Controller</i> controller) {
+        <i class="k">this</i>.model = model;
+        <i class="k">this</i>.controller = controller;
+    }
+
+    <i class="k">void</i> draw() {
+        <i class="t">System</i>.out.println(<i class="s">&quot;[Danh sách] &quot;</i> + model.tickets().stream()
+                .map(t -&gt; t.code + <i class="s">&quot;: &quot;</i> + t.status()).collect(<i class="t">Collectors</i>.joining(<i class="s">&quot; | &quot;</i>)));
+    }
+
+    <i class="k">void</i> tap(<i class="t">String</i> code) { controller.tapped(code); }
+}
+
+<i class="k">class</i> <i class="t">CountScreen</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">KitchenModel</i> model;
+    <i class="t">CountScreen</i>(<i class="t">KitchenModel</i> model) { <i class="k">this</i>.model = model; }
+
+    <i class="k">void</i> draw() {
+        <i class="k">long</i> left = model.tickets().stream().filter(t -&gt; !t.done()).count();
+        <i class="t">System</i>.out.println(<i class="s">&quot;[Đếm] còn &quot;</i> + left + <i class="s">&quot; món&quot;</i>);
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>[Danh sách] M1: chờ nấu | M2: chờ nấu
+-- đầu bếp chạm M1
+[Danh sách] M1: đang nấu | M2: chờ nấu
+[Đếm] còn 2 món
+-- đầu bếp chạm M1 lần nữa
+[Danh sách] M1: xong | M2: chờ nấu
+[Đếm] còn 1 món
+-- chạm M2 trên màn hình treo tường
+Màn hình này chỉ để xem</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/26-mau-ket-hop/java">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

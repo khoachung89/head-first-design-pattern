@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strategy: Chiến lược, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Strategy design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p1">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../03-strategy.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 1 · Chương 3</small><h1>Strategy<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/03-strategy-java.html">Java</a><a href="../code/03-strategy-csharp.html">C#</a><a href="../code/03-strategy-python.html">Python</a><a href="../code/03-strategy-typescript.html" aria-current="page">TypeScript</a><a href="../code/03-strategy-go.html">Go</a><a href="../code/03-strategy-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/03-strategy/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: tính phí giao bằng Strategy. Chạy: node main.ts</i>
+
+<i class="c">// Hợp đồng là một kiểu hàm: nhận một đơn, trả về phí.</i>
+<i class="k">type</i> <i class="t">ShippingFee</i> = (order: <i class="t">Order</i>) =&gt; <i class="k">number</i>
+
+<i class="c">// 12.000đ cho 2 km đầu, mỗi km sau đó thêm 5.000đ.</i>
+<i class="k">const</i> byDistance: <i class="t">ShippingFee</i> = (o) =&gt; <i class="n">12_000</i> + <i class="n">5_000</i> * <i class="t">Math</i>.max(<i class="n">0</i>, o.km - <i class="n">2</i>)
+
+<i class="c">// Một giá cho mọi quãng đường. Hàm trả về nhớ con số amount.</i>
+<i class="k">const</i> flatFee = (amount: <i class="k">number</i>): <i class="t">ShippingFee</i> =&gt; () =&gt; amount
+
+<i class="c">// Miễn phí khi đơn từ 100.000đ, còn lại 10.000đ.</i>
+<i class="k">const</i> memberFee: <i class="t">ShippingFee</i> = (o) =&gt; (o.total &gt;= <i class="n">100_000</i> ? <i class="n">0</i> : <i class="n">10_000</i>)
+
+<i class="k">class</i> <i class="t">Order</i> {
+  <i class="k">readonly</i> total: <i class="k">number</i>
+  <i class="k">readonly</i> km: <i class="k">number</i>
+  feeRule: <i class="t">ShippingFee</i>
+
+  <i class="k">constructor</i>(total: <i class="k">number</i>, km: <i class="k">number</i>, feeRule: <i class="t">ShippingFee</i>) {
+    <i class="k">this</i>.total = total
+    <i class="k">this</i>.km = km
+    <i class="k">this</i>.feeRule = feeRule
+  }
+
+  <i class="k">get</i> fee(): <i class="k">number</i> {
+    <i class="k">return</i> <i class="k">this</i>.feeRule(<i class="k">this</i>) <i class="c">// giao việc tính cho hàm đang giữ</i>
+  }
+
+  <i class="k">get</i> toPay(): <i class="k">number</i> {
+    <i class="k">return</i> <i class="k">this</i>.total + <i class="k">this</i>.fee
+  }
+}
+
+<i class="k">function</i> print(name: <i class="k">string</i>, o: <i class="t">Order</i>): <i class="k">void</i> {
+  console.log(<i class="s">`${name}: phí ${o.fee}đ, khách trả ${o.toPay}đ`</i>)
+}
+
+<i class="k">const</i> order = <i class="k">new</i> <i class="t">Order</i>(<i class="n">120_000</i>, <i class="n">4</i>, byDistance)
+print(<i class="s">'Theo quãng đường'</i>, order)
+
+order.feeRule = flatFee(<i class="n">15_000</i>) <i class="c">// khu mới mở: đồng giá</i>
+print(<i class="s">'Đồng giá'</i>, order)
+
+order.feeRule = memberFee <i class="c">// khách là hội viên</i>
+print(<i class="s">'Hội viên'</i>, order)
+
+order.feeRule = (o) =&gt; <i class="n">8_000</i> * o.km <i class="c">// trời mưa</i>
+print(<i class="s">'Trời mưa'</i>, order)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Theo quãng đường: phí 22000đ, khách trả 142000đ
+Đồng giá: phí 15000đ, khách trả 135000đ
+Hội viên: phí 0đ, khách trả 120000đ
+Trời mưa: phí 32000đ, khách trả 152000đ</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/03-strategy/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

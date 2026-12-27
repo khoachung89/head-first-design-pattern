@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proxy: Người đại diện, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Proxy design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../18-proxy.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 18</small><h1>Proxy<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/18-proxy-java.html">Java</a><a href="../code/18-proxy-csharp.html">C#</a><a href="../code/18-proxy-python.html">Python</a><a href="../code/18-proxy-typescript.html">TypeScript</a><a href="../code/18-proxy-go.html">Go</a><a href="../code/18-proxy-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/18-proxy/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: ba kiểu Proxy cho ảnh món và doanh thu. Chạy: rustc main.rs &amp;&amp; ./main</i>
+<i class="k">use</i> std::cell::{<i class="t">OnceCell</i>, <i class="t">RefCell</i>};
+<i class="k">use</i> std::collections::<i class="t">HashMap</i>;
+
+<i class="k">trait</i> <i class="t">Photo</i> {
+    <i class="k">fn</i> show(&amp;<i class="k">self</i>);
+}
+
+<i class="c">/// Ảnh thật. Tạo ra là phải tải, nên tốn.</i>
+<i class="k">struct</i> <i class="t">RealPhoto</i>(&amp;'static <i class="k">str</i>);
+<i class="k">impl</i> <i class="t">RealPhoto</i> {
+    <i class="k">fn</i> load(dish: &amp;'static <i class="k">str</i>) -&gt; <i class="k">Self</i> {
+        println!(<i class="s">&quot;  tải ảnh {dish}&quot;</i>);
+        <i class="t">RealPhoto</i>(dish)
+    }
+}
+<i class="k">impl</i> <i class="t">Photo</i> <i class="k">for</i> <i class="t">RealPhoto</i> {
+    <i class="k">fn</i> show(&amp;<i class="k">self</i>) {
+        println!(<i class="s">&quot;  hiện ảnh {}&quot;</i>, <i class="k">self</i>.<i class="n">0</i>);
+    }
+}
+
+<i class="c">/// Đứng thay ảnh thật. OnceCell cho phép điền giá trị đúng một lần qua &amp;self.</i>
+<i class="k">struct</i> <i class="t">LazyPhoto</i> {
+    dish: &amp;'static <i class="k">str</i>,
+    real: <i class="t">OnceCell</i>&lt;<i class="t">RealPhoto</i>&gt;,
+}
+<i class="k">impl</i> <i class="t">LazyPhoto</i> {
+    <i class="k">fn</i> new(dish: &amp;'static <i class="k">str</i>) -&gt; <i class="k">Self</i> {
+        <i class="t">LazyPhoto</i> { dish, real: <i class="t">OnceCell</i>::new() }
+    }
+}
+<i class="k">impl</i> <i class="t">Photo</i> <i class="k">for</i> <i class="t">LazyPhoto</i> {
+    <i class="k">fn</i> show(&amp;<i class="k">self</i>) {
+        <i class="k">self</i>.real.get_or_init(|| <i class="t">RealPhoto</i>::load(<i class="k">self</i>.dish)).show();
+    }
+}
+
+<i class="c">/// Trả về Result, vì cửa có thể đóng.</i>
+<i class="k">trait</i> <i class="t">Revenue</i> {
+    <i class="k">fn</i> of(&amp;<i class="k">self</i>, month: <i class="k">u32</i>) -&gt; <i class="t">Result</i>&lt;<i class="k">i32</i>, &amp;'static <i class="k">str</i>&gt;;
+}
+
+<i class="c">/// Đối tượng thật: cộng sổ mỗi lần được hỏi.</i>
+<i class="k">struct</i> <i class="t">RevenueTable</i>;
+<i class="k">impl</i> <i class="t">Revenue</i> <i class="k">for</i> <i class="t">RevenueTable</i> {
+    <i class="k">fn</i> of(&amp;<i class="k">self</i>, month: <i class="k">u32</i>) -&gt; <i class="t">Result</i>&lt;<i class="k">i32</i>, &amp;'static <i class="k">str</i>&gt; {
+        println!(<i class="s">&quot;  cộng sổ tháng {month}&quot;</i>);
+        <i class="t">Ok</i>(<i class="n">84_000_000</i>)
+    }
+}
+
+<i class="c">/// Đã hỏi tháng nào thì nhớ tháng đó.</i>
+<i class="k">struct</i> <i class="t">CachedRevenue</i>&lt;<i class="t">R</i>&gt; {
+    real: <i class="t">R</i>,
+    known: <i class="t">RefCell</i>&lt;<i class="t">HashMap</i>&lt;<i class="k">u32</i>, <i class="k">i32</i>&gt;&gt;,
+}
+<i class="k">impl</i>&lt;<i class="t">R</i>: <i class="t">Revenue</i>&gt; <i class="t">Revenue</i> <i class="k">for</i> <i class="t">CachedRevenue</i>&lt;<i class="t">R</i>&gt; {
+    <i class="k">fn</i> of(&amp;<i class="k">self</i>, month: <i class="k">u32</i>) -&gt; <i class="t">Result</i>&lt;<i class="k">i32</i>, &amp;'static <i class="k">str</i>&gt; {
+        <i class="k">if</i> <i class="k">let</i> <i class="t">Some</i>(&amp;amount) = <i class="k">self</i>.known.borrow().get(&amp;month) {
+            <i class="k">return</i> <i class="t">Ok</i>(amount);
+        }
+        <i class="k">let</i> amount = <i class="k">self</i>.real.of(month)?; <i class="c">// lỗi thì trả ra luôn, không nhớ</i>
+        <i class="k">self</i>.known.borrow_mut().insert(month, amount);
+        <i class="t">Ok</i>(amount)
+    }
+}
+
+<i class="c">/// Canh cửa: không phải chủ quán thì dừng ở đây.</i>
+<i class="k">struct</i> <i class="t">GuardedRevenue</i>&lt;'a&gt; {
+    real: &amp;'a <i class="k">dyn</i> <i class="t">Revenue</i>, <i class="c">// mượn, vì bộ nhớ đệm được dùng chung</i>
+    role: &amp;'a <i class="k">str</i>,
+}
+<i class="k">impl</i> <i class="t">Revenue</i> <i class="k">for</i> <i class="t">GuardedRevenue</i>&lt;'_&gt; {
+    <i class="k">fn</i> of(&amp;<i class="k">self</i>, month: <i class="k">u32</i>) -&gt; <i class="t">Result</i>&lt;<i class="k">i32</i>, &amp;'static <i class="k">str</i>&gt; {
+        <i class="k">if</i> <i class="k">self</i>.role != <i class="s">&quot;chủ quán&quot;</i> {
+            <i class="k">return</i> <i class="t">Err</i>(<i class="s">&quot;không có quyền&quot;</i>);
+        }
+        <i class="k">self</i>.real.of(month)
+    }
+}
+
+<i class="k">fn</i> show(real: &amp;<i class="k">dyn</i> <i class="t">Revenue</i>, role: &amp;<i class="k">str</i>) {
+    <i class="k">match</i> (<i class="t">GuardedRevenue</i> { real, role }).of(<i class="n">5</i>) {
+        <i class="t">Ok</i>(amount) =&gt; println!(<i class="s">&quot;{role} xem tháng 5: {amount}đ&quot;</i>),
+        <i class="t">Err</i>(why) =&gt; println!(<i class="s">&quot;{role} xem tháng 5: {why}&quot;</i>),
+    }
+}
+
+<i class="k">fn</i> main() {
+    println!(<i class="s">&quot;Khách mở thực đơn ba món&quot;</i>);
+    <i class="k">let</i> menu = [<i class="t">LazyPhoto</i>::new(<i class="s">&quot;cơm tấm&quot;</i>), <i class="t">LazyPhoto</i>::new(<i class="s">&quot;bún bò&quot;</i>), <i class="t">LazyPhoto</i>::new(<i class="s">&quot;chè&quot;</i>)];
+    println!(<i class="s">&quot;Khách bấm vào bún bò, hai lần&quot;</i>);
+    menu[<i class="n">1</i>].show();
+    menu[<i class="n">1</i>].show();
+
+    <i class="k">let</i> shared = <i class="t">CachedRevenue</i> { real: <i class="t">RevenueTable</i>, known: <i class="t">RefCell</i>::default() };
+    show(&amp;shared, <i class="s">&quot;chủ quán&quot;</i>);
+    show(&amp;shared, <i class="s">&quot;chủ quán&quot;</i>);
+    show(&amp;shared, <i class="s">&quot;tài xế&quot;</i>);
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách mở thực đơn ba món
+Khách bấm vào bún bò, hai lần
+  tải ảnh bún bò
+  hiện ảnh bún bò
+  hiện ảnh bún bò
+  cộng sổ tháng 5
+chủ quán xem tháng 5: 84000000đ
+chủ quán xem tháng 5: 84000000đ
+tài xế xem tháng 5: không có quyền</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/18-proxy/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

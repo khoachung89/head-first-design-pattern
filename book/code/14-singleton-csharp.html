@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Singleton: Đối tượng duy nhất, C# · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Singleton design pattern in C#, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../14-singleton.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 14</small><h1>Singleton<span>C#</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/14-singleton-java.html">Java</a><a href="../code/14-singleton-csharp.html" aria-current="page">C#</a><a href="../code/14-singleton-python.html">Python</a><a href="../code/14-singleton-typescript.html">TypeScript</a><a href="../code/14-singleton-go.html">Go</a><a href="../code/14-singleton-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần .NET 10 trở lên. Trong thư mục <code>chapters/14-singleton/csharp</code>, chạy <code>dotnet run main.cs</code>.</p>
+<figure class="code"><figcaption>main.cs</figcaption><pre tabindex="0"><code>#:property <i class="t">PublishAot</i>=<i class="k">false</i>
+<i class="c">// Món Tới: bộ đếm số đơn và cấu hình, mỗi thứ một bản duy nhất. Chạy: dotnet run main.cs</i>
+<i class="k">using</i> <i class="t">System</i>.<i class="t">Collections</i>.<i class="t">Concurrent</i>;
+
+<i class="t">Console</i>.<i class="t">OutputEncoding</i> = <i class="t">System</i>.<i class="t">Text</i>.<i class="t">Encoding</i>.<i class="t">UTF8</i>;
+
+<i class="k">var</i> numbers = <i class="k">new</i> <i class="t">ConcurrentDictionary</i>&lt;<i class="k">int</i>, <i class="k">bool</i>&gt;();
+<i class="k">var</i> places = <i class="t">Enumerable</i>.<i class="t">Range</i>(<i class="n">0</i>, <i class="n">4</i>).<i class="t">Select</i>(i =&gt; <i class="k">new</i> <i class="t">Thread</i>(() =&gt;
+{
+    _ = <i class="t">AppConfig</i>.<i class="t">Instance</i>;
+    <i class="k">for</i> (<i class="k">var</i> k = <i class="n">0</i>; k &lt; <i class="n">250</i>; k++) numbers.<i class="t">TryAdd</i>(<i class="t">OrderNumbers</i>.<i class="t">Instance</i>.<i class="t">Next</i>(), <i class="k">true</i>);
+})).<i class="t">ToList</i>();
+places.<i class="t">ForEach</i>(t =&gt; t.<i class="t">Start</i>());         <i class="c">// app, web, tổng đài, quầy</i>
+places.<i class="t">ForEach</i>(t =&gt; t.<i class="t">Join</i>());
+
+<i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;Số bộ đếm đã tạo: {OrderNumbers.Made}&quot;</i>);
+<i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;4 nơi nhận đơn lấy 1000 số, khác nhau: {numbers.Count}&quot;</i>);
+<i class="k">var</i> openHour = <i class="t">AppConfig</i>.<i class="t">Instance</i>.<i class="t">OpenHour</i>;
+<i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;Cấu hình đọc {AppConfig.Reads} lần, mở cửa lúc {openHour} giờ&quot;</i>);
+
+<i class="k">var</i> real = <i class="k">new</i> <i class="t">Checkout</i>(<i class="t">OrderNumbers</i>.<i class="t">Instance</i>.<i class="t">Next</i>);    <i class="c">// chỉ một nơi biết tới Instance</i>
+<i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;Đơn của khách: {real.PlaceOrder()}&quot;</i>);
+
+<i class="k">var</i> test = <i class="k">new</i> <i class="t">Checkout</i>(() =&gt; <i class="n">7</i>);                       <i class="c">// kiểm thử: đưa số giả vào</i>
+<i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;Đơn trong bài kiểm thử: {test.PlaceOrder()}&quot;</i>);
+
+<i class="k">class</i> <i class="t">Checkout</i>(<i class="t">Func</i>&lt;<i class="k">int</i>&gt; nextNumber)
+{
+    <i class="k">public</i> <i class="k">string</i> <i class="t">PlaceOrder</i>() =&gt; <i class="s">$&quot;số {nextNumber()}&quot;</i>;
+}
+
+<i class="c">// Cách ngắn nhất: thuộc tính static. .NET bảo đảm phần khởi tạo chỉ chạy một lần.</i>
+<i class="k">sealed</i> <i class="k">class</i> <i class="t">OrderNumbers</i>
+{
+    <i class="k">public</i> <i class="k">static</i> <i class="k">int</i> <i class="t">Made</i>;
+    <i class="k">public</i> <i class="k">static</i> <i class="t">OrderNumbers</i> <i class="t">Instance</i> { <i class="k">get</i>; } = <i class="k">new</i>();
+
+    <i class="k">private</i> <i class="k">int</i> last = <i class="n">1000</i>;
+    <i class="k">private</i> <i class="t">OrderNumbers</i>() =&gt; <i class="t">Interlocked</i>.<i class="t">Increment</i>(<i class="k">ref</i> <i class="t">Made</i>);
+    <i class="k">public</i> <i class="k">int</i> <i class="t">Next</i>() =&gt; <i class="t">Interlocked</i>.<i class="t">Increment</i>(<i class="k">ref</i> last);
+}
+
+<i class="c">// Lazy&lt;T&gt; nói rõ ý định: chỉ tạo khi có người đọc Value, và chỉ một luồng được tạo.</i>
+<i class="k">sealed</i> <i class="k">class</i> <i class="t">AppConfig</i>
+{
+    <i class="k">public</i> <i class="k">static</i> <i class="k">int</i> <i class="t">Reads</i>;
+    <i class="k">private</i> <i class="k">static</i> <i class="k">readonly</i> <i class="t">Lazy</i>&lt;<i class="t">AppConfig</i>&gt; lazy = <i class="k">new</i>(() =&gt; <i class="k">new</i> <i class="t">AppConfig</i>());
+    <i class="k">public</i> <i class="k">static</i> <i class="t">AppConfig</i> <i class="t">Instance</i> =&gt; lazy.<i class="t">Value</i>;
+
+    <i class="k">public</i> <i class="k">int</i> <i class="t">OpenHour</i> { <i class="k">get</i>; }
+    <i class="k">private</i> <i class="t">AppConfig</i>()
+    {
+        <i class="t">Interlocked</i>.<i class="t">Increment</i>(<i class="k">ref</i> <i class="t">Reads</i>);
+        <i class="t">OpenHour</i> = <i class="n">7</i>;                   <i class="c">// thật ra thì đọc từ file</i>
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Số bộ đếm đã tạo: 1
+4 nơi nhận đơn lấy 1000 số, khác nhau: 1000
+Cấu hình đọc 1 lần, mở cửa lúc 7 giờ
+Đơn của khách: số 2001
+Đơn trong bài kiểm thử: số 7</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/14-singleton/csharp">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

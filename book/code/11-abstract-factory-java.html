@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abstract Factory: Nhà máy trừu tượng, Java · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Abstract Factory design pattern in Java, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../11-abstract-factory.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 11</small><h1>Abstract Factory<span>Java</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/11-abstract-factory-java.html" aria-current="page">Java</a><a href="../code/11-abstract-factory-csharp.html">C#</a><a href="../code/11-abstract-factory-python.html">Python</a><a href="../code/11-abstract-factory-typescript.html">TypeScript</a><a href="../code/11-abstract-factory-go.html">Go</a><a href="../code/11-abstract-factory-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần JDK 21 trở lên. Trong thư mục <code>chapters/11-abstract-factory/java</code>, chạy <code>java Main.java</code>.</p>
+<figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">// Món Tới ở hai nước: mỗi nước một bộ đồ đi cùng nhau. Chạy: java Main.java</i>
+<i class="k">import</i> java.util.<i class="t">List</i>;
+
+<i class="k">public</i> <i class="k">class</i> <i class="t">Main</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">Checkout</i> vietnam = <i class="k">new</i> <i class="t">Checkout</i>(kitFor(<i class="s">&quot;VN&quot;</i>));
+        vietnam.place(<i class="s">&quot;D-41&quot;</i>, <i class="k">new</i> <i class="t">Address</i>(<i class="s">&quot;12 Lê Lợi&quot;</i>, <i class="s">&quot;phường Bến Thành&quot;</i>, <i class="s">&quot;TP.HCM&quot;</i>, <i class="s">&quot;&quot;</i>),
+                <i class="t">List</i>.of(<i class="n">65_000</i>, <i class="n">55_000</i>));
+
+        <i class="t">Checkout</i> thailand = <i class="k">new</i> <i class="t">Checkout</i>(kitFor(<i class="s">&quot;TH&quot;</i>));
+        thailand.place(<i class="s">&quot;D-42&quot;</i>, <i class="k">new</i> <i class="t">Address</i>(<i class="s">&quot;99 Sukhumvit Rd&quot;</i>, <i class="s">&quot;Khlong Toei&quot;</i>, <i class="s">&quot;Bangkok&quot;</i>, <i class="s">&quot;10110&quot;</i>),
+                <i class="t">List</i>.of(<i class="n">120</i>, <i class="n">60</i>));
+    }
+
+    <i class="c">/** Nơi duy nhất hỏi đang ở nước nào. */</i>
+    <i class="k">static</i> <i class="t">CountryKit</i> kitFor(<i class="t">String</i> country) {
+        <i class="k">return</i> <i class="k">switch</i> (country) {
+            <i class="k">case</i> <i class="s">&quot;VN&quot;</i> -&gt; <i class="k">new</i> <i class="t">VietnamKit</i>();
+            <i class="k">case</i> <i class="s">&quot;TH&quot;</i> -&gt; <i class="k">new</i> <i class="t">ThailandKit</i>();
+            <i class="k">default</i> -&gt; <i class="k">throw</i> <i class="k">new</i> <i class="t">IllegalArgumentException</i>(<i class="s">&quot;Chưa mở ở &quot;</i> + country);
+        };
+    }
+}
+
+<i class="k">record</i> <i class="t">Address</i>(<i class="t">String</i> street, <i class="t">String</i> area, <i class="t">String</i> city, <i class="t">String</i> postcode) {}
+
+<i class="k">interface</i> <i class="t">Payment</i> {
+    <i class="t">String</i> ask(<i class="k">int</i> amount);
+}
+
+<i class="k">interface</i> <i class="t">AddressFormat</i> {
+    <i class="t">String</i> format(<i class="t">Address</i> address);
+}
+
+<i class="k">interface</i> <i class="t">Invoice</i> {
+    <i class="k">void</i> add(<i class="k">int</i> price);
+    <i class="k">int</i> total();
+    <i class="t">String</i> text();
+}
+
+<i class="c">/** Nhà máy trừu tượng: một lần hỏi, đủ bộ cho một nước. */</i>
+<i class="k">interface</i> <i class="t">CountryKit</i> {
+    <i class="t">Payment</i> payment();
+    <i class="t">AddressFormat</i> addressFormat();
+    <i class="t">Invoice</i> newInvoice(<i class="t">String</i> code);                    <i class="c">// mỗi đơn một hóa đơn mới</i>
+}
+
+<i class="k">class</i> <i class="t">Checkout</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">CountryKit</i> kit;                       <i class="c">// không biết đây là nước nào</i>
+    <i class="t">Checkout</i>(<i class="t">CountryKit</i> kit) { <i class="k">this</i>.kit = kit; }
+
+    <i class="k">void</i> place(<i class="t">String</i> code, <i class="t">Address</i> to, <i class="t">List</i>&lt;<i class="t">Integer</i>&gt; prices) {
+        <i class="t">Invoice</i> invoice = kit.newInvoice(code);
+        <i class="k">for</i> (<i class="k">int</i> price : prices) invoice.add(price);
+
+        <i class="t">System</i>.out.println(<i class="s">&quot;Giao tới &quot;</i> + kit.addressFormat().format(to));
+        <i class="t">System</i>.out.println(<i class="s">&quot;  &quot;</i> + kit.payment().ask(invoice.total()));
+        <i class="t">System</i>.out.println(<i class="s">&quot;  &quot;</i> + invoice.text());
+    }
+}
+
+<i class="k">class</i> <i class="t">ThailandKit</i> <i class="k">implements</i> <i class="t">CountryKit</i> {
+    <i class="k">public</i> <i class="t">Payment</i> payment() { <i class="k">return</i> amount -&gt; <i class="s">&quot;Quét PromptPay &quot;</i> + amount + <i class="s">&quot; THB&quot;</i>; }
+
+    <i class="k">public</i> <i class="t">AddressFormat</i> addressFormat() {
+        <i class="k">return</i> a -&gt; a.street() + <i class="s">&quot;, &quot;</i> + a.area() + <i class="s">&quot;, &quot;</i> + a.city() + <i class="s">&quot; &quot;</i> + a.postcode();
+    }
+
+    <i class="k">public</i> <i class="t">Invoice</i> newInvoice(<i class="t">String</i> code) { <i class="k">return</i> <i class="k">new</i> <i class="t">ThaiInvoice</i>(code); }
+}
+
+<i class="k">class</i> <i class="t">ThaiInvoice</i> <i class="k">implements</i> <i class="t">Invoice</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i> code;
+    <i class="k">private</i> <i class="k">int</i> items, total;
+    <i class="t">ThaiInvoice</i>(<i class="t">String</i> code) { <i class="k">this</i>.code = code; }
+
+    <i class="k">public</i> <i class="k">void</i> add(<i class="k">int</i> price) { items++; total += price; }
+    <i class="k">public</i> <i class="k">int</i> total() { <i class="k">return</i> total; }
+    <i class="k">public</i> <i class="t">String</i> text() {
+        <i class="k">return</i> <i class="s">&quot;Receipt &quot;</i> + code + <i class="s">&quot;: &quot;</i> + items + <i class="s">&quot; items, total &quot;</i> + total + <i class="s">&quot; THB&quot;</i>;
+    }
+}
+
+<i class="k">class</i> <i class="t">VietnamKit</i> <i class="k">implements</i> <i class="t">CountryKit</i> {
+    <i class="k">public</i> <i class="t">Payment</i> payment() { <i class="k">return</i> amount -&gt; <i class="s">&quot;Quét VietQR &quot;</i> + amount + <i class="s">&quot;đ&quot;</i>; }
+
+    <i class="k">public</i> <i class="t">AddressFormat</i> addressFormat() {
+        <i class="k">return</i> a -&gt; a.street() + <i class="s">&quot;, &quot;</i> + a.area() + <i class="s">&quot;, &quot;</i> + a.city();
+    }
+
+    <i class="k">public</i> <i class="t">Invoice</i> newInvoice(<i class="t">String</i> code) { <i class="k">return</i> <i class="k">new</i> <i class="t">VietnamInvoice</i>(code); }
+}
+
+<i class="k">class</i> <i class="t">VietnamInvoice</i> <i class="k">implements</i> <i class="t">Invoice</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">String</i> code;
+    <i class="k">private</i> <i class="k">int</i> items, total;
+    <i class="t">VietnamInvoice</i>(<i class="t">String</i> code) { <i class="k">this</i>.code = code; }
+
+    <i class="k">public</i> <i class="k">void</i> add(<i class="k">int</i> price) { items++; total += price; }
+    <i class="k">public</i> <i class="k">int</i> total() { <i class="k">return</i> total; }
+    <i class="k">public</i> <i class="t">String</i> text() {
+        <i class="k">return</i> <i class="s">&quot;Hóa đơn &quot;</i> + code + <i class="s">&quot;: &quot;</i> + items + <i class="s">&quot; món, tổng &quot;</i> + total + <i class="s">&quot;đ&quot;</i>;
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Giao tới 12 Lê Lợi, phường Bến Thành, TP.HCM
+  Quét VietQR 120000đ
+  Hóa đơn D-41: 2 món, tổng 120000đ
+Giao tới 99 Sukhumvit Rd, Khlong Toei, Bangkok 10110
+  Quét PromptPay 180 THB
+  Receipt D-42: 2 items, total 180 THB</code></pre></figure>
+<h2>Bản đầu tiên, trước khi dùng mẫu</h2><figure class="code"><figcaption>Before.java</figcaption><pre tabindex="0"><code><i class="c">// Món Tới, bản đầu tiên: mỗi chỗ tự hỏi đang ở nước nào. Chạy: java Before.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Before</i> {
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+        <i class="t">System</i>.out.println(<i class="s">&quot;Đơn D-42 ở Bangkok:&quot;</i>);
+        <i class="t">System</i>.out.println(<i class="s">&quot;  &quot;</i> + <i class="t">Checkout</i>.askPayment(<i class="s">&quot;TH&quot;</i>, <i class="n">180</i>));
+        <i class="t">System</i>.out.println(<i class="s">&quot;  &quot;</i> + <i class="t">InvoicePrinter</i>.print(<i class="s">&quot;D-42&quot;</i>, <i class="n">2</i>, <i class="n">180</i>));
+    }
+}
+
+<i class="k">class</i> <i class="t">Checkout</i> {
+    <i class="k">static</i> <i class="t">String</i> askPayment(<i class="t">String</i> country, <i class="k">int</i> amount) {
+        <i class="k">if</i> (country.equals(<i class="s">&quot;TH&quot;</i>)) <i class="k">return</i> <i class="s">&quot;Quét PromptPay &quot;</i> + amount + <i class="s">&quot; THB&quot;</i>;   <i class="c">// mới thêm</i>
+        <i class="k">return</i> <i class="s">&quot;Quét VietQR &quot;</i> + amount + <i class="s">&quot;đ&quot;</i>;
+    }
+}
+
+<i class="k">class</i> <i class="t">InvoicePrinter</i> {
+    <i class="k">static</i> <i class="t">String</i> print(<i class="t">String</i> code, <i class="k">int</i> items, <i class="k">int</i> total) {
+        <i class="k">return</i> <i class="s">&quot;Hóa đơn &quot;</i> + code + <i class="s">&quot;: &quot;</i> + items + <i class="s">&quot; món, tổng &quot;</i> + total + <i class="s">&quot;đ&quot;</i>;
+    }
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Đơn D-42 ở Bangkok:
+  Quét PromptPay 180 THB
+  Hóa đơn D-42: 2 món, tổng 180đ</code></pre></figure>
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/11-abstract-factory/java">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

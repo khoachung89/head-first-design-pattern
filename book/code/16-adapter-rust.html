@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adapter: Bộ chuyển đổi, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Adapter design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../16-adapter.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 16</small><h1>Adapter<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/16-adapter-java.html">Java</a><a href="../code/16-adapter-csharp.html">C#</a><a href="../code/16-adapter-python.html">Python</a><a href="../code/16-adapter-typescript.html">TypeScript</a><a href="../code/16-adapter-go.html">Go</a><a href="../code/16-adapter-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/16-adapter/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: nối cổng thanh toán SaoPay bằng Adapter. Chạy: rustc main.rs &amp;&amp; ./main</i>
+
+<i class="c">/// Thư viện của SaoPay, giả lập. Món Tới không được sửa phần này.</i>
+<i class="k">mod</i> saopay {
+    #[derive(<i class="t">Default</i>)]
+    <i class="k">pub</i> <i class="k">struct</i> <i class="t">Client</i> {
+        paid: <i class="t">Vec</i>&lt;<i class="t">String</i>&gt;,
+    }
+
+    <i class="k">impl</i> <i class="t">Client</i> {
+        <i class="k">pub</i> <i class="k">fn</i> create_txn(&amp;<i class="k">mut</i> <i class="k">self</i>, reference: &amp;<i class="k">str</i>, amount: &amp;<i class="k">str</i>) -&gt; <i class="k">i32</i> {
+            <i class="c">// Thẻ thử chỉ có 500.000đ.</i>
+            <i class="k">let</i> enough = amount.parse::&lt;<i class="k">i64</i>&gt;().is_ok_and(|v| v &lt;= <i class="n">50_000_000</i>);
+            <i class="k">if</i> enough {
+                <i class="k">self</i>.paid.push(reference.to_string());
+            }
+            log(<i class="s">&quot;createTxn&quot;</i>, reference, amount, <i class="k">if</i> enough { <i class="n">0</i> } <i class="k">else</i> { <i class="n">51</i> })
+        }
+
+        <i class="k">pub</i> <i class="k">fn</i> reverse_txn(&amp;<i class="k">mut</i> <i class="k">self</i>, reference: &amp;<i class="k">str</i>, amount: &amp;<i class="k">str</i>) -&gt; <i class="k">i32</i> {
+            <i class="k">let</i> known = <i class="k">self</i>.paid.iter().any(|p| p == reference);
+            log(<i class="s">&quot;reverseTxn&quot;</i>, reference, amount, <i class="k">if</i> known { <i class="n">0</i> } <i class="k">else</i> { <i class="n">91</i> })
+        }
+    }
+
+    <i class="k">fn</i> log(name: &amp;<i class="k">str</i>, reference: &amp;<i class="k">str</i>, amount: &amp;<i class="k">str</i>, code: <i class="k">i32</i>) -&gt; <i class="k">i32</i> {
+        println!(<i class="s">&quot;  SaoPay {name}({reference}, \&quot;{amount}\&quot;) = {code}&quot;</i>);
+        code
+    }
+}
+
+<i class="k">enum</i> <i class="t">PayResult</i> {
+    <i class="t">Ok</i>,
+    <i class="t">NotEnough</i>,
+    <i class="t">Failed</i>,
+}
+
+<i class="c">/// Hợp đồng do Món Tới viết: tiền là số nguyên đồng, kết quả có tên rõ ràng.</i>
+<i class="k">trait</i> <i class="t">PaymentGateway</i> {
+    <i class="k">fn</i> charge(&amp;<i class="k">mut</i> <i class="k">self</i>, order: &amp;<i class="k">str</i>, amount: <i class="k">i64</i>) -&gt; <i class="t">PayResult</i>;
+    <i class="k">fn</i> refund(&amp;<i class="k">mut</i> <i class="k">self</i>, order: &amp;<i class="k">str</i>, amount: <i class="k">i64</i>) -&gt; <i class="t">PayResult</i>;
+}
+
+<i class="c">/// Trait là của Món Tới, nên gắn thẳng được lên kiểu của SaoPay, khỏi cần lớp bọc.</i>
+<i class="k">impl</i> <i class="t">PaymentGateway</i> <i class="k">for</i> saopay::<i class="t">Client</i> {
+    <i class="k">fn</i> charge(&amp;<i class="k">mut</i> <i class="k">self</i>, order: &amp;<i class="k">str</i>, amount: <i class="k">i64</i>) -&gt; <i class="t">PayResult</i> {
+        pay_result(<i class="k">self</i>.create_txn(order, &amp;money(amount)))
+    }
+    <i class="k">fn</i> refund(&amp;<i class="k">mut</i> <i class="k">self</i>, order: &amp;<i class="k">str</i>, amount: <i class="k">i64</i>) -&gt; <i class="t">PayResult</i> {
+        pay_result(<i class="k">self</i>.reverse_txn(order, &amp;money(amount)))
+    }
+}
+
+<i class="c">/// SaoPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết.</i>
+<i class="k">fn</i> money(amount: <i class="k">i64</i>) -&gt; <i class="t">String</i> {
+    (amount * <i class="n">100</i>).to_string()
+}
+
+<i class="k">fn</i> pay_result(code: <i class="k">i32</i>) -&gt; <i class="t">PayResult</i> {
+    <i class="k">match</i> code {
+        <i class="n">0</i> =&gt; <i class="t">PayResult</i>::<i class="t">Ok</i>,
+        <i class="n">51</i> =&gt; <i class="t">PayResult</i>::<i class="t">NotEnough</i>,
+        _ =&gt; <i class="t">PayResult</i>::<i class="t">Failed</i>, <i class="c">// mã lạ thì không bao giờ coi là thành công</i>
+    }
+}
+
+<i class="c">/// Tiền mặt do Món Tới tự viết, nên khớp hợp đồng ngay từ đầu.</i>
+<i class="k">struct</i> <i class="t">CashOnDelivery</i>;
+<i class="k">impl</i> <i class="t">PaymentGateway</i> <i class="k">for</i> <i class="t">CashOnDelivery</i> {
+    <i class="k">fn</i> charge(&amp;<i class="k">mut</i> <i class="k">self</i>, _: &amp;<i class="k">str</i>, _: <i class="k">i64</i>) -&gt; <i class="t">PayResult</i> {
+        <i class="t">PayResult</i>::<i class="t">Ok</i>
+    }
+    <i class="k">fn</i> refund(&amp;<i class="k">mut</i> <i class="k">self</i>, _: &amp;<i class="k">str</i>, _: <i class="k">i64</i>) -&gt; <i class="t">PayResult</i> {
+        <i class="t">PayResult</i>::<i class="t">Ok</i>
+    }
+}
+
+<i class="k">fn</i> show(what: &amp;<i class="k">str</i>, result: <i class="t">PayResult</i>) {
+    <i class="k">let</i> text = <i class="k">match</i> result {
+        <i class="t">PayResult</i>::<i class="t">Ok</i> =&gt; <i class="s">&quot;thành công&quot;</i>,
+        <i class="t">PayResult</i>::<i class="t">NotEnough</i> =&gt; <i class="s">&quot;không đủ tiền&quot;</i>,
+        <i class="t">PayResult</i>::<i class="t">Failed</i> =&gt; <i class="s">&quot;thất bại&quot;</i>,
+    };
+    println!(<i class="s">&quot;{what}: {text}&quot;</i>);
+}
+
+<i class="k">fn</i> main() {
+    <i class="k">let</i> <i class="k">mut</i> gateway: <i class="t">Box</i>&lt;<i class="k">dyn</i> <i class="t">PaymentGateway</i>&gt; = <i class="t">Box</i>::new(saopay::<i class="t">Client</i>::default());
+    show(<i class="s">&quot;Thu đơn A1&quot;</i>, gateway.charge(<i class="s">&quot;A1&quot;</i>, <i class="n">150_000</i>));
+    show(<i class="s">&quot;Thu đơn A2&quot;</i>, gateway.charge(<i class="s">&quot;A2&quot;</i>, <i class="n">900_000</i>));
+    show(<i class="s">&quot;Hoàn đơn A1&quot;</i>, gateway.refund(<i class="s">&quot;A1&quot;</i>, <i class="n">150_000</i>));
+    show(<i class="s">&quot;Hoàn đơn A9&quot;</i>, gateway.refund(<i class="s">&quot;A9&quot;</i>, <i class="n">80_000</i>));
+
+    gateway = <i class="t">Box</i>::new(<i class="t">CashOnDelivery</i>); <i class="c">// khớp sẵn hợp đồng, không cần adapter</i>
+    show(<i class="s">&quot;Thu đơn A3&quot;</i>, gateway.charge(<i class="s">&quot;A3&quot;</i>, <i class="n">60_000</i>));
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>SaoPay createTxn(A1, &quot;15000000&quot;) = 0
+Thu đơn A1: thành công
+  SaoPay createTxn(A2, &quot;90000000&quot;) = 51
+Thu đơn A2: không đủ tiền
+  SaoPay reverseTxn(A1, &quot;15000000&quot;) = 0
+Hoàn đơn A1: thành công
+  SaoPay reverseTxn(A9, &quot;8000000&quot;) = 91
+Hoàn đơn A9: thất bại
+Thu đơn A3: thành công</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/16-adapter/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

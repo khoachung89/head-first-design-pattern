@@ -1,0 +1,3 @@
+Đơn cũ, trước:  số 101, đã giao, 2 x Bún bò, tổng 110000đ
+Đơn mới:        số 101, đã giao, 5 x Bún bò, tổng 275000đ
+Đơn cũ, sau:    số 101, đã giao, 5 x Bún bò, tổng 275000đ

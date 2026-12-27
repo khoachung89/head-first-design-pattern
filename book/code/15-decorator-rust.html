@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decorator: Lớp bọc thêm việc, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Decorator design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../15-decorator.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 15</small><h1>Decorator<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/15-decorator-java.html">Java</a><a href="../code/15-decorator-csharp.html">C#</a><a href="../code/15-decorator-python.html">Python</a><a href="../code/15-decorator-typescript.html">TypeScript</a><a href="../code/15-decorator-go.html">Go</a><a href="../code/15-decorator-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/15-decorator/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: chồng ưu đãi lên giá bằng Decorator. Chạy: rustc main.rs &amp;&amp; ./main</i>
+
+<i class="c">/// Hợp đồng chung cho giá gốc và mọi lớp bọc.</i>
+<i class="k">trait</i> <i class="t">Price</i> {
+    <i class="k">fn</i> amount(&amp;<i class="k">self</i>) -&gt; <i class="k">i32</i>; <i class="c">// số tiền phải trả</i>
+    <i class="k">fn</i> note(&amp;<i class="k">self</i>) -&gt; <i class="t">String</i>; <i class="c">// giải thích cho khách vì sao ra số đó</i>
+}
+
+<i class="c">/// Giá gốc, nằm trong cùng. Không bọc ai cả.</i>
+<i class="k">struct</i> <i class="t">MenuPrice</i>(<i class="k">i32</i>);
+<i class="k">impl</i> <i class="t">Price</i> <i class="k">for</i> <i class="t">MenuPrice</i> {
+    <i class="k">fn</i> amount(&amp;<i class="k">self</i>) -&gt; <i class="k">i32</i> {
+        <i class="k">self</i>.<i class="n">0</i>
+    }
+    <i class="k">fn</i> note(&amp;<i class="k">self</i>) -&gt; <i class="t">String</i> {
+        <i class="s">&quot;Giá món&quot;</i>.to_string()
+    }
+}
+
+<i class="c">/// Giảm theo phần trăm của số tiền bên trong. Lớp bọc sở hữu thứ nó bọc.</i>
+<i class="k">struct</i> <i class="t">PercentOff</i>(<i class="t">Box</i>&lt;<i class="k">dyn</i> <i class="t">Price</i>&gt;, <i class="k">i32</i>);
+<i class="k">impl</i> <i class="t">Price</i> <i class="k">for</i> <i class="t">PercentOff</i> {
+    <i class="k">fn</i> amount(&amp;<i class="k">self</i>) -&gt; <i class="k">i32</i> {
+        <i class="k">self</i>.<i class="n">0</i>.amount() * (<i class="n">100</i> - <i class="k">self</i>.<i class="n">1</i>) / <i class="n">100</i>
+    }
+    <i class="k">fn</i> note(&amp;<i class="k">self</i>) -&gt; <i class="t">String</i> {
+        format!(<i class="s">&quot;{}, giảm {}%&quot;</i>, <i class="k">self</i>.<i class="n">0</i>.note(), <i class="k">self</i>.<i class="n">1</i>)
+    }
+}
+
+<i class="c">/// Trừ một số tiền cố định, không bao giờ xuống dưới 0.</i>
+<i class="k">struct</i> <i class="t">AmountOff</i>(<i class="t">Box</i>&lt;<i class="k">dyn</i> <i class="t">Price</i>&gt;, <i class="k">i32</i>);
+<i class="k">impl</i> <i class="t">Price</i> <i class="k">for</i> <i class="t">AmountOff</i> {
+    <i class="k">fn</i> amount(&amp;<i class="k">self</i>) -&gt; <i class="k">i32</i> {
+        (<i class="k">self</i>.<i class="n">0</i>.amount() - <i class="k">self</i>.<i class="n">1</i>).max(<i class="n">0</i>)
+    }
+    <i class="k">fn</i> note(&amp;<i class="k">self</i>) -&gt; <i class="t">String</i> {
+        format!(<i class="s">&quot;{}, trừ {}đ&quot;</i>, <i class="k">self</i>.<i class="n">0</i>.note(), <i class="k">self</i>.<i class="n">1</i>)
+    }
+}
+
+<i class="c">/// Cộng phí dịch vụ.</i>
+<i class="k">struct</i> <i class="t">ServiceFee</i>(<i class="t">Box</i>&lt;<i class="k">dyn</i> <i class="t">Price</i>&gt;, <i class="k">i32</i>);
+<i class="k">impl</i> <i class="t">Price</i> <i class="k">for</i> <i class="t">ServiceFee</i> {
+    <i class="k">fn</i> amount(&amp;<i class="k">self</i>) -&gt; <i class="k">i32</i> {
+        <i class="k">self</i>.<i class="n">0</i>.amount() + <i class="k">self</i>.<i class="n">1</i>
+    }
+    <i class="k">fn</i> note(&amp;<i class="k">self</i>) -&gt; <i class="t">String</i> {
+        format!(<i class="s">&quot;{}, phí dịch vụ {}đ&quot;</i>, <i class="k">self</i>.<i class="n">0</i>.note(), <i class="k">self</i>.<i class="n">1</i>)
+    }
+}
+
+<i class="k">fn</i> show(p: &amp;<i class="k">dyn</i> <i class="t">Price</i>) {
+    println!(<i class="s">&quot;{}: {}đ&quot;</i>, p.note(), p.amount());
+}
+
+<i class="k">fn</i> menu() -&gt; <i class="t">Box</i>&lt;<i class="k">dyn</i> <i class="t">Price</i>&gt; {
+    <i class="t">Box</i>::new(<i class="t">MenuPrice</i>(<i class="n">200_000</i>))
+}
+
+<i class="k">fn</i> main() {
+    show(&amp;*menu());
+
+    <i class="c">// Cùng hai ưu đãi, khác thứ tự bọc. Lớp trong cùng được tính trước.</i>
+    show(&amp;<i class="t">AmountOff</i>(<i class="t">Box</i>::new(<i class="t">PercentOff</i>(menu(), <i class="n">10</i>)), <i class="n">20_000</i>));
+    show(&amp;<i class="t">PercentOff</i>(<i class="t">Box</i>::new(<i class="t">AmountOff</i>(menu(), <i class="n">20_000</i>)), <i class="n">10</i>));
+
+    <i class="c">// Hai phiếu là hai lớp bọc cùng loại, thêm phí dịch vụ ở ngoài cùng.</i>
+    <i class="k">let</i> <i class="k">mut</i> price = menu();
+    <i class="k">for</i> voucher <i class="k">in</i> [<i class="n">20_000</i>, <i class="n">10_000</i>] {
+        price = <i class="t">Box</i>::new(<i class="t">AmountOff</i>(price, voucher));
+    }
+    show(&amp;<i class="t">ServiceFee</i>(price, <i class="n">5_000</i>));
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Giá món: 200000đ
+Giá món, giảm 10%, trừ 20000đ: 160000đ
+Giá món, trừ 20000đ, giảm 10%: 162000đ
+Giá món, trừ 20000đ, trừ 10000đ, phí dịch vụ 5000đ: 175000đ</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/15-decorator/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

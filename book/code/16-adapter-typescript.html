@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adapter: Bộ chuyển đổi, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Adapter design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../16-adapter.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 16</small><h1>Adapter<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/16-adapter-java.html">Java</a><a href="../code/16-adapter-csharp.html">C#</a><a href="../code/16-adapter-python.html">Python</a><a href="../code/16-adapter-typescript.html" aria-current="page">TypeScript</a><a href="../code/16-adapter-go.html">Go</a><a href="../code/16-adapter-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/16-adapter/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: nối cổng thanh toán SaoPay bằng Adapter. Chạy: node main.ts</i>
+
+<i class="k">type</i> <i class="t">PayResult</i> = <i class="s">'thành công'</i> | <i class="s">'không đủ tiền'</i> | <i class="s">'thất bại'</i>
+
+<i class="c">// Hợp đồng do Món Tới viết: tiền là số nguyên đồng, kết quả có tên rõ ràng.</i>
+<i class="k">interface</i> <i class="t">PaymentGateway</i> {
+  charge(order: <i class="k">string</i>, amount: <i class="k">number</i>): <i class="t">PayResult</i>
+  refund(order: <i class="k">string</i>, amount: <i class="k">number</i>): <i class="t">PayResult</i>
+}
+
+<i class="c">// Thư viện của SaoPay, giả lập. Món Tới không được sửa file này.</i>
+<i class="k">class</i> <i class="t">SaoPayClient</i> {
+  <i class="k">private</i> <i class="k">readonly</i> paid = <i class="k">new</i> <i class="t">Set</i>&lt;<i class="k">string</i>&gt;()
+
+  createTxn(ref: <i class="k">string</i>, amount: <i class="k">string</i>): <i class="k">number</i> {
+    <i class="k">const</i> code = <i class="t">Number</i>(amount) &gt; <i class="n">50_000_000</i> ? <i class="n">51</i> : <i class="n">0</i> <i class="c">// thẻ thử chỉ có 500.000đ</i>
+    <i class="k">if</i> (code === <i class="n">0</i>) <i class="k">this</i>.paid.add(ref)
+    <i class="k">return</i> <i class="k">this</i>.log(<i class="s">'createTxn'</i>, ref, amount, code)
+  }
+
+  reverseTxn(ref: <i class="k">string</i>, amount: <i class="k">string</i>): <i class="k">number</i> {
+    <i class="k">return</i> <i class="k">this</i>.log(<i class="s">'reverseTxn'</i>, ref, amount, <i class="k">this</i>.paid.has(ref) ? <i class="n">0</i> : <i class="n">91</i>)
+  }
+
+  <i class="k">private</i> log(name: <i class="k">string</i>, ref: <i class="k">string</i>, amount: <i class="k">string</i>, code: <i class="k">number</i>): <i class="k">number</i> {
+    console.log(<i class="s">`  SaoPay ${name}(${ref}, &quot;${amount}&quot;) = ${code}`</i>)
+    <i class="k">return</i> code
+  }
+}
+
+<i class="c">// Một hàm nhận thứ lệch hình dạng, trả về đúng hợp đồng.</i>
+<i class="k">function</i> adaptSaoPay(client: <i class="t">SaoPayClient</i>): <i class="t">PaymentGateway</i> {
+  <i class="c">// SaoPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết.</i>
+  <i class="k">const</i> money = (amount: <i class="k">number</i>) =&gt; <i class="t">String</i>(amount * <i class="n">100</i>)
+
+  <i class="k">const</i> result = (code: <i class="k">number</i>): <i class="t">PayResult</i> =&gt; {
+    <i class="k">if</i> (code === <i class="n">0</i>) <i class="k">return</i> <i class="s">'thành công'</i>
+    <i class="k">if</i> (code === <i class="n">51</i>) <i class="k">return</i> <i class="s">'không đủ tiền'</i>
+    <i class="k">return</i> <i class="s">'thất bại'</i> <i class="c">// mã lạ thì không bao giờ coi là thành công</i>
+  }
+
+  <i class="k">return</i> {
+    charge: (order, amount) =&gt; result(client.createTxn(order, money(amount))),
+    refund: (order, amount) =&gt; result(client.reverseTxn(order, money(amount))),
+  }
+}
+
+<i class="c">// Tiền mặt do Món Tới tự viết, nên khớp hợp đồng ngay từ đầu.</i>
+<i class="k">const</i> cashOnDelivery: <i class="t">PaymentGateway</i> = {
+  charge: () =&gt; <i class="s">'thành công'</i>,
+  refund: () =&gt; <i class="s">'thành công'</i>,
+}
+
+<i class="k">function</i> print(what: <i class="k">string</i>, result: <i class="t">PayResult</i>): <i class="k">void</i> {
+  console.log(<i class="s">`${what}: ${result}`</i>)
+}
+
+<i class="k">let</i> gateway = adaptSaoPay(<i class="k">new</i> <i class="t">SaoPayClient</i>())
+print(<i class="s">'Thu đơn A1'</i>, gateway.charge(<i class="s">'A1'</i>, <i class="n">150_000</i>))
+print(<i class="s">'Thu đơn A2'</i>, gateway.charge(<i class="s">'A2'</i>, <i class="n">900_000</i>))
+print(<i class="s">'Hoàn đơn A1'</i>, gateway.refund(<i class="s">'A1'</i>, <i class="n">150_000</i>))
+print(<i class="s">'Hoàn đơn A9'</i>, gateway.refund(<i class="s">'A9'</i>, <i class="n">80_000</i>))
+
+gateway = cashOnDelivery <i class="c">// khớp sẵn hợp đồng, không cần adapter</i>
+print(<i class="s">'Thu đơn A3'</i>, gateway.charge(<i class="s">'A3'</i>, <i class="n">60_000</i>))</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>SaoPay createTxn(A1, &quot;15000000&quot;) = 0
+Thu đơn A1: thành công
+  SaoPay createTxn(A2, &quot;90000000&quot;) = 51
+Thu đơn A2: không đủ tiền
+  SaoPay reverseTxn(A1, &quot;15000000&quot;) = 0
+Hoàn đơn A1: thành công
+  SaoPay reverseTxn(A9, &quot;8000000&quot;) = 91
+Hoàn đơn A9: thất bại
+Thu đơn A3: thành công</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/16-adapter/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

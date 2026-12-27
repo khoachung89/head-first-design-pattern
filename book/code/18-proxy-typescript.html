@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proxy: Người đại diện, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Proxy design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../18-proxy.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 18</small><h1>Proxy<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/18-proxy-java.html">Java</a><a href="../code/18-proxy-csharp.html">C#</a><a href="../code/18-proxy-python.html">Python</a><a href="../code/18-proxy-typescript.html" aria-current="page">TypeScript</a><a href="../code/18-proxy-go.html">Go</a><a href="../code/18-proxy-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/18-proxy/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: ba kiểu Proxy cho ảnh món và doanh thu. Chạy: node main.ts</i>
+
+<i class="k">interface</i> <i class="t">Photo</i> {
+  show(): <i class="k">void</i>
+}
+
+<i class="c">// Ảnh thật. Tạo ra là phải tải, nên tốn.</i>
+<i class="k">class</i> <i class="t">RealPhoto</i> <i class="k">implements</i> <i class="t">Photo</i> {
+  <i class="k">private</i> <i class="k">readonly</i> dish: <i class="k">string</i>
+
+  <i class="k">constructor</i>(dish: <i class="k">string</i>) {
+    <i class="k">this</i>.dish = dish
+    console.log(<i class="s">`  tải ảnh ${dish}`</i>)
+  }
+
+  show(): <i class="k">void</i> {
+    console.log(<i class="s">`  hiện ảnh ${this.dish}`</i>)
+  }
+}
+
+<i class="c">// Đứng thay ảnh thật, tới lúc có người xem mới tải.</i>
+<i class="k">class</i> <i class="t">LazyPhoto</i> <i class="k">implements</i> <i class="t">Photo</i> {
+  <i class="k">private</i> <i class="k">readonly</i> dish: <i class="k">string</i>
+  <i class="k">private</i> real?: <i class="t">RealPhoto</i>
+
+  <i class="k">constructor</i>(dish: <i class="k">string</i>) {
+    <i class="k">this</i>.dish = dish
+  }
+
+  show(): <i class="k">void</i> {
+    <i class="k">this</i>.real ??= <i class="k">new</i> <i class="t">RealPhoto</i>(<i class="k">this</i>.dish)
+    <i class="k">this</i>.real.show()
+  }
+}
+
+<i class="k">interface</i> <i class="t">Revenue</i> {
+  <i class="k">of</i>(month: <i class="k">number</i>): <i class="k">number</i>
+}
+
+<i class="c">// Đối tượng thật: cộng sổ mỗi lần được hỏi.</i>
+<i class="k">const</i> revenueTable: <i class="t">Revenue</i> = {
+  <i class="k">of</i>(month) {
+    console.log(<i class="s">`  cộng sổ tháng ${month}`</i>)
+    <i class="k">return</i> <i class="n">84_000_000</i>
+  },
+}
+
+<i class="c">// Đã hỏi tháng nào thì nhớ tháng đó.</i>
+<i class="k">function</i> cached(real: <i class="t">Revenue</i>): <i class="t">Revenue</i> {
+  <i class="k">const</i> known = <i class="k">new</i> <i class="t">Map</i>&lt;<i class="k">number</i>, <i class="k">number</i>&gt;()
+  <i class="k">return</i> {
+    <i class="k">of</i>(month) {
+      <i class="k">const</i> amount = known.<i class="k">get</i>(month) ?? real.<i class="k">of</i>(month)
+      known.<i class="k">set</i>(month, amount)
+      <i class="k">return</i> amount
+    },
+  }
+}
+
+<i class="c">// Proxy có sẵn của JavaScript: chặn mọi lần đọc thuộc tính, nên không cần biết kiểu.</i>
+<i class="k">function</i> guarded&lt;<i class="t">T</i> <i class="k">extends</i> object&gt;(real: <i class="t">T</i>, role: <i class="k">string</i>): <i class="t">T</i> {
+  <i class="k">return</i> <i class="k">new</i> <i class="t">Proxy</i>(real, {
+    <i class="k">get</i>(target, name) {
+      <i class="k">if</i> (role !== <i class="s">'chủ quán'</i>) <i class="k">throw</i> <i class="k">new</i> <i class="t">Error</i>(<i class="s">'không có quyền'</i>)
+      <i class="k">return</i> <i class="t">Reflect</i>.<i class="k">get</i>(target, name)
+    },
+  })
+}
+
+<i class="k">function</i> print(who: <i class="k">string</i>, revenue: <i class="t">Revenue</i>): <i class="k">void</i> {
+  <i class="k">try</i> {
+    console.log(<i class="s">`${who} xem tháng 5: ${revenue.of(5)}đ`</i>)
+  } <i class="k">catch</i> (e) {
+    console.log(<i class="s">`${who} xem tháng 5: ${(e as Error).message}`</i>)
+  }
+}
+
+console.log(<i class="s">'Khách mở thực đơn ba món'</i>)
+<i class="k">const</i> menu: <i class="t">Photo</i>[] = [<i class="k">new</i> <i class="t">LazyPhoto</i>(<i class="s">'cơm tấm'</i>), <i class="k">new</i> <i class="t">LazyPhoto</i>(<i class="s">'bún bò'</i>), <i class="k">new</i> <i class="t">LazyPhoto</i>(<i class="s">'chè'</i>)]
+console.log(<i class="s">'Khách bấm vào bún bò, hai lần'</i>)
+menu[<i class="n">1</i>].show()
+menu[<i class="n">1</i>].show()
+
+<i class="k">const</i> shared = cached(revenueTable) <i class="c">// cả hai người dùng chung</i>
+print(<i class="s">'chủ quán'</i>, guarded(shared, <i class="s">'chủ quán'</i>))
+print(<i class="s">'chủ quán'</i>, guarded(shared, <i class="s">'chủ quán'</i>))
+print(<i class="s">'tài xế'</i>, guarded(shared, <i class="s">'tài xế'</i>))</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách mở thực đơn ba món
+Khách bấm vào bún bò, hai lần
+  tải ảnh bún bò
+  hiện ảnh bún bò
+  hiện ảnh bún bò
+  cộng sổ tháng 5
+chủ quán xem tháng 5: 84000000đ
+chủ quán xem tháng 5: 84000000đ
+tài xế xem tháng 5: không có quyền</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/18-proxy/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

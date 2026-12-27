@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observer: Người quan sát, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Observer design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p2">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../07-observer.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 2 · Chương 7</small><h1>Observer<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/07-observer-java.html">Java</a><a href="../code/07-observer-csharp.html">C#</a><a href="../code/07-observer-python.html">Python</a><a href="../code/07-observer-typescript.html">TypeScript</a><a href="../code/07-observer-go.html">Go</a><a href="../code/07-observer-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/07-observer/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: báo tin đổi trạng thái đơn bằng Observer. Chạy: rustc main.rs &amp;&amp; ./main</i>
+<i class="k">use</i> std::cell::<i class="t">Cell</i>;
+<i class="k">use</i> std::rc::{<i class="t">Rc</i>, <i class="t">Weak</i>};
+
+<i class="c">/// Tin báo mang đủ dữ liệu, nên người nghe không cần giữ hay hỏi lại đơn hàng.</i>
+<i class="k">struct</i> <i class="t">StatusChanged</i>&lt;'a&gt; {
+    status: &amp;'a <i class="k">str</i>,
+    total: <i class="k">i32</i>,
+}
+
+<i class="k">trait</i> <i class="t">StatusListener</i> {
+    <i class="k">fn</i> on_change(&amp;<i class="k">self</i>, event: &amp;<i class="t">StatusChanged</i>) -&gt; <i class="t">Result</i>&lt;(), <i class="t">String</i>&gt;;
+}
+
+<i class="k">struct</i> <i class="t">Order</i> {
+    code: &amp;'static <i class="k">str</i>,
+    total: <i class="k">i32</i>,
+    status: <i class="t">String</i>,
+    listeners: <i class="t">Vec</i>&lt;<i class="t">Weak</i>&lt;<i class="k">dyn</i> <i class="t">StatusListener</i>&gt;&gt;, <i class="c">// tham chiếu yếu: không giữ người nghe sống</i>
+}
+
+<i class="k">impl</i> <i class="t">Order</i> {
+    <i class="k">fn</i> subscribe&lt;<i class="t">L</i>: <i class="t">StatusListener</i> + 'static&gt;(&amp;<i class="k">mut</i> <i class="k">self</i>, listener: &amp;<i class="t">Rc</i>&lt;<i class="t">L</i>&gt;) {
+        <i class="k">let</i> weak = <i class="t">Rc</i>::downgrade(listener);
+        <i class="k">self</i>.listeners.push(weak);
+    }
+
+    <i class="k">fn</i> set_status(&amp;<i class="k">mut</i> <i class="k">self</i>, status: &amp;<i class="k">str</i>) {
+        <i class="k">if</i> status == <i class="k">self</i>.status {
+            <i class="k">return</i>; <i class="c">// không có gì mới thì im lặng</i>
+        }
+        <i class="k">self</i>.status = status.to_string();
+        println!(<i class="s">&quot;{}: {status}&quot;</i>, <i class="k">self</i>.code);
+
+        <i class="k">self</i>.listeners.retain(|l| l.strong_count() &gt; <i class="n">0</i>); <i class="c">// dọn những người đã đi</i>
+        <i class="k">let</i> event = <i class="t">StatusChanged</i> { status, total: <i class="k">self</i>.total };
+        <i class="k">for</i> listener <i class="k">in</i> <i class="k">self</i>.listeners.iter().filter_map(<i class="t">Weak</i>::upgrade) {
+            <i class="k">if</i> <i class="k">let</i> <i class="t">Err</i>(why) = listener.on_change(&amp;event) {
+                println!(<i class="s">&quot;  Ghi lỗi: {why}&quot;</i>); <i class="c">// một người hỏng, người khác vẫn nghe</i>
+            }
+        }
+    }
+}
+
+<i class="k">struct</i> <i class="t">CustomerApp</i> {
+    online: <i class="t">Cell</i>&lt;<i class="k">bool</i>&gt;, <i class="c">// Cell cho phép đổi giá trị dù nhiều nơi cùng giữ</i>
+}
+<i class="k">impl</i> <i class="t">StatusListener</i> <i class="k">for</i> <i class="t">CustomerApp</i> {
+    <i class="k">fn</i> on_change(&amp;<i class="k">self</i>, event: &amp;<i class="t">StatusChanged</i>) -&gt; <i class="t">Result</i>&lt;(), <i class="t">String</i>&gt; {
+        <i class="k">if</i> !<i class="k">self</i>.online.get() {
+            <i class="k">return</i> <i class="t">Err</i>(<i class="s">&quot;app khách mất kết nối&quot;</i>.to_string());
+        }
+        println!(<i class="s">&quot;  App khách: {}&quot;</i>, event.status);
+        <i class="t">Ok</i>(())
+    }
+}
+
+<i class="k">struct</i> <i class="t">KitchenScreen</i>;
+<i class="k">impl</i> <i class="t">StatusListener</i> <i class="k">for</i> <i class="t">KitchenScreen</i> {
+    <i class="k">fn</i> on_change(&amp;<i class="k">self</i>, event: &amp;<i class="t">StatusChanged</i>) -&gt; <i class="t">Result</i>&lt;(), <i class="t">String</i>&gt; {
+        println!(<i class="s">&quot;  Màn hình bếp: {}&quot;</i>, event.status);
+        <i class="t">Ok</i>(())
+    }
+}
+
+<i class="c">/// Mỗi 10.000đ được 1 điểm, chỉ cộng khi đơn hoàn tất.</i>
+<i class="k">struct</i> <i class="t">LoyaltyPoints</i> {
+    total: <i class="t">Cell</i>&lt;<i class="k">i32</i>&gt;,
+}
+<i class="k">impl</i> <i class="t">StatusListener</i> <i class="k">for</i> <i class="t">LoyaltyPoints</i> {
+    <i class="k">fn</i> on_change(&amp;<i class="k">self</i>, event: &amp;<i class="t">StatusChanged</i>) -&gt; <i class="t">Result</i>&lt;(), <i class="t">String</i>&gt; {
+        <i class="k">if</i> event.status == <i class="s">&quot;hoàn tất&quot;</i> {
+            <i class="k">let</i> earned = event.total / <i class="n">10_000</i>;
+            <i class="k">self</i>.total.set(<i class="k">self</i>.total.get() + earned);
+            println!(<i class="s">&quot;  Điểm thưởng: +{earned}&quot;</i>);
+        }
+        <i class="t">Ok</i>(())
+    }
+}
+
+<i class="k">fn</i> main() {
+    <i class="k">let</i> <i class="k">mut</i> order =
+        <i class="t">Order</i> { code: <i class="s">&quot;DH01&quot;</i>, total: <i class="n">120_000</i>, status: <i class="s">&quot;mới&quot;</i>.into(), listeners: vec![] };
+    <i class="k">let</i> app = <i class="t">Rc</i>::new(<i class="t">CustomerApp</i> { online: <i class="t">Cell</i>::new(<i class="k">true</i>) });
+    <i class="k">let</i> kitchen = <i class="t">Rc</i>::new(<i class="t">KitchenScreen</i>);
+    <i class="k">let</i> points = <i class="t">Rc</i>::new(<i class="t">LoyaltyPoints</i> { total: <i class="t">Cell</i>::new(<i class="n">0</i>) });
+
+    order.subscribe(&amp;app);
+    order.subscribe(&amp;kitchen);
+    order.subscribe(&amp;points);
+
+    order.set_status(<i class="s">&quot;đang nấu&quot;</i>);
+    order.set_status(<i class="s">&quot;đang giao&quot;</i>);
+
+    println!(<i class="s">&quot;Bếp xong việc, thôi nghe&quot;</i>);
+    drop(kitchen); <i class="c">// không còn ai giữ màn hình bếp, đơn tự gạch tên nó</i>
+
+    app.online.set(<i class="k">false</i>); <i class="c">// điện thoại khách mất mạng</i>
+    order.set_status(<i class="s">&quot;hoàn tất&quot;</i>);
+    println!(<i class="s">&quot;Tổng điểm: {}&quot;</i>, points.total.get());
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>DH01: đang nấu
+  App khách: đang nấu
+  Màn hình bếp: đang nấu
+DH01: đang giao
+  App khách: đang giao
+  Màn hình bếp: đang giao
+Bếp xong việc, thôi nghe
+DH01: hoàn tất
+  Ghi lỗi: app khách mất kết nối
+  Điểm thưởng: +12
+Tổng điểm: 12</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/07-observer/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

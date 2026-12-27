@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Singleton: Đối tượng duy nhất, Java · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Singleton design pattern in Java, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../14-singleton.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 14</small><h1>Singleton<span>Java</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/14-singleton-java.html" aria-current="page">Java</a><a href="../code/14-singleton-csharp.html">C#</a><a href="../code/14-singleton-python.html">Python</a><a href="../code/14-singleton-typescript.html">TypeScript</a><a href="../code/14-singleton-go.html">Go</a><a href="../code/14-singleton-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần JDK 21 trở lên. Trong thư mục <code>chapters/14-singleton/java</code>, chạy <code>java Main.java</code>.</p>
+<figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">import</i> java.util.<i class="t">Set</i>;
+<i class="k">import</i> java.util.concurrent.<i class="t">ConcurrentHashMap</i>;
+<i class="k">import</i> java.util.concurrent.atomic.<i class="t">AtomicInteger</i>;
+
+<i class="c">// Món Tới: bộ đếm số đơn và cấu hình, mỗi thứ một bản duy nhất. Chạy: java Main.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Main</i> {
+    <i class="k">static</i> <i class="k">final</i> <i class="t">AtomicInteger</i> countersMade = <i class="k">new</i> <i class="t">AtomicInteger</i>();
+    <i class="k">static</i> <i class="k">final</i> <i class="t">AtomicInteger</i> configReads = <i class="k">new</i> <i class="t">AtomicInteger</i>();
+
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) <i class="k">throws</i> <i class="t">InterruptedException</i> {
+        <i class="t">Set</i>&lt;<i class="t">Integer</i>&gt; numbers = <i class="t">ConcurrentHashMap</i>.newKeySet();
+        <i class="t">Thread</i>[] places = <i class="k">new</i> <i class="t">Thread</i>[<i class="n">4</i>];        <i class="c">// app, web, tổng đài, quầy</i>
+        <i class="k">for</i> (<i class="k">int</i> i = <i class="n">0</i>; i &lt; places.length; i++) {
+            places[i] = <i class="k">new</i> <i class="t">Thread</i>(() -&gt; {
+                <i class="t">AppConfig</i>.get();
+                <i class="k">for</i> (<i class="k">int</i> k = <i class="n">0</i>; k &lt; <i class="n">250</i>; k++) numbers.add(<i class="t">OrderNumbers</i>.get().next());
+            });
+            places[i].start();
+        }
+        <i class="k">for</i> (<i class="t">Thread</i> t : places) t.join();
+
+        <i class="t">System</i>.out.println(<i class="s">&quot;Số bộ đếm đã tạo: &quot;</i> + countersMade);
+        <i class="t">System</i>.out.println(<i class="s">&quot;4 nơi nhận đơn lấy 1000 số, khác nhau: &quot;</i> + numbers.size());
+        <i class="k">int</i> openHour = <i class="t">AppConfig</i>.get().openHour;
+        <i class="t">System</i>.out.println(<i class="s">&quot;Cấu hình đọc &quot;</i> + configReads + <i class="s">&quot; lần, mở cửa lúc &quot;</i>
+                + openHour + <i class="s">&quot; giờ&quot;</i>);
+
+        <i class="t">Checkout</i> real = <i class="k">new</i> <i class="t">Checkout</i>(<i class="t">OrderNumbers</i>.get());   <i class="c">// chỉ một nơi biết tới get()</i>
+        <i class="t">System</i>.out.println(<i class="s">&quot;Đơn của khách: &quot;</i> + real.placeOrder());
+
+        <i class="t">Checkout</i> test = <i class="k">new</i> <i class="t">Checkout</i>(() -&gt; <i class="n">7</i>);              <i class="c">// kiểm thử: đưa số giả vào</i>
+        <i class="t">System</i>.out.println(<i class="s">&quot;Đơn trong bài kiểm thử: &quot;</i> + test.placeOrder());
+    }
+}
+
+<i class="k">interface</i> <i class="t">NumberSource</i> {
+    <i class="k">int</i> next();
+}
+
+<i class="k">class</i> <i class="t">Checkout</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">NumberSource</i> numbers;         <i class="c">// nhìn vào đây là biết lớp này cần gì</i>
+    <i class="t">Checkout</i>(<i class="t">NumberSource</i> numbers) { <i class="k">this</i>.numbers = numbers; }
+    <i class="t">String</i> placeOrder() { <i class="k">return</i> <i class="s">&quot;số &quot;</i> + numbers.next(); }
+}
+
+<i class="k">class</i> <i class="t">OrderNumbers</i> <i class="k">implements</i> <i class="t">NumberSource</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">AtomicInteger</i> last = <i class="k">new</i> <i class="t">AtomicInteger</i>(<i class="n">1000</i>);
+
+    <i class="k">private</i> <i class="t">OrderNumbers</i>() { <i class="t">Main</i>.countersMade.incrementAndGet(); }
+
+    <i class="c">/** Java chỉ khởi tạo lớp này khi get() đụng tới nó, và chỉ một luồng được làm. */</i>
+    <i class="k">private</i> <i class="k">static</i> <i class="k">class</i> <i class="t">Holder</i> {
+        <i class="k">static</i> <i class="k">final</i> <i class="t">OrderNumbers</i> <i class="t">INSTANCE</i> = <i class="k">new</i> <i class="t">OrderNumbers</i>();
+    }
+
+    <i class="k">static</i> <i class="t">OrderNumbers</i> get() { <i class="k">return</i> <i class="t">Holder</i>.<i class="t">INSTANCE</i>; }
+
+    <i class="c">/** Một đối tượng duy nhất vẫn bị nhiều luồng gọi cùng lúc, nên hàm này phải tự an toàn. */</i>
+    <i class="k">public</i> <i class="k">int</i> next() { <i class="k">return</i> last.incrementAndGet(); }
+}
+
+<i class="k">class</i> <i class="t">AppConfig</i> {
+    <i class="k">private</i> <i class="k">static</i> <i class="k">volatile</i> <i class="t">AppConfig</i> instance;     <i class="c">// thiếu volatile là sai</i>
+    <i class="k">int</i> openHour;                                   <i class="c">// không final, vì sau này còn nạp lại</i>
+
+    <i class="k">private</i> <i class="t">AppConfig</i>() {
+        <i class="t">Main</i>.configReads.incrementAndGet();
+        openHour = <i class="n">7</i>;                               <i class="c">// thật ra thì đọc từ file</i>
+    }
+
+    <i class="k">static</i> <i class="t">AppConfig</i> get() {
+        <i class="t">AppConfig</i> seen = instance;                  <i class="c">// lần xem thứ nhất, không khóa</i>
+        <i class="k">if</i> (seen == <i class="k">null</i>) {
+            <i class="k">synchronized</i> (<i class="t">AppConfig</i>.<i class="k">class</i>) {
+                seen = instance;                    <i class="c">// lần xem thứ hai, đã giữ khóa</i>
+                <i class="k">if</i> (seen == <i class="k">null</i>) {
+                    seen = <i class="k">new</i> <i class="t">AppConfig</i>();         <i class="c">// dựng xong hẳn</i>
+                    instance = seen;                <i class="c">// rồi mới cho luồng khác thấy</i>
+                }
+            }
+        }
+        <i class="k">return</i> seen;
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Số bộ đếm đã tạo: 1
+4 nơi nhận đơn lấy 1000 số, khác nhau: 1000
+Cấu hình đọc 1 lần, mở cửa lúc 7 giờ
+Đơn của khách: số 2001
+Đơn trong bài kiểm thử: số 7</code></pre></figure>
+<h2>Bản đầu tiên, trước khi dùng mẫu</h2><figure class="code"><figcaption>Before.java</figcaption><pre tabindex="0"><code><i class="k">import</i> java.util.concurrent.<i class="t">CyclicBarrier</i>;
+<i class="k">import</i> java.util.concurrent.atomic.<i class="t">AtomicInteger</i>;
+
+<i class="c">// Món Tới, bản đầu tiên: tạo bộ đếm ở lần gọi đầu, không khóa. Chạy: java Before.java</i>
+<i class="k">public</i> <i class="k">class</i> <i class="t">Before</i> {
+    <i class="k">static</i> <i class="k">int</i> fromApp, fromDesk;
+
+    <i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) <i class="k">throws</i> <i class="t">InterruptedException</i> {
+        <i class="t">Thread</i> app = <i class="k">new</i> <i class="t">Thread</i>(() -&gt; fromApp = <i class="t">OrderNumbers</i>.get().next());
+        <i class="t">Thread</i> desk = <i class="k">new</i> <i class="t">Thread</i>(() -&gt; fromDesk = <i class="t">OrderNumbers</i>.get().next());
+        app.start();
+        desk.start();
+        app.join();                             <i class="c">// chờ cả hai xong rồi mới in</i>
+        desk.join();
+        <i class="t">System</i>.out.println(<i class="s">&quot;Khách đặt qua app: đơn số &quot;</i> + fromApp);
+        <i class="t">System</i>.out.println(<i class="s">&quot;Khách gọi tổng đài: đơn số &quot;</i> + fromDesk);
+        <i class="t">System</i>.out.println(<i class="s">&quot;Số bộ đếm đã tạo: &quot;</i> + <i class="t">OrderNumbers</i>.created);
+    }
+}
+
+<i class="k">class</i> <i class="t">OrderNumbers</i> {
+    <i class="k">static</i> <i class="k">final</i> <i class="t">AtomicInteger</i> created = <i class="k">new</i> <i class="t">AtomicInteger</i>();
+    <i class="k">private</i> <i class="k">static</i> <i class="t">OrderNumbers</i> instance;
+    <i class="k">private</i> <i class="k">int</i> last;
+
+    <i class="k">private</i> <i class="t">OrderNumbers</i>() {                    <i class="c">// private: bên ngoài không new được</i>
+        created.incrementAndGet();
+        last = <i class="t">Database</i>.lastNumber();
+    }
+
+    <i class="k">static</i> <i class="t">OrderNumbers</i> get() {
+        <i class="k">if</i> (instance != <i class="k">null</i>) <i class="k">return</i> instance;  <i class="c">// đã có thì dùng lại</i>
+        <i class="t">OrderNumbers</i> fresh = <i class="k">new</i> <i class="t">OrderNumbers</i>();
+        instance = fresh;
+        <i class="k">return</i> fresh;
+    }
+
+    <i class="k">int</i> next() { <i class="k">return</i> ++last; }
+}
+
+<i class="c">/** Đọc cơ sở dữ liệu mất thời gian, đủ để luồng thứ hai chen vào. */</i>
+<i class="k">class</i> <i class="t">Database</i> {
+    <i class="k">private</i> <i class="k">static</i> <i class="k">final</i> <i class="t">CyclicBarrier</i> bothInside = <i class="k">new</i> <i class="t">CyclicBarrier</i>(<i class="n">2</i>);
+
+    <i class="k">static</i> <i class="k">int</i> lastNumber() {
+        <i class="k">try</i> {
+            bothInside.await();     <i class="c">// ép hai luồng gặp nhau ở đây, để lần chạy nào cũng thấy lỗi</i>
+        } <i class="k">catch</i> (<i class="t">Exception</i> e) {
+            <i class="k">throw</i> <i class="k">new</i> <i class="t">IllegalStateException</i>(e);
+        }
+        <i class="k">return</i> <i class="n">1000</i>;
+    }
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách đặt qua app: đơn số 1001
+Khách gọi tổng đài: đơn số 1001
+Số bộ đếm đã tạo: 2</code></pre></figure>
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/14-singleton/java">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

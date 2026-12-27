@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iterator: Bộ duyệt, C# · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Iterator design pattern in C#, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../21-iterator.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 21</small><h1>Iterator<span>C#</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/21-iterator-java.html">Java</a><a href="../code/21-iterator-csharp.html" aria-current="page">C#</a><a href="../code/21-iterator-python.html">Python</a><a href="../code/21-iterator-typescript.html">TypeScript</a><a href="../code/21-iterator-go.html">Go</a><a href="../code/21-iterator-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần .NET 10 trở lên. Trong thư mục <code>chapters/21-iterator/csharp</code>, chạy <code>dotnet run main.cs</code>.</p>
+<figure class="code"><figcaption>main.cs</figcaption><pre tabindex="0"><code>#:property <i class="t">PublishAot</i>=<i class="k">false</i>
+<i class="c">// Món Tới: đọc đơn từ ba nguồn bằng một vòng lặp. Chạy: dotnet run main.cs</i>
+<i class="t">Console</i>.<i class="t">OutputEncoding</i> = <i class="t">System</i>.<i class="t">Text</i>.<i class="t">Encoding</i>.<i class="t">UTF8</i>;
+
+<i class="t">Order</i>[] counter = [<i class="k">new</i>(<i class="s">&quot;T1&quot;</i>, <i class="n">90_000</i>), <i class="k">new</i>(<i class="s">&quot;T2&quot;</i>, <i class="n">75_000</i>)];
+<i class="k">var</i> app = <i class="k">new</i> <i class="t">Dictionary</i>&lt;<i class="k">string</i>, <i class="t">Order</i>&gt;
+{
+    [<i class="s">&quot;A1&quot;</i>] = <i class="k">new</i>(<i class="s">&quot;A1&quot;</i>, <i class="n">120_000</i>),
+    [<i class="s">&quot;A2&quot;</i>] = <i class="k">new</i>(<i class="s">&quot;A2&quot;</i>, <i class="n">60_000</i>),
+};
+
+<i class="t">Report</i>(<i class="s">&quot;Tại quầy&quot;</i>, counter);
+<i class="t">Report</i>(<i class="s">&quot;Trên app&quot;</i>, app.<i class="t">Values</i>);
+<i class="t">Report</i>(<i class="s">&quot;Đối tác&quot;</i>, <i class="t">PartnerOrders</i>());
+
+<i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">&quot;Tìm đơn đầu tiên từ 200000đ của đối tác&quot;</i>);
+<i class="c">// First của LINQ dừng ngay khi thấy, trang sau không bị tải.</i>
+<i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;Thấy {PartnerOrders().First(o =&gt; o.Total &gt;= 200_000).Code}&quot;</i>);
+
+<i class="c">// Một vòng lặp cho mọi nguồn đơn.</i>
+<i class="k">static</i> <i class="k">void</i> <i class="t">Report</i>(<i class="k">string</i> name, <i class="t">IEnumerable</i>&lt;<i class="t">Order</i>&gt; orders)
+{
+    <i class="k">int</i> count = <i class="n">0</i>, sum = <i class="n">0</i>;
+    <i class="k">foreach</i> (<i class="k">var</i> o <i class="k">in</i> orders)
+    {
+        count++;
+        sum += o.<i class="t">Total</i>;
+    }
+    <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;{name}: {count} đơn, {sum}đ&quot;</i>);
+}
+
+<i class="c">// yield return đưa ra một đơn rồi tạm dừng. Trình biên dịch tự sinh lớp bộ duyệt.</i>
+<i class="k">static</i> <i class="t">IEnumerable</i>&lt;<i class="t">Order</i>&gt; <i class="t">PartnerOrders</i>()
+{
+    <i class="k">int</i>? number = <i class="n">1</i>;
+    <i class="k">while</i> (number <i class="k">is</i> <i class="k">int</i> n)
+    {
+        <i class="k">var</i> page = <i class="t">PartnerApi</i>.<i class="t">Fetch</i>(n);
+        <i class="k">foreach</i> (<i class="k">var</i> order <i class="k">in</i> page.<i class="t">Orders</i>) <i class="k">yield</i> <i class="k">return</i> order;
+        number = page.<i class="t">Next</i>;
+    }
+}
+
+<i class="k">record</i> <i class="t">Order</i>(<i class="k">string</i> <i class="t">Code</i>, <i class="k">int</i> <i class="t">Total</i>);
+
+<i class="c">// Next là số trang kế tiếp, null nếu đây là trang cuối.</i>
+<i class="k">record</i> <i class="t">Page</i>(<i class="t">Order</i>[] <i class="t">Orders</i>, <i class="k">int</i>? <i class="t">Next</i>);
+
+<i class="c">// Giả lập API của đối tác. In ra mỗi lần bị gọi để thấy lúc nào trang được tải.</i>
+<i class="k">static</i> <i class="k">class</i> <i class="t">PartnerApi</i>
+{
+    <i class="k">public</i> <i class="k">static</i> <i class="t">Page</i> <i class="t">Fetch</i>(<i class="k">int</i> number)
+    {
+        <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;  tải trang {number}&quot;</i>);
+        <i class="k">return</i> number <i class="k">switch</i>
+        {
+            <i class="n">1</i> =&gt; <i class="k">new</i>([<i class="k">new</i>(<i class="s">&quot;D1&quot;</i>, <i class="n">80_000</i>), <i class="k">new</i>(<i class="s">&quot;D2&quot;</i>, <i class="n">95_000</i>)], <i class="n">2</i>),
+            <i class="n">2</i> =&gt; <i class="k">new</i>([<i class="k">new</i>(<i class="s">&quot;D3&quot;</i>, <i class="n">210_000</i>), <i class="k">new</i>(<i class="s">&quot;D4&quot;</i>, <i class="n">55_000</i>)], <i class="n">3</i>),
+            _ =&gt; <i class="k">new</i>([<i class="k">new</i>(<i class="s">&quot;D5&quot;</i>, <i class="n">70_000</i>)], <i class="k">null</i>),
+        };
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Tại quầy: 2 đơn, 165000đ
+Trên app: 2 đơn, 180000đ
+  tải trang 1
+  tải trang 2
+  tải trang 3
+Đối tác: 5 đơn, 510000đ
+Tìm đơn đầu tiên từ 200000đ của đối tác
+  tải trang 1
+  tải trang 2
+Thấy D3</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/21-iterator/csharp">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

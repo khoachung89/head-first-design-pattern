@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Builder: Người dựng, Python · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Builder design pattern in Python, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../12-builder.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 12</small><h1>Builder<span>Python</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/12-builder-java.html">Java</a><a href="../code/12-builder-csharp.html">C#</a><a href="../code/12-builder-python.html" aria-current="page">Python</a><a href="../code/12-builder-typescript.html">TypeScript</a><a href="../code/12-builder-go.html">Go</a><a href="../code/12-builder-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Python 3.12 trở lên. Trong thư mục <code>chapters/12-builder/python</code>, chạy <code>python main.py</code>.</p>
+<figure class="code"><figcaption>main.py</figcaption><pre tabindex="0"><code><i class="c"># Món Tới: đơn nhiều phần tùy chọn, Python dùng tham số có tên. Chạy: python main.py</i>
+<i class="k">from</i> collections.abc <i class="k">import</i> <i class="t">Callable</i>
+<i class="k">from</i> dataclasses <i class="k">import</i> dataclass
+
+
+<i class="k">@dataclass</i>(frozen=<i class="k">True</i>)
+<i class="k">class</i> <i class="t">Line</i>:
+    dish: str
+    price: int
+    qty: int
+
+
+<i class="k">@dataclass</i>(frozen=<i class="k">True</i>, kw_only=<i class="k">True</i>)       <i class="c"># kw_only: nơi gọi buộc phải viết tên</i>
+<i class="k">class</i> <i class="t">Order</i>:
+    address: str
+    lines: tuple[<i class="t">Line</i>, ...]
+    note: str | <i class="k">None</i> = <i class="k">None</i>
+    time: str | <i class="k">None</i> = <i class="k">None</i>
+    voucher: str | <i class="k">None</i> = <i class="k">None</i>
+    utensils: bool = <i class="k">False</i>
+    gift_to: str | <i class="k">None</i> = <i class="k">None</i>
+
+    <i class="k">def</i> __post_init__(<i class="k">self</i>) -&gt; <i class="k">None</i>:        <i class="c"># chạy ngay sau khi mọi trường đã có giá trị</i>
+        <i class="k">if</i> <i class="k">not</i> <i class="k">self</i>.lines:
+            <i class="k">raise</i> <i class="t">ValueError</i>(<i class="s">&quot;đơn chưa có món nào&quot;</i>)
+        <i class="k">if</i> <i class="k">self</i>.voucher <i class="k">and</i> <i class="k">self</i>.subtotal &lt; <i class="n">100_000</i>:
+            <i class="k">raise</i> <i class="t">ValueError</i>(<i class="s">f&quot;mã {self.voucher} cần đơn từ 100000đ&quot;</i>)
+
+    <i class="k">@property</i>
+    <i class="k">def</i> subtotal(<i class="k">self</i>) -&gt; int:
+        <i class="k">return</i> sum(line.price * line.qty <i class="k">for</i> line <i class="k">in</i> <i class="k">self</i>.lines)
+
+    <i class="k">@property</i>
+    <i class="k">def</i> to_pay(<i class="k">self</i>) -&gt; int:
+        <i class="k">return</i> <i class="k">self</i>.subtotal - (<i class="n">20_000</i> <i class="k">if</i> <i class="k">self</i>.voucher <i class="k">else</i> <i class="n">0</i>)
+
+    <i class="k">def</i> __str__(<i class="k">self</i>) -&gt; str:
+        parts = [<i class="s">f&quot;{line.qty} x {line.dish}&quot;</i> <i class="k">for</i> line <i class="k">in</i> <i class="k">self</i>.lines]
+        <i class="k">if</i> <i class="k">self</i>.note:
+            parts.append(<i class="s">f&quot;ghi chú: {self.note}&quot;</i>)
+        <i class="k">if</i> <i class="k">self</i>.time:
+            parts.append(<i class="s">f&quot;giao lúc {self.time}&quot;</i>)
+        <i class="k">if</i> <i class="k">self</i>.utensils:
+            parts.append(<i class="s">&quot;có dụng cụ&quot;</i>)
+        <i class="k">if</i> <i class="k">self</i>.gift_to:
+            parts.append(<i class="s">f&quot;quà cho {self.gift_to}&quot;</i>)
+        <i class="k">return</i> <i class="s">f&quot;{', '.join(parts)} | giao tới {self.address} | trả {self.to_pay}đ&quot;</i>
+
+
+<i class="k">def</i> office_lunch(address: str, people: int, **extra) -&gt; <i class="t">Order</i>:
+    <i class="s">&quot;&quot;&quot;Công thức dựng sẵn chỉ là một hàm. Phần thêm bớt đi qua extra.&quot;&quot;&quot;</i>
+    lines = (<i class="t">Line</i>(<i class="s">&quot;Cơm gà&quot;</i>, <i class="n">45_000</i>, people),)
+    <i class="k">return</i> <i class="t">Order</i>(**{<i class="s">&quot;address&quot;</i>: address, <i class="s">&quot;lines&quot;</i>: lines, <i class="s">&quot;time&quot;</i>: <i class="s">&quot;11:30&quot;</i>, <i class="s">&quot;utensils&quot;</i>: <i class="k">True</i>} | extra)
+
+
+<i class="k">def</i> show(name: str, make: <i class="t">Callable</i>[[], <i class="t">Order</i>]) -&gt; <i class="k">None</i>:
+    <i class="k">try</i>:
+        print(<i class="s">f&quot;{name}: {make()}&quot;</i>)
+    <i class="k">except</i> <i class="t">ValueError</i> <i class="k">as</i> e:
+        print(<i class="s">f&quot;{name}: không tạo được, {e}&quot;</i>)
+
+
+<i class="k">if</i> __name__ == <i class="s">&quot;__main__&quot;</i>:
+    pho, tra = <i class="t">Line</i>(<i class="s">&quot;Phở bò&quot;</i>, <i class="n">60_000</i>, <i class="n">2</i>), <i class="t">Line</i>(<i class="s">&quot;Trà đá&quot;</i>, <i class="n">5_000</i>, <i class="n">1</i>)
+
+    show(<i class="s">&quot;Đơn gọn&quot;</i>, <i class="k">lambda</i>: <i class="t">Order</i>(address=<i class="s">&quot;12 Lê Lợi&quot;</i>, lines=(pho,)))
+
+    show(<i class="s">&quot;Đơn đủ thứ&quot;</i>, <i class="k">lambda</i>: <i class="t">Order</i>(
+        address=<i class="s">&quot;12 Lê Lợi&quot;</i>,
+        lines=(pho, tra),
+        voucher=<i class="s">&quot;GIAM20&quot;</i>,
+        note=<i class="s">&quot;Ít hành&quot;</i>,
+        time=<i class="s">&quot;18:30&quot;</i>,
+        utensils=<i class="k">True</i>,
+        gift_to=<i class="s">&quot;Lan&quot;</i>,
+    ))
+
+    show(<i class="s">&quot;Cơm trưa&quot;</i>, <i class="k">lambda</i>: office_lunch(<i class="s">&quot;99 Hai Bà Trưng&quot;</i>, <i class="n">10</i>, note=<i class="s">&quot;Để ở lễ tân&quot;</i>))
+
+    show(<i class="s">&quot;Quên món&quot;</i>, <i class="k">lambda</i>: <i class="t">Order</i>(address=<i class="s">&quot;12 Lê Lợi&quot;</i>, lines=(), note=<i class="s">&quot;Ít hành&quot;</i>))
+    show(<i class="s">&quot;Đơn nhỏ&quot;</i>, <i class="k">lambda</i>: <i class="t">Order</i>(address=<i class="s">&quot;12 Lê Lợi&quot;</i>, lines=(tra,), voucher=<i class="s">&quot;GIAM20&quot;</i>))</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Đơn gọn: 2 x Phở bò | giao tới 12 Lê Lợi | trả 120000đ
+Đơn đủ thứ: 2 x Phở bò, 1 x Trà đá, ghi chú: Ít hành, giao lúc 18:30, có dụng cụ, quà cho Lan | giao tới 12 Lê Lợi | trả 105000đ
+Cơm trưa: 10 x Cơm gà, ghi chú: Để ở lễ tân, giao lúc 11:30, có dụng cụ | giao tới 99 Hai Bà Trưng | trả 450000đ
+Quên món: không tạo được, đơn chưa có món nào
+Đơn nhỏ: không tạo được, mã GIAM20 cần đơn từ 100000đ</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/12-builder/python">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

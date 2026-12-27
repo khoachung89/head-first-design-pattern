@@ -1,0 +1,5 @@
+Cơm tấm: thuế 4000đ, nhãn: bếp nấu Cơm tấm
+Trà đào: thuế 3000đ, nhãn: quầy pha Trà đào
+Combo trưa: thuế 5800đ, nhãn: bếp nấu Phở bò + quầy pha Trà đá
+Tổng thuế: 12800đ
+Số phần phải làm: 4

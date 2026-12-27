@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facade: Mặt tiền, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Facade design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../17-facade.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 17</small><h1>Facade<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/17-facade-java.html">Java</a><a href="../code/17-facade-csharp.html">C#</a><a href="../code/17-facade-python.html">Python</a><a href="../code/17-facade-typescript.html" aria-current="page">TypeScript</a><a href="../code/17-facade-go.html">Go</a><a href="../code/17-facade-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/17-facade/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: đặt hàng qua một Facade. Chạy: node main.ts</i>
+
+<i class="k">const</i> kitchen = {
+  isOpen: (shop: <i class="k">string</i>): <i class="k">boolean</i> =&gt; shop === <i class="s">'Cơm Cô Ba'</i>,
+  cook: (shop: <i class="k">string</i>, portions: <i class="k">number</i>): <i class="k">void</i> =&gt;
+    console.log(<i class="s">`  bếp: ${shop} nấu ${portions} phần`</i>),
+}
+
+<i class="k">const</i> pricing = {
+  total: (portions: <i class="k">number</i>): <i class="k">number</i> =&gt; portions * <i class="n">50_000</i> + <i class="n">15_000</i>,
+}
+
+<i class="k">const</i> payment = {
+  charge: (amount: <i class="k">number</i>): <i class="k">void</i> =&gt; console.log(<i class="s">`  thanh toán: thu ${amount}đ`</i>),
+  refund: (amount: <i class="k">number</i>): <i class="k">void</i> =&gt; console.log(<i class="s">`  thanh toán: hoàn ${amount}đ`</i>),
+}
+
+<i class="k">const</i> delivery = {
+  findDriver(area: <i class="k">string</i>): <i class="k">boolean</i> {
+    <i class="k">const</i> found = area === <i class="s">'Q1'</i>
+    console.log(<i class="s">`  giao hàng: ${found ? 'có tài xế' : 'không có ai'} ở ${area}`</i>)
+    <i class="k">return</i> found
+  },
+}
+
+<i class="k">const</i> notice = {
+  send: (text: <i class="k">string</i>): <i class="k">void</i> =&gt; console.log(<i class="s">`  tin nhắn: ${text}`</i>),
+}
+
+<i class="c">// Mặt tiền chỉ là một hàm. Trong dự án thật, module này export đúng placeOrder.</i>
+<i class="k">function</i> placeOrder(shop: <i class="k">string</i>, portions: <i class="k">number</i>, area: <i class="k">string</i>): <i class="k">string</i> {
+  <i class="k">if</i> (!kitchen.isOpen(shop)) <i class="k">return</i> <i class="s">'quán đã đóng cửa'</i> <i class="c">// hỏi quán trước khi thu tiền</i>
+  <i class="k">const</i> total = pricing.total(portions)
+  payment.charge(total)
+  <i class="k">if</i> (!delivery.findDriver(area)) {
+    payment.refund(total) <i class="c">// hỏng giữa chừng thì trả tiền</i>
+    <i class="k">return</i> <i class="s">'không có tài xế, đã hoàn tiền'</i>
+  }
+  kitchen.cook(shop, portions)
+  notice.send(<i class="s">`đơn ${total}đ đang được nấu`</i>)
+  <i class="k">return</i> <i class="s">`đã đặt, ${total}đ`</i>
+}
+
+<i class="k">function</i> print(who: <i class="k">string</i>, answer: <i class="k">string</i>): <i class="k">void</i> {
+  console.log(<i class="s">`${who} nhận: ${answer}`</i>)
+}
+
+<i class="c">// Ứng dụng và web giờ gọi cùng một hàm.</i>
+print(<i class="s">'Ứng dụng'</i>, placeOrder(<i class="s">'Cơm Cô Ba'</i>, <i class="n">2</i>, <i class="s">'Q1'</i>))
+print(<i class="s">'Web'</i>, placeOrder(<i class="s">'Bún Chú Tư'</i>, <i class="n">2</i>, <i class="s">'Q1'</i>))
+print(<i class="s">'Web'</i>, placeOrder(<i class="s">'Cơm Cô Ba'</i>, <i class="n">1</i>, <i class="s">'Q9'</i>))
+
+<i class="c">// Trang danh sách quán chỉ cần một câu hỏi nhỏ, nên hỏi thẳng bộ phận bếp.</i>
+console.log(<i class="s">`Cơm Cô Ba ${kitchen.isOpen('Cơm Cô Ba') ? 'mở cửa' : 'đóng cửa'}`</i>)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>thanh toán: thu 115000đ
+  giao hàng: có tài xế ở Q1
+  bếp: Cơm Cô Ba nấu 2 phần
+  tin nhắn: đơn 115000đ đang được nấu
+Ứng dụng nhận: đã đặt, 115000đ
+Web nhận: quán đã đóng cửa
+  thanh toán: thu 65000đ
+  giao hàng: không có ai ở Q9
+  thanh toán: hoàn 65000đ
+Web nhận: không có tài xế, đã hoàn tiền
+Cơm Cô Ba mở cửa</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/17-facade/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

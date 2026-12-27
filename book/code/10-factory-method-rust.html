@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory Method: Phương thức nhà máy, Rust · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Factory Method design pattern in Rust, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../10-factory-method.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 10</small><h1>Factory Method<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/10-factory-method-java.html">Java</a><a href="../code/10-factory-method-csharp.html">C#</a><a href="../code/10-factory-method-python.html">Python</a><a href="../code/10-factory-method-typescript.html">TypeScript</a><a href="../code/10-factory-method-go.html">Go</a><a href="../code/10-factory-method-rust.html" aria-current="page">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/10-factory-method/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: gửi tin bằng Factory Method. Chạy: rustc main.rs &amp;&amp; ./main</i>
+
+<i class="k">trait</i> <i class="t">Channel</i> {
+    <i class="k">fn</i> limit(&amp;<i class="k">self</i>) -&gt; <i class="k">usize</i>; <i class="c">// số ký tự tối đa của một tin</i>
+    <i class="k">fn</i> deliver(&amp;<i class="k">self</i>, text: &amp;<i class="k">str</i>) -&gt; <i class="k">bool</i>; <i class="c">// false khi gửi hỏng</i>
+}
+
+<i class="k">trait</i> <i class="t">Notifier</i> {
+    <i class="c">/// Factory method: hàm duy nhất mà mỗi kiểu phải tự viết.</i>
+    <i class="k">fn</i> create_channel(&amp;<i class="k">mut</i> <i class="k">self</i>) -&gt; <i class="t">Box</i>&lt;<i class="k">dyn</i> <i class="t">Channel</i>&gt;;
+
+    <i class="c">/// Luồng gửi viết sẵn trong trait, gọi hàm ở trên khi cần một kênh mới.</i>
+    <i class="k">fn</i> send(&amp;<i class="k">mut</i> <i class="k">self</i>, text: &amp;<i class="k">str</i>) {
+        <i class="k">for</i> _ <i class="k">in</i> <i class="n">0</i>..<i class="n">2</i> {
+            <i class="k">let</i> channel = <i class="k">self</i>.create_channel(); <i class="c">// kênh hỏng tự được dọn ở cuối vòng lặp</i>
+            <i class="k">if</i> channel.deliver(&amp;shorten(text, channel.limit())) {
+                <i class="k">return</i>;
+            }
+        }
+        println!(<i class="s">&quot;  Không gửi được, chuyển cho tổng đài&quot;</i>);
+    }
+}
+
+<i class="c">/// Đếm theo char, vì len() của chuỗi đếm byte và chữ có dấu chiếm nhiều byte.</i>
+<i class="k">fn</i> shorten(text: &amp;<i class="k">str</i>, limit: <i class="k">usize</i>) -&gt; <i class="t">String</i> {
+    <i class="k">if</i> text.chars().count() &lt;= limit {
+        <i class="k">return</i> text.to_string();
+    }
+    text.chars().take(limit - <i class="n">3</i>).collect::&lt;<i class="t">String</i>&gt;() + <i class="s">&quot;...&quot;</i>
+}
+
+#[derive(<i class="t">Default</i>)]
+<i class="k">struct</i> <i class="t">SmsNotifier</i> {
+    opened: <i class="k">u32</i>,
+}
+<i class="k">impl</i> <i class="t">Notifier</i> <i class="k">for</i> <i class="t">SmsNotifier</i> {
+    <i class="k">fn</i> create_channel(&amp;<i class="k">mut</i> <i class="k">self</i>) -&gt; <i class="t">Box</i>&lt;<i class="k">dyn</i> <i class="t">Channel</i>&gt; {
+        <i class="k">self</i>.opened += <i class="n">1</i>;
+        <i class="t">Box</i>::new(<i class="t">SmsChannel</i> { sender: <i class="s">&quot;MONTOI&quot;</i>, line: <i class="k">self</i>.opened })
+    }
+}
+
+<i class="k">struct</i> <i class="t">EmailNotifier</i>;
+<i class="k">impl</i> <i class="t">Notifier</i> <i class="k">for</i> <i class="t">EmailNotifier</i> {
+    <i class="k">fn</i> create_channel(&amp;<i class="k">mut</i> <i class="k">self</i>) -&gt; <i class="t">Box</i>&lt;<i class="k">dyn</i> <i class="t">Channel</i>&gt; {
+        <i class="t">Box</i>::new(<i class="t">EmailChannel</i>(<i class="s">&quot;donhang@montoi.example&quot;</i>))
+    }
+}
+
+<i class="k">struct</i> <i class="t">AppNotifier</i>;
+<i class="k">impl</i> <i class="t">Notifier</i> <i class="k">for</i> <i class="t">AppNotifier</i> {
+    <i class="k">fn</i> create_channel(&amp;<i class="k">mut</i> <i class="k">self</i>) -&gt; <i class="t">Box</i>&lt;<i class="k">dyn</i> <i class="t">Channel</i>&gt; {
+        <i class="t">Box</i>::new(<i class="t">AppChannel</i>)
+    }
+}
+
+<i class="k">struct</i> <i class="t">SmsChannel</i> {
+    sender: &amp;'static <i class="k">str</i>,
+    line: <i class="k">u32</i>,
+}
+<i class="k">impl</i> <i class="t">Channel</i> <i class="k">for</i> <i class="t">SmsChannel</i> {
+    <i class="k">fn</i> limit(&amp;<i class="k">self</i>) -&gt; <i class="k">usize</i> {
+        <i class="n">70</i> <i class="c">// một tin SMS có dấu dài tối đa 70 ký tự</i>
+    }
+    <i class="k">fn</i> deliver(&amp;<i class="k">self</i>, text: &amp;<i class="k">str</i>) -&gt; <i class="k">bool</i> {
+        <i class="k">if</i> <i class="k">self</i>.line == <i class="n">1</i> {
+            println!(<i class="s">&quot;  SMS đường 1: bận&quot;</i>); <i class="c">// giả lập: đường truyền đầu tiên bận</i>
+            <i class="k">return</i> <i class="k">false</i>;
+        }
+        println!(<i class="s">&quot;  SMS từ {}: {text}&quot;</i>, <i class="k">self</i>.sender);
+        <i class="k">true</i>
+    }
+}
+
+<i class="k">struct</i> <i class="t">EmailChannel</i>(&amp;'static <i class="k">str</i>);
+<i class="k">impl</i> <i class="t">Channel</i> <i class="k">for</i> <i class="t">EmailChannel</i> {
+    <i class="k">fn</i> limit(&amp;<i class="k">self</i>) -&gt; <i class="k">usize</i> {
+        <i class="n">10_000</i>
+    }
+    <i class="k">fn</i> deliver(&amp;<i class="k">self</i>, text: &amp;<i class="k">str</i>) -&gt; <i class="k">bool</i> {
+        println!(<i class="s">&quot;  Email từ {}: {text}&quot;</i>, <i class="k">self</i>.<i class="n">0</i>);
+        <i class="k">true</i>
+    }
+}
+
+<i class="k">struct</i> <i class="t">AppChannel</i>;
+<i class="k">impl</i> <i class="t">Channel</i> <i class="k">for</i> <i class="t">AppChannel</i> {
+    <i class="k">fn</i> limit(&amp;<i class="k">self</i>) -&gt; <i class="k">usize</i> {
+        <i class="n">45</i> <i class="c">// vừa một dòng trên màn hình khóa</i>
+    }
+    <i class="k">fn</i> deliver(&amp;<i class="k">self</i>, text: &amp;<i class="k">str</i>) -&gt; <i class="k">bool</i> {
+        println!(<i class="s">&quot;  Thông báo trên app: {text}&quot;</i>);
+        <i class="k">true</i>
+    }
+}
+
+<i class="c">/// Simple factory: một hàm gom việc chọn kiểu vào một chỗ.</i>
+<i class="k">fn</i> notifier_for(choice: &amp;<i class="k">str</i>) -&gt; <i class="t">Option</i>&lt;<i class="t">Box</i>&lt;<i class="k">dyn</i> <i class="t">Notifier</i>&gt;&gt; {
+    <i class="k">match</i> choice {
+        <i class="s">&quot;sms&quot;</i> =&gt; <i class="t">Some</i>(<i class="t">Box</i>::new(<i class="t">SmsNotifier</i>::default())),
+        <i class="s">&quot;email&quot;</i> =&gt; <i class="t">Some</i>(<i class="t">Box</i>::new(<i class="t">EmailNotifier</i>)),
+        <i class="s">&quot;app&quot;</i> =&gt; <i class="t">Some</i>(<i class="t">Box</i>::new(<i class="t">AppNotifier</i>)),
+        _ =&gt; <i class="t">None</i>,
+    }
+}
+
+<i class="k">fn</i> main() {
+    <i class="k">let</i> text = &quot;Đơn <i class="t">D</i>-<i class="n">31</i> còn khoảng <i class="n">5</i> phút nữa tới. \
+                <i class="t">T</i>ài xế <i class="t">Nam</i> sẽ chờ ở sảnh tòa <i class="t">B</i>, bạn xuống nhận giúp nhé.&quot;;
+    <i class="k">for</i> choice <i class="k">in</i> [<i class="s">&quot;sms&quot;</i>, <i class="s">&quot;email&quot;</i>, <i class="s">&quot;app&quot;</i>] {
+        <i class="k">let</i> <i class="t">Some</i>(<i class="k">mut</i> notifier) = notifier_for(choice) <i class="k">else</i> { <i class="k">continue</i> };
+        println!(<i class="s">&quot;Khách chọn {choice}&quot;</i>);
+        notifier.send(text);
+    }
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách chọn sms
+  SMS đường 1: bận
+  SMS từ MONTOI: Đơn D-31 còn khoảng 5 phút nữa tới. Tài xế Nam sẽ chờ ở sảnh tòa B,...
+Khách chọn email
+  Email từ donhang@montoi.example: Đơn D-31 còn khoảng 5 phút nữa tới. Tài xế Nam sẽ chờ ở sảnh tòa B, bạn xuống nhận giúp nhé.
+Khách chọn app
+  Thông báo trên app: Đơn D-31 còn khoảng 5 phút nữa tới. Tài xế...</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/10-factory-method/rust">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

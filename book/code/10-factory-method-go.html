@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory Method: Phương thức nhà máy, Go · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Factory Method design pattern in Go, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../10-factory-method.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 10</small><h1>Factory Method<span>Go</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/10-factory-method-java.html">Java</a><a href="../code/10-factory-method-csharp.html">C#</a><a href="../code/10-factory-method-python.html">Python</a><a href="../code/10-factory-method-typescript.html">TypeScript</a><a href="../code/10-factory-method-go.html" aria-current="page">Go</a><a href="../code/10-factory-method-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Go 1.24 trở lên. Trong thư mục <code>chapters/10-factory-method/go</code>, chạy <code>go run main.go</code>.</p>
+<figure class="code"><figcaption>main.go</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: gửi tin, cách tạo kênh là một hàm nằm trong struct. Chạy: go run main.go</i>
+<i class="k">package</i> main
+
+<i class="k">import</i> <i class="s">&quot;fmt&quot;</i>
+
+<i class="k">type</i> <i class="t">Channel</i> <i class="k">interface</i> {
+	<i class="t">Limit</i>() <i class="k">int</i>               <i class="c">// số ký tự tối đa của một tin</i>
+	<i class="t">Deliver</i>(text <i class="k">string</i>) <i class="k">bool</i> <i class="c">// false khi gửi hỏng</i>
+}
+
+
+<i class="c">// Notifier giữ luồng gửi. Go không có lớp con, nên chỗ để thay là một trường kiểu hàm.</i>
+<i class="k">type</i> <i class="t">Notifier</i> <i class="k">struct</i> {
+	<i class="t">NewChannel</i> <i class="k">func</i>() <i class="t">Channel</i>
+}
+
+<i class="k">func</i> (n <i class="t">Notifier</i>) <i class="t">Send</i>(text <i class="k">string</i>) {
+	<i class="k">for</i> <i class="k">range</i> <i class="n">2</i> {
+		ch := n.<i class="t">NewChannel</i>() <i class="c">// kênh hỏng thì bỏ, mỗi lần một kênh mới</i>
+		<i class="k">if</i> ch.<i class="t">Deliver</i>(shorten(text, ch.<i class="t">Limit</i>())) {
+			<i class="k">return</i>
+		}
+	}
+	fmt.<i class="t">Println</i>(<i class="s">&quot;  Không gửi được, chuyển cho tổng đài&quot;</i>)
+}
+
+
+<i class="c">// shorten đếm theo rune, vì len của chuỗi đếm byte và chữ có dấu chiếm nhiều byte.</i>
+<i class="k">func</i> shorten(text <i class="k">string</i>, limit <i class="k">int</i>) <i class="k">string</i> {
+	r := []<i class="k">rune</i>(text)
+	<i class="k">if</i> len(r) &lt;= limit {
+		<i class="k">return</i> text
+	}
+	<i class="k">return</i> <i class="k">string</i>(r[:limit-<i class="n">3</i>]) + <i class="s">&quot;...&quot;</i>
+}
+
+<i class="k">type</i> <i class="t">SmsChannel</i> <i class="k">struct</i> {
+	<i class="t">Sender</i> <i class="k">string</i>
+	<i class="t">Line</i>   <i class="k">int</i>
+}
+
+<i class="k">func</i> (<i class="t">SmsChannel</i>) <i class="t">Limit</i>() <i class="k">int</i> { <i class="k">return</i> <i class="n">70</i> } <i class="c">// một tin SMS có dấu dài tối đa 70 ký tự</i>
+
+<i class="k">func</i> (c <i class="t">SmsChannel</i>) <i class="t">Deliver</i>(text <i class="k">string</i>) <i class="k">bool</i> {
+	<i class="k">if</i> c.<i class="t">Line</i> == <i class="n">1</i> { <i class="c">// giả lập: đường truyền đầu tiên bận</i>
+		fmt.<i class="t">Println</i>(<i class="s">&quot;  SMS đường 1: bận&quot;</i>)
+		<i class="k">return</i> <i class="k">false</i>
+	}
+	fmt.<i class="t">Printf</i>(<i class="s">&quot;  SMS từ %s: %s\n&quot;</i>, c.<i class="t">Sender</i>, text)
+	<i class="k">return</i> <i class="k">true</i>
+}
+
+<i class="k">type</i> <i class="t">EmailChannel</i> <i class="k">struct</i>{ <i class="t">From</i> <i class="k">string</i> }
+
+<i class="k">func</i> (<i class="t">EmailChannel</i>) <i class="t">Limit</i>() <i class="k">int</i> { <i class="k">return</i> <i class="n">10_000</i> }
+
+<i class="k">func</i> (c <i class="t">EmailChannel</i>) <i class="t">Deliver</i>(text <i class="k">string</i>) <i class="k">bool</i> {
+	fmt.<i class="t">Printf</i>(<i class="s">&quot;  Email từ %s: %s\n&quot;</i>, c.<i class="t">From</i>, text)
+	<i class="k">return</i> <i class="k">true</i>
+}
+
+<i class="k">type</i> <i class="t">AppChannel</i> <i class="k">struct</i>{}
+
+<i class="k">func</i> (<i class="t">AppChannel</i>) <i class="t">Limit</i>() <i class="k">int</i> { <i class="k">return</i> <i class="n">45</i> } <i class="c">// vừa một dòng trên màn hình khóa</i>
+
+<i class="k">func</i> (<i class="t">AppChannel</i>) <i class="t">Deliver</i>(text <i class="k">string</i>) <i class="k">bool</i> {
+	fmt.<i class="t">Println</i>(<i class="s">&quot;  Thông báo trên app: &quot;</i> + text)
+	<i class="k">return</i> <i class="k">true</i>
+}
+
+<i class="k">func</i> <i class="t">NewSmsNotifier</i>() <i class="t">Notifier</i> {
+	opened := <i class="n">0</i> <i class="c">// hàm bên dưới nhớ đã mở mấy đường truyền</i>
+	<i class="k">return</i> <i class="t">Notifier</i>{<i class="t">NewChannel</i>: <i class="k">func</i>() <i class="t">Channel</i> {
+		opened++
+		<i class="k">return</i> <i class="t">SmsChannel</i>{<i class="t">Sender</i>: <i class="s">&quot;MONTOI&quot;</i>, <i class="t">Line</i>: opened}
+	}}
+}
+
+<i class="c">// NotifierFor là simple factory: một hàm gom việc chọn vào một chỗ.</i>
+<i class="k">func</i> <i class="t">NotifierFor</i>(choice <i class="k">string</i>) (<i class="t">Notifier</i>, <i class="k">error</i>) {
+	<i class="k">switch</i> choice {
+	<i class="k">case</i> <i class="s">&quot;sms&quot;</i>:
+		<i class="k">return</i> <i class="t">NewSmsNotifier</i>(), <i class="k">nil</i>
+	<i class="k">case</i> <i class="s">&quot;email&quot;</i>:
+		<i class="k">return</i> <i class="t">Notifier</i>{<i class="k">func</i>() <i class="t">Channel</i> { <i class="k">return</i> <i class="t">EmailChannel</i>{<i class="s">&quot;donhang@montoi.example&quot;</i>} }}, <i class="k">nil</i>
+	<i class="k">case</i> <i class="s">&quot;app&quot;</i>:
+		<i class="k">return</i> <i class="t">Notifier</i>{<i class="k">func</i>() <i class="t">Channel</i> { <i class="k">return</i> <i class="t">AppChannel</i>{} }}, <i class="k">nil</i>
+	}
+	<i class="k">return</i> <i class="t">Notifier</i>{}, fmt.<i class="t">Errorf</i>(<i class="s">&quot;không có kênh %s&quot;</i>, choice)
+}
+
+<i class="k">func</i> main() {
+	text := <i class="s">&quot;Đơn D-31 còn khoảng 5 phút nữa tới. &quot;</i> +
+		<i class="s">&quot;Tài xế Nam sẽ chờ ở sảnh tòa B, bạn xuống nhận giúp nhé.&quot;</i>
+	<i class="k">for</i> _, choice := <i class="k">range</i> []<i class="k">string</i>{<i class="s">&quot;sms&quot;</i>, <i class="s">&quot;email&quot;</i>, <i class="s">&quot;app&quot;</i>} {
+		notifier, err := <i class="t">NotifierFor</i>(choice)
+		<i class="k">if</i> err != <i class="k">nil</i> {
+			fmt.<i class="t">Println</i>(err)
+			<i class="k">continue</i>
+		}
+		fmt.<i class="t">Println</i>(<i class="s">&quot;Khách chọn&quot;</i>, choice)
+		notifier.<i class="t">Send</i>(text)
+	}
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách chọn sms
+  SMS đường 1: bận
+  SMS từ MONTOI: Đơn D-31 còn khoảng 5 phút nữa tới. Tài xế Nam sẽ chờ ở sảnh tòa B,...
+Khách chọn email
+  Email từ donhang@montoi.example: Đơn D-31 còn khoảng 5 phút nữa tới. Tài xế Nam sẽ chờ ở sảnh tòa B, bạn xuống nhận giúp nhé.
+Khách chọn app
+  Thông báo trên app: Đơn D-31 còn khoảng 5 phút nữa tới. Tài xế...</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/10-factory-method/go">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

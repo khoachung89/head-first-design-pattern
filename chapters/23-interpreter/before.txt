@@ -1,0 +1,2 @@
+Trang quản trị ghi: tổng >= 150000 và khu = Q1
+Đơn 180000đ ở Q1: không được giảm

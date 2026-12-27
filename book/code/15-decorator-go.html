@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decorator: Lớp bọc thêm việc, Go · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Decorator design pattern in Go, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../15-decorator.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 15</small><h1>Decorator<span>Go</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/15-decorator-java.html">Java</a><a href="../code/15-decorator-csharp.html">C#</a><a href="../code/15-decorator-python.html">Python</a><a href="../code/15-decorator-typescript.html">TypeScript</a><a href="../code/15-decorator-go.html" aria-current="page">Go</a><a href="../code/15-decorator-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Go 1.24 trở lên. Trong thư mục <code>chapters/15-decorator/go</code>, chạy <code>go run main.go</code>.</p>
+<figure class="code"><figcaption>main.go</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: chồng ưu đãi lên giá bằng Decorator. Chạy: go run main.go</i>
+<i class="k">package</i> main
+
+<i class="k">import</i> <i class="s">&quot;fmt&quot;</i>
+
+<i class="c">// Price là hợp đồng chung cho giá gốc và mọi lớp bọc.</i>
+<i class="k">type</i> <i class="t">Price</i> <i class="k">interface</i> {
+	<i class="t">Amount</i>() <i class="k">int</i>  <i class="c">// số tiền phải trả</i>
+	<i class="t">Note</i>() <i class="k">string</i> <i class="c">// giải thích cho khách vì sao ra số đó</i>
+}
+
+<i class="c">// MenuPrice là giá gốc, nằm trong cùng. Không bọc ai cả.</i>
+<i class="k">type</i> <i class="t">MenuPrice</i> <i class="k">int</i>
+
+<i class="k">func</i> (m <i class="t">MenuPrice</i>) <i class="t">Amount</i>() <i class="k">int</i>  { <i class="k">return</i> <i class="k">int</i>(m) }
+<i class="k">func</i> (m <i class="t">MenuPrice</i>) <i class="t">Note</i>() <i class="k">string</i> { <i class="k">return</i> <i class="s">&quot;Giá món&quot;</i> }
+
+
+<i class="c">// PercentOff giảm theo phần trăm của số tiền bên trong.</i>
+<i class="k">type</i> <i class="t">PercentOff</i> <i class="k">struct</i> {
+	<i class="t">Inner</i>   <i class="t">Price</i>
+	<i class="t">Percent</i> <i class="k">int</i>
+}
+
+<i class="k">func</i> (p <i class="t">PercentOff</i>) <i class="t">Amount</i>() <i class="k">int</i> { <i class="k">return</i> p.<i class="t">Inner</i>.<i class="t">Amount</i>() * (<i class="n">100</i> - p.<i class="t">Percent</i>) / <i class="n">100</i> }
+<i class="k">func</i> (p <i class="t">PercentOff</i>) <i class="t">Note</i>() <i class="k">string</i> {
+	<i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;%s, giảm %d%%&quot;</i>, p.<i class="t">Inner</i>.<i class="t">Note</i>(), p.<i class="t">Percent</i>)
+}
+
+
+<i class="c">// AmountOff trừ một số tiền cố định, không bao giờ xuống dưới 0.</i>
+<i class="k">type</i> <i class="t">AmountOff</i> <i class="k">struct</i> {
+	<i class="t">Inner</i> <i class="t">Price</i>
+	<i class="t">Off</i>   <i class="k">int</i>
+}
+
+<i class="k">func</i> (a <i class="t">AmountOff</i>) <i class="t">Amount</i>() <i class="k">int</i>  { <i class="k">return</i> max(<i class="n">0</i>, a.<i class="t">Inner</i>.<i class="t">Amount</i>()-a.<i class="t">Off</i>) }
+<i class="k">func</i> (a <i class="t">AmountOff</i>) <i class="t">Note</i>() <i class="k">string</i> { <i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;%s, trừ %dđ&quot;</i>, a.<i class="t">Inner</i>.<i class="t">Note</i>(), a.<i class="t">Off</i>) }
+
+<i class="c">// ServiceFee cộng phí dịch vụ.</i>
+<i class="k">type</i> <i class="t">ServiceFee</i> <i class="k">struct</i> {
+	<i class="t">Inner</i> <i class="t">Price</i>
+	<i class="t">Fee</i>   <i class="k">int</i>
+}
+
+<i class="k">func</i> (s <i class="t">ServiceFee</i>) <i class="t">Amount</i>() <i class="k">int</i> { <i class="k">return</i> s.<i class="t">Inner</i>.<i class="t">Amount</i>() + s.<i class="t">Fee</i> }
+<i class="k">func</i> (s <i class="t">ServiceFee</i>) <i class="t">Note</i>() <i class="k">string</i> {
+	<i class="k">return</i> fmt.<i class="t">Sprintf</i>(<i class="s">&quot;%s, phí dịch vụ %dđ&quot;</i>, s.<i class="t">Inner</i>.<i class="t">Note</i>(), s.<i class="t">Fee</i>)
+}
+
+<i class="k">func</i> show(p <i class="t">Price</i>) {
+	fmt.<i class="t">Printf</i>(<i class="s">&quot;%s: %dđ\n&quot;</i>, p.<i class="t">Note</i>(), p.<i class="t">Amount</i>())
+}
+
+<i class="k">func</i> main() {
+	menu := <i class="t">MenuPrice</i>(<i class="n">200_000</i>)
+	show(menu)
+
+	<i class="c">// Cùng hai ưu đãi, khác thứ tự bọc. Lớp trong cùng được tính trước.</i>
+	show(<i class="t">AmountOff</i>{<i class="t">PercentOff</i>{menu, <i class="n">10</i>}, <i class="n">20_000</i>})
+	show(<i class="t">PercentOff</i>{<i class="t">AmountOff</i>{menu, <i class="n">20_000</i>}, <i class="n">10</i>})
+
+	<i class="c">// Hai phiếu là hai lớp bọc cùng loại, thêm phí dịch vụ ở ngoài cùng.</i>
+	<i class="k">var</i> price <i class="t">Price</i> = menu
+	<i class="k">for</i> _, voucher := <i class="k">range</i> []<i class="k">int</i>{<i class="n">20_000</i>, <i class="n">10_000</i>} {
+		price = <i class="t">AmountOff</i>{price, voucher}
+	}
+	show(<i class="t">ServiceFee</i>{price, <i class="n">5_000</i>})
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Giá món: 200000đ
+Giá món, giảm 10%, trừ 20000đ: 160000đ
+Giá món, trừ 20000đ, giảm 10%: 162000đ
+Giá món, trừ 20000đ, trừ 10000đ, phí dịch vụ 5000đ: 175000đ</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/15-decorator/go">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

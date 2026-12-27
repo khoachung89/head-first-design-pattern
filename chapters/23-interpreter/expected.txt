@@ -1,0 +1,11 @@
+tổng >= 150000 và khu = Q1
+  đơn A: được giảm
+  đơn B: không
+hạng = vàng hoặc tổng >= 150000 và khu = Q1
+  đơn A: được giảm
+  đơn B: được giảm
+(hạng = vàng hoặc tổng >= 150000) và khu = Q1
+  đơn A: được giảm
+  đơn B: không
+tuổi >= 18
+  luật sai: không hiểu "tuổi >="

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: Nguyên mẫu, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Prototype design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../13-prototype.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 13</small><h1>Prototype<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/13-prototype-java.html">Java</a><a href="../code/13-prototype-csharp.html">C#</a><a href="../code/13-prototype-python.html">Python</a><a href="../code/13-prototype-typescript.html" aria-current="page">TypeScript</a><a href="../code/13-prototype-go.html">Go</a><a href="../code/13-prototype-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/13-prototype/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: đặt lại đơn cũ bằng Prototype. Chạy: node main.ts</i>
+
+<i class="c">// Món trong thực đơn không bao giờ đổi, nên các đơn cứ dùng chung.</i>
+<i class="k">type</i> <i class="t">Dish</i> = <i class="t">Readonly</i>&lt;{ name: <i class="k">string</i>; price: <i class="k">number</i> }&gt;
+
+<i class="k">type</i> <i class="t">DishLine</i> = { kind: <i class="s">'dish'</i>; dish: <i class="t">Dish</i>; qty: <i class="k">number</i>; notes: <i class="k">string</i>[] }
+<i class="k">type</i> <i class="t">ComboLine</i> = { kind: <i class="s">'combo'</i>; name: <i class="k">string</i>; price: <i class="k">number</i>; picks: <i class="t">Dish</i>[] }
+<i class="k">type</i> <i class="t">Line</i> = <i class="t">DishLine</i> | <i class="t">ComboLine</i>
+
+<i class="c">// Dấu ... chỉ chép nông, nên mảng nào sửa được thì phải chép riêng.</i>
+<i class="k">function</i> copyLine(line: <i class="t">Line</i>): <i class="t">Line</i> {
+  <i class="k">switch</i> (line.kind) {
+    <i class="k">case</i> <i class="s">'dish'</i>:
+      <i class="k">return</i> { ...line, notes: [...line.notes] }
+    <i class="k">case</i> <i class="s">'combo'</i>:
+      <i class="k">return</i> { ...line, picks: [...line.picks] }
+  }
+}
+
+<i class="k">type</i> <i class="t">Order</i> = { id: <i class="k">number</i>; status: <i class="k">string</i>; lines: <i class="t">Line</i>[] }
+
+<i class="c">// Chép các dòng, nhưng số đơn và trạng thái là chuyện của đơn mới.</i>
+<i class="k">function</i> reorder(old: <i class="t">Order</i>, newId: <i class="k">number</i>): <i class="t">Order</i> {
+  <i class="k">return</i> { id: newId, status: <i class="s">'mới'</i>, lines: old.lines.map(copyLine) }
+}
+
+<i class="k">const</i> lineTotal = (l: <i class="t">Line</i>): <i class="k">number</i> =&gt; (l.kind === <i class="s">'dish'</i> ? l.dish.price * l.qty : l.price)
+
+<i class="k">function</i> describeLine(l: <i class="t">Line</i>): <i class="k">string</i> {
+  <i class="k">return</i> l.kind === <i class="s">'dish'</i>
+    ? <i class="s">`${l.qty} x ${l.dish.name} (${l.notes.join(', ')})`</i>
+    : <i class="s">`${l.name} (${l.picks.map((d) =&gt; d.name).join(' + ')})`</i>
+}
+
+<i class="k">function</i> describe(o: <i class="t">Order</i>): <i class="k">string</i> {
+  <i class="k">const</i> total = o.lines.reduce((sum, l) =&gt; sum + lineTotal(l), <i class="n">0</i>)
+  <i class="k">return</i> <i class="s">`số ${o.id}, ${o.status}, ${o.lines.map(describeLine).join(', ')}, tổng ${total}đ`</i>
+}
+
+<i class="k">const</i> bun: <i class="t">Dish</i> = { name: <i class="s">'Bún bò'</i>, price: <i class="n">55_000</i> }
+<i class="k">const</i> com: <i class="t">Dish</i> = { name: <i class="s">'Cơm gà'</i>, price: <i class="n">45_000</i> }
+<i class="k">const</i> tra: <i class="t">Dish</i> = { name: <i class="s">'Trà đá'</i>, price: <i class="n">5_000</i> }
+<i class="k">const</i> cam: <i class="t">Dish</i> = { name: <i class="s">'Nước cam'</i>, price: <i class="n">20_000</i> }
+
+<i class="k">const</i> old: <i class="t">Order</i> = {
+  id: <i class="n">101</i>,
+  status: <i class="s">'đã giao'</i>,
+  lines: [
+    { kind: <i class="s">'dish'</i>, dish: bun, qty: <i class="n">2</i>, notes: [<i class="s">'ít cay'</i>] },
+    { kind: <i class="s">'combo'</i>, name: <i class="s">'Combo trưa'</i>, price: <i class="n">65_000</i>, picks: [com, tra] },
+  ],
+}
+console.log(<i class="s">`Đơn cũ, trước: ${describe(old)}`</i>)
+
+<i class="k">const</i> again = reorder(old, <i class="n">205</i>)
+<i class="k">const</i> first = again.lines[<i class="n">0</i>] <i class="k">as</i> <i class="t">DishLine</i>
+first.qty = <i class="n">5</i>
+first.notes.push(<i class="s">'nhiều bún'</i>)
+<i class="k">const</i> combo = again.lines[<i class="n">1</i>] <i class="k">as</i> <i class="t">ComboLine</i>
+combo.picks[<i class="n">1</i>] = cam
+
+console.log(<i class="s">`Đơn mới: ${describe(again)}`</i>)
+console.log(<i class="s">`Đơn cũ, sau: ${describe(old)}`</i>)
+<i class="k">const</i> shared = first.dish === (old.lines[<i class="n">0</i>] <i class="k">as</i> <i class="t">DishLine</i>).dish
+console.log(<i class="s">`Hai đơn dùng chung món trong thực đơn: ${shared ? 'có' : 'không'}`</i>)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Đơn cũ, trước: số 101, đã giao, 2 x Bún bò (ít cay), Combo trưa (Cơm gà + Trà đá), tổng 175000đ
+Đơn mới: số 205, mới, 5 x Bún bò (ít cay, nhiều bún), Combo trưa (Cơm gà + Nước cam), tổng 340000đ
+Đơn cũ, sau: số 101, đã giao, 2 x Bún bò (ít cay), Combo trưa (Cơm gà + Trà đá), tổng 175000đ
+Hai đơn dùng chung món trong thực đơn: có</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/13-prototype/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bridge: Cầu nối, Go · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Bridge design pattern in Go, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p4">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../19-bridge.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 4 · Chương 19</small><h1>Bridge<span>Go</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/19-bridge-java.html">Java</a><a href="../code/19-bridge-csharp.html">C#</a><a href="../code/19-bridge-python.html">Python</a><a href="../code/19-bridge-typescript.html">TypeScript</a><a href="../code/19-bridge-go.html" aria-current="page">Go</a><a href="../code/19-bridge-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Go 1.24 trở lên. Trong thư mục <code>chapters/19-bridge/go</code>, chạy <code>go run main.go</code>.</p>
+<figure class="code"><figcaption>main.go</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: loại tin và kênh gửi nối nhau bằng Bridge. Chạy: go run main.go</i>
+<i class="k">package</i> main
+
+<i class="k">import</i> <i class="s">&quot;fmt&quot;</i>
+
+<i class="c">// Channel là phía kênh: đưa một dòng chữ đi, và báo lại đã tới hay chưa.</i>
+<i class="k">type</i> <i class="t">Channel</i> <i class="k">interface</i> {
+	<i class="t">Deliver</i>(line <i class="k">string</i>) <i class="k">bool</i>
+}
+
+<i class="k">type</i> <i class="t">SMS</i> <i class="k">struct</i>{}
+
+<i class="k">func</i> (<i class="t">SMS</i>) <i class="t">Deliver</i>(line <i class="k">string</i>) <i class="k">bool</i> {
+	fmt.<i class="t">Println</i>(<i class="s">&quot;  SMS:&quot;</i>, line)
+	<i class="k">return</i> <i class="k">true</i>
+}
+
+<i class="k">type</i> <i class="t">Email</i> <i class="k">struct</i>{}
+
+<i class="k">func</i> (<i class="t">Email</i>) <i class="t">Deliver</i>(line <i class="k">string</i>) <i class="k">bool</i> {
+	fmt.<i class="t">Println</i>(<i class="s">&quot;  Email:&quot;</i>, line)
+	<i class="k">return</i> <i class="k">true</i>
+}
+
+<i class="c">// App giả lập máy khách hay ngủ: ba lần gửi mới tới một lần.</i>
+<i class="k">type</i> <i class="t">App</i> <i class="k">struct</i>{ count <i class="k">int</i> }
+
+<i class="k">func</i> (a *<i class="t">App</i>) <i class="t">Deliver</i>(line <i class="k">string</i>) <i class="k">bool</i> {
+	a.count++
+	<i class="k">if</i> a.count%<i class="n">3</i> != <i class="n">0</i> {
+		fmt.<i class="t">Println</i>(<i class="s">&quot;  Ứng dụng:&quot;</i>, line, <i class="s">&quot;(chưa tới)&quot;</i>)
+		<i class="k">return</i> <i class="k">false</i>
+	}
+	fmt.<i class="t">Println</i>(<i class="s">&quot;  Ứng dụng:&quot;</i>, line)
+	<i class="k">return</i> <i class="k">true</i>
+}
+
+
+<i class="c">// PlainNotice gửi một lần, trượt thì thôi. Kênh nào cũng được.</i>
+<i class="k">type</i> <i class="t">PlainNotice</i> <i class="k">struct</i>{ ch <i class="t">Channel</i> }
+
+<i class="k">func</i> (n <i class="t">PlainNotice</i>) <i class="t">Send</i>(text <i class="k">string</i>) { n.ch.<i class="t">Deliver</i>(text) }
+
+<i class="c">// UrgentNotice ghi chữ KHẨN, và gửi lại tới khi khách nhận được, tối đa ba lần.</i>
+<i class="k">type</i> <i class="t">UrgentNotice</i> <i class="k">struct</i>{ ch <i class="t">Channel</i> }
+
+<i class="k">func</i> (n <i class="t">UrgentNotice</i>) <i class="t">Send</i>(text <i class="k">string</i>) {
+	<i class="k">for</i> <i class="k">range</i> <i class="n">3</i> {
+		<i class="k">if</i> n.ch.<i class="t">Deliver</i>(<i class="s">&quot;KHẨN, &quot;</i> + text) {
+			<i class="k">return</i>
+		}
+	}
+}
+
+
+<i class="k">func</i> main() {
+	channels := []<i class="t">Channel</i>{<i class="t">SMS</i>{}, <i class="t">Email</i>{}, &amp;<i class="t">App</i>{}}
+
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Tin thường qua ba kênh&quot;</i>)
+	<i class="k">for</i> _, c := <i class="k">range</i> channels {
+		<i class="t">PlainNotice</i>{c}.<i class="t">Send</i>(<i class="s">&quot;tài xế đang tới&quot;</i>)
+	}
+
+	fmt.<i class="t">Println</i>(<i class="s">&quot;Tin khẩn qua ba kênh&quot;</i>)
+	<i class="k">for</i> _, c := <i class="k">range</i> channels {
+		<i class="t">UrgentNotice</i>{c}.<i class="t">Send</i>(<i class="s">&quot;quán hết món&quot;</i>)
+	}
+}</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Tin thường qua ba kênh
+  SMS: tài xế đang tới
+  Email: tài xế đang tới
+  Ứng dụng: tài xế đang tới (chưa tới)
+Tin khẩn qua ba kênh
+  SMS: KHẨN, quán hết món
+  Email: KHẨN, quán hết món
+  Ứng dụng: KHẨN, quán hết món (chưa tới)
+  Ứng dụng: KHẨN, quán hết món</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/19-bridge/go">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flyweight: Đối tượng dùng chung, TypeScript · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="Flyweight design pattern in TypeScript, a small runnable program with Vietnamese comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/book.css">
+</head>
+<body class="p5">
+<header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../24-flyweight.html">‹ Về chương</a></div></header>
+<div class="wrap lead"><small>Phần 5 · Chương 24</small><h1>Flyweight<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/24-flyweight-java.html">Java</a><a href="../code/24-flyweight-csharp.html">C#</a><a href="../code/24-flyweight-python.html">Python</a><a href="../code/24-flyweight-typescript.html" aria-current="page">TypeScript</a><a href="../code/24-flyweight-go.html">Go</a><a href="../code/24-flyweight-rust.html">Rust</a></nav></div>
+<div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/24-flyweight/typescript</code>, chạy <code>node main.ts</code>.</p>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: mười nghìn ghim, bốn biểu tượng dùng chung. Chạy: node main.ts</i>
+
+<i class="c">// Phần dùng chung. Dấu # khiến bên ngoài không đọc cũng không sửa được.</i>
+<i class="k">class</i> <i class="t">Icon</i> {
+  <i class="k">readonly</i> <i class="k">#kind</i>: <i class="k">string</i>
+  <i class="k">readonly</i> <i class="k">#dots</i> = <i class="k">new</i> <i class="t">Uint32Array</i>(<i class="n">32</i> * <i class="n">32</i>) <i class="c">// thật ra thì tải hình ở đây</i>
+
+  <i class="k">constructor</i>(kind: <i class="k">string</i>) {
+    <i class="k">this</i>.<i class="k">#kind</i> = kind
+  }
+
+  <i class="k">get</i> size(): <i class="k">number</i> {
+    <i class="k">return</i> <i class="k">this</i>.<i class="k">#dots</i>.length
+  }
+
+  <i class="c">// Vị trí và viền là chuyện của từng ghim, nên đưa vào lúc vẽ.</i>
+  drawAt(x: <i class="k">number</i>, y: <i class="k">number</i>, selected: <i class="k">boolean</i>): <i class="k">string</i> {
+    <i class="k">return</i> <i class="s">`biểu tượng ${this.#kind} tại (${x}, ${y})${selected ? ', viền đậm' : ''}`</i>
+  }
+}
+
+<i class="c">// Nơi duy nhất tạo biểu tượng. Loại nào có rồi thì đưa lại cái cũ.</i>
+<i class="k">const</i> shelf = <i class="k">new</i> <i class="t">Map</i>&lt;<i class="k">string</i>, <i class="t">Icon</i>&gt;()
+
+<i class="k">function</i> iconOf(kind: <i class="k">string</i>): <i class="t">Icon</i> {
+  <i class="k">let</i> icon = shelf.<i class="k">get</i>(kind)
+  <i class="k">if</i> (!icon) {
+    icon = <i class="k">new</i> <i class="t">Icon</i>(kind)
+    shelf.<i class="k">set</i>(kind, icon)
+  }
+  <i class="k">return</i> icon
+}
+
+<i class="k">type</i> <i class="t">Pin</i> = <i class="t">Readonly</i>&lt;{ name: <i class="k">string</i>; x: <i class="k">number</i>; y: <i class="k">number</i>; icon: <i class="t">Icon</i> }&gt;
+
+<i class="k">const</i> draw = (p: <i class="t">Pin</i>, selected = <i class="k">false</i>): <i class="k">string</i> =&gt;
+  <i class="s">`${p.name}: ${p.icon.drawAt(p.x, p.y, selected)}`</i>
+
+<i class="k">const</i> kinds = [<i class="s">'Cơm'</i>, <i class="s">'Phở'</i>, <i class="s">'Bánh mì'</i>, <i class="s">'Chay'</i>]
+<i class="k">const</i> pins: <i class="t">Pin</i>[] = <i class="t">Array</i>.<i class="k">from</i>({ length: <i class="n">10_000</i> }, (_, i) =&gt; ({
+  name: <i class="s">`Quán ${i}`</i>,
+  x: i,
+  y: <i class="n">2</i> * i,
+  icon: iconOf(kinds[i % <i class="n">4</i>]!),
+}))
+
+<i class="k">const</i> dots = [...shelf.values()].reduce((sum, icon) =&gt; sum + icon.size, <i class="n">0</i>)
+console.log(<i class="s">`Số ghim: ${pins.length}`</i>)
+console.log(<i class="s">`Số biểu tượng: ${shelf.size}`</i>)
+console.log(<i class="s">`Điểm màu trong bộ nhớ: ${dots}`</i>)
+
+console.log(draw(pins[<i class="n">1</i>]!))
+console.log(draw(pins[<i class="n">5</i>]!, <i class="k">true</i>)) <i class="c">// khách đang chạm vào ghim này</i>
+console.log(draw(pins[<i class="n">9</i>]!))
+<i class="k">const</i> shared = pins[<i class="n">1</i>]!.icon === pins[<i class="n">5</i>]!.icon
+console.log(<i class="s">`Ghim 1 và ghim 5 chung biểu tượng: ${shared ? 'có' : 'không'}`</i>)</code></pre></figure>
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Số ghim: 10000
+Số biểu tượng: 4
+Điểm màu trong bộ nhớ: 4096
+Quán 1: biểu tượng Phở tại (1, 2)
+Quán 5: biểu tượng Phở tại (5, 10), viền đậm
+Quán 9: biểu tượng Phở tại (9, 18)
+Ghim 1 và ghim 5 chung biểu tượng: có</code></pre></figure>
+
+<p><a href="https://github.com/khoachung89/head-first-design-pattern/tree/main/chapters/24-flyweight/typescript">Xem thư mục này trên GitHub</a></p></section></div>
+</body>
+</html>

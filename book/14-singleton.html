@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Singleton: Đối tượng duy nhất · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="The Singleton pattern explained in Vietnamese through an order number counter, with thread safety, volatile, better alternatives and code in six languages.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/book.css">
+</head>
+<body class="p3">
+<header class="bar"><div class="wrap"><a class="home" href="index.html">Sổ tay mẫu thiết kế</a><a class="go" href="13-prototype.html">‹ Trước</a><a href="15-decorator.html">Sau ›</a></div></header>
+<div class="wrap lead"><small>Phần 3 · Chương 14</small><h1>Singleton<span>Đối tượng duy nhất</span></h1><p>Bảo đảm một lớp chỉ có <b>một đối tượng</b> trong cả chương trình, và ai cũng lấy được nó. Dễ viết, dễ viết sai, và dễ bị lạm dụng.</p><dl class="facts"><div><dt>Tên gốc</dt><dd>Singleton</dd></div><div><dt>Nhóm GoF</dt><dd>Tạo dựng</dd></div><div><dt>Đọc kèm</dt><dd>Head First Design Patterns, chương 5</dd></div></dl></div>
+<div class="wrap cols"><aside><nav aria-label="Trong chương này"><ol><li><a href="#chuyen-o-mon-toi">Chuyện ở Món Tới</a></li><li><a href="#cach-viet-dau-tien-va-cho-no-gay">Cách viết đầu tiên và chỗ nó gãy</a></li><li><a href="#y-tuong">Ý tưởng</a></li><li><a href="#hinh-dang-cua-mau">Hình dáng của mẫu</a></li><li><a href="#viet-thanh-code">Viết thành code</a></li><li><a href="#sang-ngon-ngu-khac">Sang ngôn ngữ khác</a></li><li><a href="#khi-nao-dung-khi-nao-dung">Khi nào dùng, khi nào đừng</a></li><li><a href="#gap-ngoai-doi">Gặp ngoài đời</a></li><li><a href="#ho-hang-va-cho-hay-nham">Họ hàng và chỗ hay nhầm</a></li><li><a href="#gap-sach-lai-van-phai-nho">Gấp sách lại vẫn phải nhớ</a></li><li><a href="#tu-hoi-tu-tra-loi">Tự hỏi, tự trả lời</a></li></ol></nav></aside><main><section class="sec" id="chuyen-o-mon-toi"><h2>Chuyện ở Món Tới</h2><p>Mỗi đơn của Món Tới có một số: 1001, 1002, 1003. Bếp gọi số, tài xế đọc số, khách hỏi đơn cũng bằng số. Hai đơn trùng số là có người nhận nhầm đồ ăn.</p><p>Đơn đến từ bốn nơi: app, web, tổng đài và quầy. Nơi nào cũng phải lấy số từ <b>cùng một bộ đếm</b>. Nếu mỗi nơi tự tạo bộ đếm cho mình thì đơn đầu tiên của ai cũng là 1001.</p></section><section class="sec" id="cach-viet-dau-tien-va-cho-no-gay"><h2>Cách viết đầu tiên và chỗ nó gãy</h2><p>Ý nghĩ tự nhiên: khóa constructor lại để không ai <code>new</code> được, rồi mở một hàm <code>get()</code>. Lần gọi đầu thì tạo, các lần sau trả lại cái cũ. Lúc tạo phải đọc số cuối cùng từ cơ sở dữ liệu, nên chờ có người cần rồi mới làm là hợp lý.</p><figure class="code"><figcaption>Bộ đếm tạo ở lần gọi đầu tiên</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">OrderNumbers</i> {
+    <i class="k">static</i> <i class="k">final</i> <i class="t">AtomicInteger</i> created = <i class="k">new</i> <i class="t">AtomicInteger</i>();
+    <i class="k">private</i> <i class="k">static</i> <i class="t">OrderNumbers</i> instance;
+    <i class="k">private</i> <i class="k">int</i> last;
+
+    <i class="k">private</i> <i class="t">OrderNumbers</i>() {                    <i class="c">// private: bên ngoài không new được</i>
+        created.incrementAndGet();
+        last = <i class="t">Database</i>.lastNumber();
+    }
+
+    <i class="k">static</i> <i class="t">OrderNumbers</i> get() {
+        <i class="k">if</i> (instance != <i class="k">null</i>) <i class="k">return</i> instance;  <i class="c">// đã có thì dùng lại</i>
+        <i class="t">OrderNumbers</i> fresh = <i class="k">new</i> <i class="t">OrderNumbers</i>();
+        instance = fresh;
+        <i class="k">return</i> fresh;
+    }
+
+    <i class="k">int</i> next() { <i class="k">return</i> ++last; }
+}</code></pre></figure><p>Chạy một mình thì đúng hoàn toàn. Nhưng app và tổng đài chạy ở hai luồng khác nhau, và sáng nay hai đơn đầu tiên đến cùng lúc.</p><figure class="code"><figcaption>Before.java</figcaption><pre tabindex="0"><code><i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) <i class="k">throws</i> <i class="t">InterruptedException</i> {
+    <i class="t">Thread</i> app = <i class="k">new</i> <i class="t">Thread</i>(() -&gt; fromApp = <i class="t">OrderNumbers</i>.get().next());
+    <i class="t">Thread</i> desk = <i class="k">new</i> <i class="t">Thread</i>(() -&gt; fromDesk = <i class="t">OrderNumbers</i>.get().next());
+    app.start();
+    desk.start();
+    app.join();                             <i class="c">// chờ cả hai xong rồi mới in</i>
+    desk.join();
+    <i class="t">System</i>.out.println(<i class="s">&quot;Khách đặt qua app: đơn số &quot;</i> + fromApp);
+    <i class="t">System</i>.out.println(<i class="s">&quot;Khách gọi tổng đài: đơn số &quot;</i> + fromDesk);
+    <i class="t">System</i>.out.println(<i class="s">&quot;Số bộ đếm đã tạo: &quot;</i> + <i class="t">OrderNumbers</i>.created);
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Khách đặt qua app: đơn số 1001
+Khách gọi tổng đài: đơn số 1001
+Số bộ đếm đã tạo: 2</code></pre></figure><p>Constructor đã khóa kín mà vẫn có hai bộ đếm, và hai khách cùng cầm số 1001. Chỗ hở nằm giữa hai việc: <b>xem</b> đã có chưa, rồi <b>tạo</b>. Luồng thứ nhất thấy chưa có và đi tạo. Trong lúc nó còn đang đọc cơ sở dữ liệu, luồng thứ hai cũng nhìn vào, cũng thấy chưa có.</p><p>Ngoài đời, lỗi này có khi cả tháng mới hiện một lần. Để bạn thấy nó ở mọi lần chạy, chương trình trên cố ý bắt hai luồng chờ nhau ngay trong lúc tạo:</p><figure class="code"><figcaption>Chỗ giả làm cơ sở dữ liệu chậm</figcaption><pre tabindex="0"><code><i class="c">/** Đọc cơ sở dữ liệu mất thời gian, đủ để luồng thứ hai chen vào. */</i>
+<i class="k">class</i> <i class="t">Database</i> {
+    <i class="k">private</i> <i class="k">static</i> <i class="k">final</i> <i class="t">CyclicBarrier</i> bothInside = <i class="k">new</i> <i class="t">CyclicBarrier</i>(<i class="n">2</i>);
+
+    <i class="k">static</i> <i class="k">int</i> lastNumber() {
+        <i class="k">try</i> {
+            bothInside.await();     <i class="c">// ép hai luồng gặp nhau ở đây, để lần chạy nào cũng thấy lỗi</i>
+        } <i class="k">catch</i> (<i class="t">Exception</i> e) {
+            <i class="k">throw</i> <i class="k">new</i> <i class="t">IllegalStateException</i>(e);
+        }
+        <i class="k">return</i> <i class="n">1000</i>;
+    }
+}</code></pre></figure><table class="stack"><thead><tr><th>Chỗ yếu</th><th>Hậu quả</th></tr></thead><tbody><tr><td>Xem rồi mới tạo, không ai canh giữa hai việc</td><td data-l="Hậu quả">Hai luồng có thể tạo hai bộ đếm</td></tr><tr><td><code>++last</code> cũng là ba việc: đọc, cộng, ghi</td><td data-l="Hậu quả">Dù chỉ có một bộ đếm, hai luồng vẫn có thể nhận cùng một số</td></tr><tr><td>Lỗi tùy vào nhịp chạy của các luồng</td><td data-l="Hậu quả">Kiểm thử trên máy mình luôn đúng, lên thật mới sai</td></tr></tbody></table></section><section class="sec" id="y-tuong"><h2>Ý tưởng</h2><p>Mẫu này hứa hai điều: chỉ có <b>một</b> đối tượng, và có <b>một chỗ</b> để lấy nó. Chỗ gãy vừa rồi cho thấy lời hứa thứ nhất khó giữ hơn ta tưởng.</p><p>Muốn giữ được, phải để <b>đúng một luồng</b> được tạo, còn các luồng khác chờ tới khi tạo xong rồi dùng chung kết quả. Bạn có thể tự đặt khóa. Nhưng hầu hết ngôn ngữ đã có sẵn một chỗ chỉ chạy một lần, như lúc nạp lớp hay nạp module. Mượn chỗ đó thì ngắn hơn và khó sai hơn.</p><p>Còn lời hứa thứ hai, &quot;ai cũng lấy được&quot;, nghe tiện nhưng là phần gây rắc rối nhất về sau. Ta sẽ chỉ dùng nó ở một nơi.</p><p class="tip">Cần một đối tượng duy nhất là chuyện thường. Cho mọi nơi tự với tay lấy nó lại là chuyện khác.</p></section><section class="sec" id="hinh-dang-cua-mau"><h2>Hình dáng của mẫu</h2><figure class="dia"><div class="pan" tabindex="0" role="group" aria-label="Lớp tự giữ đối tượng của mình, còn Checkout chỉ biết hợp đồng"><svg viewBox="0 0 508 262" width="508" height="262" role="img" aria-label="Lớp tự giữ đối tượng của mình, còn Checkout chỉ biết hợp đồng"><g class="e-holds"><polyline points="123.4,52.0 240.2,52.0"/><polygon class="hollow" points="123.4,52 131.4,57 139.4,52 131.4,47"/><polyline class="tip" points="231.2,57.0 240.2,52.0 231.2,47.0"/></g><g class="e-implements"><polyline points="66.7,177.5 66.7,134.7 302.8,134.7 302.8,103.5"/><polygon class="hollow" points="302.8,91.5 309.8,103.5 295.8,103.5"/></g><g class="e-implements"><polyline points="302.8,168.0 302.8,103.5"/><polygon class="hollow" points="302.8,91.5 309.8,103.5 295.8,103.5"/></g><g class="e-holds"><polyline points="365.4,198.0 395.4,198.0 395.4,222.0 365.4,222.0"/><polygon class="hollow" points="365.4,198 373.4,203 381.4,198 373.4,193"/><polyline class="tip" points="374.4,217.0 365.4,222.0 374.4,227.0"/></g><g class="box"><rect x="10.0" y="10.0" width="113.4" height="84.0" rx="7"/><text x="66.7" y="33.0" class="nm" text-anchor="middle">Checkout</text><line x1="10.0" x2="123.4" y1="46" y2="46"/><text x="22.0" y="65.0" class="mb" text-anchor="start">numbers</text><text x="22.0" y="84.0" class="mb" text-anchor="start">placeOrder()</text></g><g class="box abs"><rect x="240.2" y="12.5" width="125.2" height="79.0" rx="7"/><text x="302.8" y="31.5" class="st" text-anchor="middle">«interface»</text><text x="302.8" y="49.5" class="nm" text-anchor="middle">NumberSource</text><line x1="240.2" x2="365.4" y1="58.5" y2="58.5"/><text x="252.2" y="77.5" class="mb" text-anchor="start">next(): int</text></g><g class="box"><rect x="18.7" y="177.5" width="96.0" height="65.0" rx="7"/><text x="66.7" y="200.5" class="nm" text-anchor="middle">Số giả</text><line x1="18.7" x2="114.7" y1="213.5" y2="213.5"/><text x="30.7" y="232.5" class="mb" text-anchor="start">next()</text></g><g class="box"><rect x="240.2" y="168.0" width="125.2" height="84.0" rx="7"/><text x="302.8" y="191.0" class="nm" text-anchor="middle">OrderNumbers</text><line x1="240.2" x2="365.4" y1="204" y2="204"/><text x="252.2" y="223.0" class="mb" text-anchor="start">static get()</text><text x="252.2" y="242.0" class="mb" text-anchor="start">next()</text></g><text x="181.8" y="45.0" class="lab" text-anchor="middle">được đưa vào</text><text x="401.4" y="214.0" class="lab" text-anchor="start">giữ chính mình</text></svg></div><figcaption>Lớp tự giữ đối tượng của mình, còn Checkout chỉ biết hợp đồng</figcaption></figure><table class="stack"><thead><tr><th>Vai trong mẫu</th><th>Ở Món Tới</th><th>Việc phải làm</th></tr></thead><tbody><tr><td>Singleton</td><td data-l="Ở Món Tới"><code>OrderNumbers</code></td><td data-l="Việc phải làm">Khóa constructor, giữ đối tượng duy nhất, mở <code>get()</code></td></tr><tr><td>Nơi sử dụng</td><td data-l="Ở Món Tới"><code>Checkout</code></td><td data-l="Việc phải làm">Nhận bộ đếm qua constructor, không tự gọi <code>get()</code></td></tr></tbody></table><p><code>NumberSource</code> và số giả không thuộc mẫu gốc. Chúng có mặt để <code>Checkout</code> không dính chặt vào <code>OrderNumbers</code>, và ở phần code bạn sẽ thấy nhờ vậy mà viết được bài kiểm thử.</p><figure class="dia"><div class="pan" tabindex="0" role="group" aria-label="Luồng tới sau phải chờ, thay vì tự tạo thêm một bộ đếm"><svg viewBox="0 0 491 460" width="491" height="460" role="img" aria-label="Luồng tới sau phải chờ, thay vì tự tạo thêm một bộ đếm"><line class="life" x1="58.449999999999996" x2="58.449999999999996" y1="42" y2="456"/><g class="box"><rect x="10" y="8" width="96.89999999999999" height="34" rx="7"/><text x="58.4" y="30.0" class="nm" text-anchor="middle">Luồng app</text></g><line class="life" x1="197.59999999999997" x2="197.59999999999997" y1="42" y2="456"/><g class="box"><rect x="128.89999999999998" y="8" width="137.39999999999998" height="34" rx="7"/><text x="197.6" y="30.0" class="nm" text-anchor="middle">Luồng tổng đài</text></g><line class="life" x1="348.9" x2="348.9" y1="42" y2="456"/><g class="box"><rect x="288.29999999999995" y="8" width="121.19999999999999" height="34" rx="7"/><text x="348.9" y="30.0" class="nm" text-anchor="middle">OrderNumbers</text></g><g class="msg"><line x1="58.449999999999996" x2="348.9" y1="76" y2="76"/><polyline class="tip" points="339.9,71 348.9,76 339.9,81"/></g><text x="203.7" y="69.0" class="lab" text-anchor="middle">get()</text><g class="msg"><polyline points="348.9,108 372.9,108 372.9,124 348.9,124"/><polyline class="tip" points="356.9,119 348.9,124 356.9,129"/></g><text x="380.9" y="120.0" class="lab" text-anchor="start">bắt đầu tạo</text><g class="msg"><line x1="197.59999999999997" x2="348.9" y1="160" y2="160"/><polyline class="tip" points="339.9,155 348.9,160 339.9,165"/></g><text x="273.3" y="153.0" class="lab" text-anchor="middle">get()</text><rect class="nt" x="102.79999999999995" y="172" width="189.60000000000002" height="26" rx="5"/><text x="197.6" y="189.0" class="lab in" text-anchor="middle">chờ cho tới khi tạo xong</text><g class="msg back"><line x1="348.9" x2="58.449999999999996" y1="238" y2="238"/><polyline class="tip" points="67.44999999999999,233 58.449999999999996,238 67.44999999999999,243"/></g><text x="203.7" y="231.0" class="lab" text-anchor="middle">bộ đếm</text><g class="msg back"><line x1="348.9" x2="197.59999999999997" y1="276" y2="276"/><polyline class="tip" points="206.59999999999997,271 197.59999999999997,276 206.59999999999997,281"/></g><text x="273.3" y="269.0" class="lab" text-anchor="middle">cùng bộ đếm đó</text><g class="msg"><line x1="58.449999999999996" x2="348.9" y1="314" y2="314"/><polyline class="tip" points="339.9,309 348.9,314 339.9,319"/></g><text x="203.7" y="307.0" class="lab" text-anchor="middle">next()</text><g class="msg back"><line x1="348.9" x2="58.449999999999996" y1="352" y2="352"/><polyline class="tip" points="67.44999999999999,347 58.449999999999996,352 67.44999999999999,357"/></g><text x="203.7" y="345.0" class="lab" text-anchor="middle">1001</text><g class="msg"><line x1="197.59999999999997" x2="348.9" y1="390" y2="390"/><polyline class="tip" points="339.9,385 348.9,390 339.9,395"/></g><text x="273.3" y="383.0" class="lab" text-anchor="middle">next()</text><g class="msg back"><line x1="348.9" x2="197.59999999999997" y1="428" y2="428"/><polyline class="tip" points="206.59999999999997,423 197.59999999999997,428 206.59999999999997,433"/></g><text x="273.3" y="421.0" class="lab" text-anchor="middle">1002</text></svg></div><figcaption>Luồng tới sau phải chờ, thay vì tự tạo thêm một bộ đếm</figcaption></figure></section><section class="sec" id="viet-thanh-code"><h2>Viết thành code</h2><p><b>Bước 1.</b> Cách nên dùng trong Java là một lớp con giữ hộ, hay gọi là holder. Java chỉ khởi tạo một lớp khi có người dùng tới nó lần đầu, và bảo đảm chỉ một luồng được làm việc đó, các luồng khác chờ. <code>Holder</code> chỉ được nhắc tới trong <code>get()</code>, nên bộ đếm vừa được tạo đúng lúc cần, vừa chỉ có một. Ta không phải viết dòng khóa nào.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">OrderNumbers</i> <i class="k">implements</i> <i class="t">NumberSource</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">AtomicInteger</i> last = <i class="k">new</i> <i class="t">AtomicInteger</i>(<i class="n">1000</i>);
+
+    <i class="k">private</i> <i class="t">OrderNumbers</i>() { <i class="t">Main</i>.countersMade.incrementAndGet(); }
+
+    <i class="c">/** Java chỉ khởi tạo lớp này khi get() đụng tới nó, và chỉ một luồng được làm. */</i>
+    <i class="k">private</i> <i class="k">static</i> <i class="k">class</i> <i class="t">Holder</i> {
+        <i class="k">static</i> <i class="k">final</i> <i class="t">OrderNumbers</i> <i class="t">INSTANCE</i> = <i class="k">new</i> <i class="t">OrderNumbers</i>();
+    }
+
+    <i class="k">static</i> <i class="t">OrderNumbers</i> get() { <i class="k">return</i> <i class="t">Holder</i>.<i class="t">INSTANCE</i>; }
+
+    <i class="c">/** Một đối tượng duy nhất vẫn bị nhiều luồng gọi cùng lúc, nên hàm này phải tự an toàn. */</i>
+    <i class="k">public</i> <i class="k">int</i> next() { <i class="k">return</i> last.incrementAndGet(); }
+}</code></pre></figure><p>Để ý <code>next()</code>. Chỉ có một đối tượng nghĩa là <b>mọi luồng cùng gọi vào nó</b>, nên bản thân nó phải chịu được điều đó. <code>AtomicInteger</code> gộp đọc, cộng, ghi thành một việc không ai chen vào được.</p><p><b>Bước 2.</b> Bạn sẽ còn gặp một cách khác trong code cũ, tên là double-checked locking: xem, khóa, rồi xem lại. Khóa chỉ tốn ở lần đầu, về sau <code>get()</code> không khóa nữa. Ở đây nó giữ cấu hình của ứng dụng.</p><figure class="code"><figcaption>Xem hai lần, khóa một lần</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">AppConfig</i> {
+    <i class="k">private</i> <i class="k">static</i> <i class="k">volatile</i> <i class="t">AppConfig</i> instance;     <i class="c">// thiếu volatile là sai</i>
+    <i class="k">int</i> openHour;                                   <i class="c">// không final, vì sau này còn nạp lại</i>
+
+    <i class="k">private</i> <i class="t">AppConfig</i>() {
+        <i class="t">Main</i>.configReads.incrementAndGet();
+        openHour = <i class="n">7</i>;                               <i class="c">// thật ra thì đọc từ file</i>
+    }
+
+    <i class="k">static</i> <i class="t">AppConfig</i> get() {
+        <i class="t">AppConfig</i> seen = instance;                  <i class="c">// lần xem thứ nhất, không khóa</i>
+        <i class="k">if</i> (seen == <i class="k">null</i>) {
+            <i class="k">synchronized</i> (<i class="t">AppConfig</i>.<i class="k">class</i>) {
+                seen = instance;                    <i class="c">// lần xem thứ hai, đã giữ khóa</i>
+                <i class="k">if</i> (seen == <i class="k">null</i>) {
+                    seen = <i class="k">new</i> <i class="t">AppConfig</i>();         <i class="c">// dựng xong hẳn</i>
+                    instance = seen;                <i class="c">// rồi mới cho luồng khác thấy</i>
+                }
+            }
+        }
+        <i class="k">return</i> seen;
+    }
+}</code></pre></figure><p>Phải xem lần thứ hai vì trong lúc ta chờ khóa, luồng khác có thể vừa tạo xong. Còn <code>volatile</code> thì khó thấy hơn, nên nói riêng một chút.</p><h3>Vì sao cần volatile</h3><p>Dòng <code>seen = new AppConfig()</code> ghi vào <code>openHour</code>, dòng sau ghi địa chỉ vào <code>instance</code>. Bạn đọc code thấy có thứ tự trước sau. Nhưng một luồng khác không giữ khóa thì <b>không được hứa</b> là sẽ thấy đúng thứ tự ấy: trình biên dịch và bộ xử lý được phép sắp xếp lại, miễn là luồng đang chạy không nhận ra.</p><p>Vậy luồng kia có thể thấy <code>instance</code> đã khác <code>null</code>, bỏ qua khóa, cầm đối tượng đi dùng, và đọc được <code>openHour</code> bằng 0. Cửa hàng mở lúc 0 giờ.</p><p><code>volatile</code> thêm lời hứa còn thiếu: ai đọc thấy địa chỉ mới thì cũng thấy mọi thứ đã được ghi trước đó. Lời hứa này có từ Java 5. Cách holder không cần <code>volatile</code>, vì việc khởi tạo lớp đã kèm sẵn lời hứa tương tự.</p><p><b>Bước 3.</b> Cho bốn nơi cùng lấy số, mỗi nơi 250 lần.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="t">Set</i>&lt;<i class="t">Integer</i>&gt; numbers = <i class="t">ConcurrentHashMap</i>.newKeySet();
+<i class="t">Thread</i>[] places = <i class="k">new</i> <i class="t">Thread</i>[<i class="n">4</i>];        <i class="c">// app, web, tổng đài, quầy</i>
+<i class="k">for</i> (<i class="k">int</i> i = <i class="n">0</i>; i &lt; places.length; i++) {
+    places[i] = <i class="k">new</i> <i class="t">Thread</i>(() -&gt; {
+        <i class="t">AppConfig</i>.get();
+        <i class="k">for</i> (<i class="k">int</i> k = <i class="n">0</i>; k &lt; <i class="n">250</i>; k++) numbers.add(<i class="t">OrderNumbers</i>.get().next());
+    });
+    places[i].start();
+}
+<i class="k">for</i> (<i class="t">Thread</i> t : places) t.join();</code></pre></figure><p><b>Bước 4.</b> <code>Checkout</code> cần số đơn, nhưng nó không gọi <code>OrderNumbers.get()</code>. Nó nhận một <code>NumberSource</code> từ ngoài. Chỉ nơi khởi động chương trình biết tới <code>get()</code>.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">interface</i> <i class="t">NumberSource</i> {
+    <i class="k">int</i> next();
+}
+
+<i class="k">class</i> <i class="t">Checkout</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">NumberSource</i> numbers;         <i class="c">// nhìn vào đây là biết lớp này cần gì</i>
+    <i class="t">Checkout</i>(<i class="t">NumberSource</i> numbers) { <i class="k">this</i>.numbers = numbers; }
+    <i class="t">String</i> placeOrder() { <i class="k">return</i> <i class="s">&quot;số &quot;</i> + numbers.next(); }
+}</code></pre></figure><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="t">Checkout</i> real = <i class="k">new</i> <i class="t">Checkout</i>(<i class="t">OrderNumbers</i>.get());   <i class="c">// chỉ một nơi biết tới get()</i>
+<i class="t">System</i>.out.println(<i class="s">&quot;Đơn của khách: &quot;</i> + real.placeOrder());
+
+<i class="t">Checkout</i> test = <i class="k">new</i> <i class="t">Checkout</i>(() -&gt; <i class="n">7</i>);              <i class="c">// kiểm thử: đưa số giả vào</i>
+<i class="t">System</i>.out.println(<i class="s">&quot;Đơn trong bài kiểm thử: &quot;</i> + test.placeOrder());</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>Số bộ đếm đã tạo: 1
+4 nơi nhận đơn lấy 1000 số, khác nhau: 1000
+Cấu hình đọc 1 lần, mở cửa lúc 7 giờ
+Đơn của khách: số 2001
+Đơn trong bài kiểm thử: số 7</code></pre></figure><p>Một nghìn số lấy ra đều khác nhau, từ 1001 tới 2000, nên khách tiếp theo nhận số 2001. Bài kiểm thử dùng số 7 mà không đụng tới bộ đếm thật.</p><h3>Cách ngắn nhất: enum</h3><p>Trong Java, một <code>enum</code> có đúng một phần tử <code>INSTANCE</code> cũng là Singleton, và cũng an toàn khi nhiều luồng cùng gọi. Nó chặn luôn hai lối đi vòng mà constructor <code>private</code> không chặn hết: dùng reflection để gọi constructor, và đọc lại đối tượng từ dữ liệu đã serialize. Đổi lại, <code>enum</code> không kế thừa được lớp khác, và nhiều người thấy lạ khi một &quot;danh sách giá trị&quot; lại đi làm việc.</p><p class="more">Toàn bộ chương trình, chạy được ngay, ở 6 ngôn ngữ:</p><nav class="langs" aria-label="Ngôn ngữ"><a href="code/14-singleton-java.html">Java</a><a href="code/14-singleton-csharp.html">C#</a><a href="code/14-singleton-python.html">Python</a><a href="code/14-singleton-typescript.html">TypeScript</a><a href="code/14-singleton-go.html">Go</a><a href="code/14-singleton-rust.html">Rust</a></nav></section><section class="sec" id="sang-ngon-ngu-khac"><h2>Sang ngôn ngữ khác</h2><table class="stack"><thead><tr><th>Ngôn ngữ</th><th>Cách quen tay</th></tr></thead><tbody><tr><td>C#</td><td data-l="Cách quen tay">Thuộc tính <code>static</code> được .NET khởi tạo đúng một lần. Muốn chắc chắn chỉ tạo khi cần thì dùng <code>Lazy&lt;T&gt;</code>, mặc định đã an toàn với nhiều luồng</td></tr><tr><td>Python</td><td data-l="Cách quen tay">Đặt đối tượng ở cấp module. Module chỉ chạy ở lần import đầu, nên ai import cũng nhận cùng một thứ</td></tr><tr><td>TypeScript</td><td data-l="Cách quen tay">Cũng là module. Code JavaScript chạy trên một luồng, nên tạo ở cấp module là đủ</td></tr><tr><td>Go</td><td data-l="Cách quen tay"><code>sync.Once</code> hoặc <code>sync.OnceValue</code>: hàm bên trong chỉ chạy một lần, ai tới sau thì chờ</td></tr><tr><td>Rust</td><td data-l="Cách quen tay"><code>LazyLock</code> và <code>OnceLock</code>. Biến <code>static</code> bắt buộc phải dùng chung được giữa các luồng, sai là không biên dịch</td></tr></tbody></table><figure class="code"><figcaption>C#: hai cách, không dòng khóa nào</figcaption><pre tabindex="0"><code><i class="c">// Cách ngắn nhất: thuộc tính static. .NET bảo đảm phần khởi tạo chỉ chạy một lần.</i>
+<i class="k">sealed</i> <i class="k">class</i> <i class="t">OrderNumbers</i>
+{
+    <i class="k">public</i> <i class="k">static</i> <i class="k">int</i> <i class="t">Made</i>;
+    <i class="k">public</i> <i class="k">static</i> <i class="t">OrderNumbers</i> <i class="t">Instance</i> { <i class="k">get</i>; } = <i class="k">new</i>();
+
+    <i class="k">private</i> <i class="k">int</i> last = <i class="n">1000</i>;
+    <i class="k">private</i> <i class="t">OrderNumbers</i>() =&gt; <i class="t">Interlocked</i>.<i class="t">Increment</i>(<i class="k">ref</i> <i class="t">Made</i>);
+    <i class="k">public</i> <i class="k">int</i> <i class="t">Next</i>() =&gt; <i class="t">Interlocked</i>.<i class="t">Increment</i>(<i class="k">ref</i> last);
+}
+
+<i class="c">// Lazy&lt;T&gt; nói rõ ý định: chỉ tạo khi có người đọc Value, và chỉ một luồng được tạo.</i>
+<i class="k">sealed</i> <i class="k">class</i> <i class="t">AppConfig</i>
+{
+    <i class="k">public</i> <i class="k">static</i> <i class="k">int</i> <i class="t">Reads</i>;
+    <i class="k">private</i> <i class="k">static</i> <i class="k">readonly</i> <i class="t">Lazy</i>&lt;<i class="t">AppConfig</i>&gt; lazy = <i class="k">new</i>(() =&gt; <i class="k">new</i> <i class="t">AppConfig</i>());
+    <i class="k">public</i> <i class="k">static</i> <i class="t">AppConfig</i> <i class="t">Instance</i> =&gt; lazy.<i class="t">Value</i>;
+
+    <i class="k">public</i> <i class="k">int</i> <i class="t">OpenHour</i> { <i class="k">get</i>; }
+    <i class="k">private</i> <i class="t">AppConfig</i>()
+    {
+        <i class="t">Interlocked</i>.<i class="t">Increment</i>(<i class="k">ref</i> <i class="t">Reads</i>);
+        <i class="t">OpenHour</i> = <i class="n">7</i>;                   <i class="c">// thật ra thì đọc từ file</i>
+    }
+}</code></pre></figure><figure class="code"><figcaption>Python: module đã là chỗ chỉ chạy một lần</figcaption><pre tabindex="0"><code><i class="k">class</i> <i class="t">OrderNumbers</i>:
+    made = <i class="n">0</i>
+
+    <i class="k">def</i> __init__(<i class="k">self</i>, last: int) -&gt; <i class="k">None</i>:
+        <i class="t">OrderNumbers</i>.made += <i class="n">1</i>
+        <i class="k">self</i>._last = last
+        <i class="k">self</i>._lock = <i class="t">Lock</i>()
+
+    <i class="k">def</i> next(<i class="k">self</i>) -&gt; int:
+        <i class="k">with</i> <i class="k">self</i>._lock:                <i class="c"># đọc, cộng, ghi là ba việc, nên phải khóa</i>
+            <i class="k">self</i>._last += <i class="n">1</i>
+            <i class="k">return</i> <i class="k">self</i>._last
+
+
+<i class="c"># Python chỉ chạy nội dung một module ở lần import đầu tiên. Trong dự án thật,</i>
+<i class="c"># phần này nằm ở file riêng, nơi nào import cũng nhận đúng một đối tượng.</i>
+order_numbers = <i class="t">OrderNumbers</i>(<i class="n">1000</i>)</code></pre></figure><p>TypeScript tuy một luồng nhưng vẫn có bẫy riêng. Khi việc tạo phải <code>await</code>, nhiều nơi có thể cùng bắt đầu đọc trước khi lần đọc đầu xong. Cách chữa là giữ lại <b>promise</b> thay vì giữ kết quả.</p><figure class="code"><figcaption>TypeScript: người đến sau chờ chung một promise</figcaption><pre tabindex="0"><code><i class="k">type</i> <i class="t">AppConfig</i> = { <i class="k">readonly</i> openHour: <i class="k">number</i> }
+<i class="k">let</i> reads = <i class="n">0</i>
+
+<i class="k">async</i> <i class="k">function</i> readConfigFile(): <i class="t">Promise</i>&lt;<i class="t">AppConfig</i>&gt; {
+  reads++
+  <i class="k">await</i> <i class="t">Promise</i>.resolve() <i class="c">// thật ra thì đọc từ file, nên phải chờ</i>
+  <i class="k">return</i> { openHour: <i class="n">7</i> }
+}
+
+<i class="c">// Giữ lại lời hứa, không giữ kết quả: người đến sau chờ chung một lần đọc.</i>
+<i class="k">let</i> config: <i class="t">Promise</i>&lt;<i class="t">AppConfig</i>&gt; | <i class="k">undefined</i>
+<i class="k">const</i> getConfig = (): <i class="t">Promise</i>&lt;<i class="t">AppConfig</i>&gt; =&gt; (config ??= readConfigFile())</code></pre></figure><p>&quot;Duy nhất&quot; ở đây chỉ đúng trong một phạm vi. Hai worker thread của Node.js, mỗi bên nạp module riêng. Trong Java, hai class loader nạp cùng một lớp cũng cho ra hai đối tượng.</p></section><section class="sec" id="khi-nao-dung-khi-nao-dung"><h2>Khi nào dùng, khi nào đừng</h2><p>Nên dùng khi:</p><ul class="list"><li>Có hai bản thì <b>sai</b>, chứ không chỉ là thừa: hai bộ đếm phát ra số trùng nhau.</li><li>Đối tượng không có trạng thái thay đổi, hoặc chỉ đọc, như cấu hình đã nạp xong.</li><li>Bạn đang viết một công cụ nhỏ và không muốn dựng cả bộ khung truyền đối tượng.</li></ul><p>Đừng dùng khi:</p><ul class="list"><li>Lý do thật là &quot;để khỏi phải truyền tham số&quot;. Đó là biến toàn cục đổi tên.</li><li>Hôm nay chỉ có một, nhưng ngày mai có thể có hai. Món Tới mở thêm thương hiệu thứ hai với dãy số riêng thì sao?</li></ul><p>Cái giá phải trả nằm ở chữ &quot;ai cũng lấy được&quot;:</p><ul class="list"><li><b>Phụ thuộc bị giấu.</b> Nhìn constructor của một lớp không biết bên trong nó gọi <code>OrderNumbers.get()</code>.</li><li><b>Kiểm thử ảnh hưởng nhau.</b> Bài này lấy số 1001 thì bài sau nhận 1002, đổi thứ tự chạy là hỏng.</li><li><b>Khó thay.</b> Mọi nơi đã gọi thẳng tên lớp cụ thể, muốn đưa số giả vào phải sửa từng nơi.</li></ul><p>Vì vậy, lời khuyên của chương này là: <b>tạo một đối tượng ở nơi khởi động, rồi truyền nó cho ai cần</b>. Vẫn chỉ có một, nhưng nhờ cách sắp xếp chứ không nhờ lớp tự canh. Các framework quản lý phụ thuộc làm sẵn đúng việc này.</p><p>Và một giới hạn phải nhớ: Singleton chỉ duy nhất trong <b>một tiến trình</b>. Món Tới chạy hai máy chủ là có hai bộ đếm. Khi đó số đơn phải do một nơi chung phát ra, thường là sequence của cơ sở dữ liệu.</p></section><section class="sec" id="gap-ngoai-doi"><h2>Gặp ngoài đời</h2><table class="stack"><thead><tr><th>Ở đâu</th><th>Cái gì chỉ có một</th></tr></thead><tbody><tr><td><a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Runtime.html" rel="noopener"><code>Runtime</code> của Java</a></td><td data-l="Cái gì chỉ có một">Mỗi ứng dụng có đúng một đối tượng <code>Runtime</code>, lấy qua <code>getRuntime()</code> và không tự tạo được</td></tr><tr><td><a href="https://docs.spring.io/spring-framework/reference/core/beans/factory-scopes.html" rel="noopener">Spring</a></td><td data-l="Cái gì chỉ có một">Bean mặc định có scope singleton. Tài liệu nói rõ nó khác mẫu GoF: chỉ một trong mỗi container, và lớp không tự canh</td></tr><tr><td><a href="https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/service-lifetimes" rel="noopener">Dependency injection của .NET</a></td><td data-l="Cái gì chỉ có một"><code>AddSingleton</code> để container giữ một đối tượng. Tài liệu khuyên đừng tự viết mẫu Singleton</td></tr><tr><td><a href="https://pkg.go.dev/net/http#DefaultClient" rel="noopener"><code>http.DefaultClient</code> của Go</a></td><td data-l="Cái gì chỉ có một">Một client chung cho <code>http.Get</code>, <code>http.Post</code>. Khác mẫu gốc ở chỗ bạn vẫn tạo được <code>http.Client</code> riêng</td></tr></tbody></table></section><section class="sec" id="ho-hang-va-cho-hay-nham"><h2>Họ hàng và chỗ hay nhầm</h2><ul class="list"><li><b>Lớp toàn hàm <code>static</code></b> không phải Singleton. Nó không có đối tượng nào để truyền đi, nên không đưa bản giả vào chỗ của nó được.</li><li><b><a href="24-flyweight.html">Flyweight</a></b> cũng hạn chế số đối tượng, nhưng theo từng loại: bốn loại biểu tượng thì bốn đối tượng. Mục đích là đỡ tốn bộ nhớ, và đối tượng dùng chung phải không đổi được.</li><li><b><a href="17-facade.html">Facade</a></b> và <b><a href="11-abstract-factory.html">Abstract Factory</a></b> thường chỉ cần một bản, nên hay bị viết thành Singleton. Đó là hai quyết định riêng, đừng gộp làm một.</li><li><b><a href="13-prototype.html">Prototype</a></b> đi ngược hẳn: nó sinh ra để có thêm bản nữa.</li></ul><p>Câu giúp phân biệt: nếu lỡ có hai bản thì chương trình <b>sai</b> hay chỉ <b>tốn</b>? Sai thì nghĩ tới Singleton, tốn thì nghĩ tới Flyweight.</p><p>Mẫu này hay kéo ta đi ngược một <a href="02-nguyen-ly.html">nguyên lý</a>: phụ thuộc vào thứ trừu tượng. Mỗi lời gọi <code>OrderNumbers.get()</code> là một sợi dây buộc vào lớp cụ thể. Nhận <code>NumberSource</code> qua constructor là cách gỡ sợi dây đó ra.</p></section><section class="keep" id="gap-sach-lai-van-phai-nho"><h2>Gấp sách lại vẫn phải nhớ</h2><ol class="list"><li>Xem rồi mới tạo mà không canh giữa hai việc thì có ngày ra hai đối tượng.</li><li>Mượn chỗ ngôn ngữ đã bảo đảm chạy một lần: holder, <code>Lazy&lt;T&gt;</code>, module, <code>sync.Once</code>, <code>LazyLock</code>.</li><li>Double-checked locking thiếu <code>volatile</code> là sai, dù chạy thử vẫn đúng.</li><li>Chỉ có một đối tượng thì các hàm của nó càng phải an toàn với nhiều luồng.</li><li>Tốt hơn hết: tạo một lần ở nơi khởi động rồi truyền vào.</li></ol></section><section class="sec" id="tu-hoi-tu-tra-loi"><h2>Tự hỏi, tự trả lời</h2><details class="qa"><summary>Thêm synchronized vào get() là xong, sao phải bày ra nhiều cách?</summary><p>Đúng là xong, và với đa số ứng dụng thì cái giá của khóa không đáng kể. Bản Python của chương này làm đúng như vậy. Trong Java, holder được ưa hơn vì vừa ngắn hơn vừa không phải khóa ở mỗi lần gọi.</p></details><details class="qa"><summary>Có cần Holder không, hay viết static final ngay trong OrderNumbers cũng được?</summary><p>Thường là được. <code>private static final OrderNumbers INSTANCE = new OrderNumbers()</code> cũng chỉ chạy khi lớp được dùng lần đầu. <code>Holder</code> có ích khi lớp còn những hàm hoặc biến <code>static</code> khác, vì đụng tới chúng cũng làm bộ đếm bị tạo sớm.</p></details><details class="qa"><summary>Đang tạo mà bị lỗi, chẳng hạn mất kết nối, thì sao?</summary><p>Mỗi cách một khác, nên phải biết trước. Với holder, Java đánh dấu lớp đó là hỏng, các lần gọi sau đều lỗi cho tới khi khởi động lại. Với double-checked locking, <code>instance</code> vẫn là <code>null</code> nên lần gọi sau được thử lại. <code>sync.Once</code> của Go thì coi như đã chạy xong dù hàm bên trong bị panic.</p></details><details class="qa"><summary>Nếu mọi thuộc tính đều final thì còn cần volatile không?</summary><p>Java có bảo đảm riêng cho thuộc tính <code>final</code>: miễn là constructor không để lộ <code>this</code> ra ngoài, luồng nào thấy đối tượng cũng thấy đúng giá trị của chúng. Nhưng lập luận này mong manh, chỉ cần sau này có người thêm một thuộc tính thường là hỏng. Cứ giữ <code>volatile</code>, nó rẻ.</p></details></section>
+<button class="mark" id="mark" aria-pressed="false">Đánh dấu đã nắm</button>
+<nav class="pager" aria-label="Chương khác"><a href="13-prototype.html"><small>Phần 3 · Chương 13</small>Prototype: Nguyên mẫu</a><a href="15-decorator.html"><small>Phần 4 · Chương 15</small>Decorator: Lớp bọc thêm việc</a></nav></main></div>
+<script>
+{
+const b = document.getElementById("mark"), key = "dpbook-done", id = "14-singleton";
+let done = [];
+try { done = JSON.parse(localStorage.getItem(key)) || []; } catch {}
+const draw = () => { const on = done.includes(id); b.setAttribute("aria-pressed", on); b.textContent = on ? "Đã nắm chương này" : "Đánh dấu đã nắm"; };
+b.onclick = () => { done = done.includes(id) ? done.filter((x) => x !== id) : [...done, id]; try { localStorage.setItem(key, JSON.stringify(done)); } catch {} draw(); };
+draw();
+}
+</script>
+</body>
+</html>

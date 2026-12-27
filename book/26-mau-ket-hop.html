@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mẫu kết hợp và MVC · Sổ tay mẫu thiết kế</title>
+<meta name="description" content="How design patterns work together in one order flow, and MVC explained in Vietnamese as Observer, Strategy and Composite combined, with code in six languages.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/book.css">
+</head>
+<body class="p6">
+<header class="bar"><div class="wrap"><a class="home" href="index.html">Sổ tay mẫu thiết kế</a><a class="go" href="25-memento.html">‹ Trước</a><a href="27-ban-do-quan-he.html">Sau ›</a></div></header>
+<div class="wrap lead"><small>Phần 6 · Chương 26</small><h1>Mẫu kết hợp và MVC</h1><p>Trong code thật, các mẫu hiếm khi đứng một mình. <b>MVC</b> là một nhóm mẫu đi cùng nhau lâu tới mức có tên riêng.</p><dl class="facts"><div><dt>Đọc kèm</dt><dd>Head First Design Patterns, chương 12</dd></div></dl></div>
+<div class="wrap cols"><aside><nav aria-label="Trong chương này"><ol><li><a href="#mot-don-hang-di-qua-bao-nhieu-mau">Một đơn hàng đi qua bao nhiêu mẫu</a></li><li><a href="#dung-chung-va-ket-hop-la-hai-chuyen-khac-nhau">Dùng chung và kết hợp là hai chuyện khác nhau</a></li><li><a href="#mvc-giai-quyet-chuyen-gi">MVC giải quyết chuyện gì</a></li><li><a href="#ba-mau-ben-trong-mvc">Ba mẫu bên trong MVC</a></li><li><a href="#viet-thanh-code">Viết thành code</a></li><li><a href="#sang-ngon-ngu-khac">Sang ngôn ngữ khác</a></li><li><a href="#mvc-tren-web-va-nhung-nguoi-anh-em">MVC trên web và những người anh em</a></li><li><a href="#cai-gia-va-nhung-loi-hay-gap">Cái giá và những lỗi hay gặp</a></li><li><a href="#gap-sach-lai-van-phai-nho">Gấp sách lại vẫn phải nhớ</a></li><li><a href="#tu-hoi-tu-tra-loi">Tự hỏi, tự trả lời</a></li></ol></nav></aside><main><section class="sec"><p>Các chương trước tách từng mẫu ra để nhìn cho rõ. Chương này ghép chúng lại. Trước hết là một đơn hàng đi qua cả hệ thống, sau đó là MVC.</p></section><section class="sec" id="mot-don-hang-di-qua-bao-nhieu-mau"><h2>Một đơn hàng đi qua bao nhiêu mẫu</h2><p>Khách bấm &quot;Đặt hàng&quot;. Đây là những gì xảy ra ở Món Tới:</p><figure class="dia"><div class="pan" tabindex="0" role="group" aria-label="Mỗi chặng do một mẫu lo, và không chặng nào biết hết mọi thứ"><svg viewBox="0 0 720 382" width="720" height="382" role="img" aria-label="Mỗi chặng do một mẫu lo, và không chặng nào biết hết mọi thứ"><line class="life" x1="54.4" x2="54.4" y1="42" y2="378"/><g class="box"><rect x="10" y="8" width="88.8" height="34" rx="7"/><text x="54.4" y="30.0" class="nm" text-anchor="middle">Ứng dụng</text></g><line class="life" x1="174.1" x2="174.1" y1="42" y2="378"/><g class="box"><rect x="129.7" y="8" width="88.8" height="34" rx="7"/><text x="174.1" y="30.0" class="nm" text-anchor="middle">Đặt hàng</text></g><line class="life" x1="293.8" x2="293.8" y1="42" y2="378"/><g class="box"><rect x="249.4" y="8" width="88.8" height="34" rx="7"/><text x="293.8" y="30.0" class="nm" text-anchor="middle">Kiểm tra</text></g><line class="life" x1="404.6" x2="404.6" y1="42" y2="378"/><g class="box"><rect x="360.20000000000005" y="8" width="88.8" height="34" rx="7"/><text x="404.6" y="30.0" class="nm" text-anchor="middle">Tính giá</text></g><line class="life" x1="515.4" x2="515.4" y1="42" y2="378"/><g class="box"><rect x="471" y="8" width="88.8" height="34" rx="7"/><text x="515.4" y="30.0" class="nm" text-anchor="middle">Đơn hàng</text></g><g class="msg"><line x1="54.4" x2="174.1" y1="76" y2="76"/><polyline class="tip" points="165.1,71 174.1,76 165.1,81"/></g><text x="114.3" y="69.0" class="lab" text-anchor="middle">đặt(giỏ hàng)</text><g class="msg"><line x1="174.1" x2="293.8" y1="114" y2="114"/><polyline class="tip" points="284.8,109 293.8,114 284.8,119"/></g><text x="233.9" y="107.0" class="lab" text-anchor="middle">hợp lệ không?</text><g class="msg back"><line x1="293.8" x2="174.1" y1="152" y2="152"/><polyline class="tip" points="183.1,147 174.1,152 183.1,157"/></g><text x="233.9" y="145.0" class="lab" text-anchor="middle">hợp lệ</text><g class="msg"><line x1="174.1" x2="404.6" y1="190" y2="190"/><polyline class="tip" points="395.6,185 404.6,190 395.6,195"/></g><text x="289.4" y="183.0" class="lab" text-anchor="middle">tổng bao nhiêu?</text><g class="msg back"><line x1="404.6" x2="174.1" y1="228" y2="228"/><polyline class="tip" points="183.1,223 174.1,228 183.1,233"/></g><text x="289.4" y="221.0" class="lab" text-anchor="middle">142000</text><g class="msg"><line x1="174.1" x2="515.4" y1="266" y2="266"/><polyline class="tip" points="506.4,261 515.4,266 506.4,271"/></g><text x="344.8" y="259.0" class="lab" text-anchor="middle">tạo, chuyển sang &quot;mới&quot;</text><g class="msg"><polyline points="515.4,298 539.4,298 539.4,314 515.4,314"/><polyline class="tip" points="523.4,309 515.4,314 523.4,319"/></g><text x="547.4" y="310.0" class="lab" text-anchor="start">báo cho ai đang nghe</text><g class="msg back"><line x1="174.1" x2="54.4" y1="350" y2="350"/><polyline class="tip" points="63.4,345 54.4,350 63.4,355"/></g><text x="114.3" y="343.0" class="lab" text-anchor="middle">mã đơn</text></svg></div><figcaption>Mỗi chặng do một mẫu lo, và không chặng nào biết hết mọi thứ</figcaption></figure><table class="stack"><thead><tr><th>Chặng</th><th>Mẫu</th><th>Vì sao là mẫu đó</th></tr></thead><tbody><tr><td>Một nút bấm, nhiều hệ thống phía sau</td><td data-l="Mẫu"><a href="17-facade.html">Facade</a></td><td data-l="Vì sao là mẫu đó">Ứng dụng chỉ cần một lời gọi</td></tr><tr><td>Giỏ trống, quán đóng cửa, ngoài vùng giao</td><td data-l="Mẫu"><a href="09-chain-of-responsibility.html">Chain of Responsibility</a></td><td data-l="Vì sao là mẫu đó">Thêm bớt bước kiểm tra mà không sửa bước khác</td></tr><tr><td>Phí giao theo khu vực, theo thời tiết</td><td data-l="Mẫu"><a href="03-strategy.html">Strategy</a></td><td data-l="Vì sao là mẫu đó">Một cách tính tại một thời điểm, đổi được</td></tr><tr><td>Chồng nhiều ưu đãi lên giá</td><td data-l="Mẫu"><a href="15-decorator.html">Decorator</a></td><td data-l="Vì sao là mẫu đó">Nhiều lớp cùng áp dụng, thứ tự có ý nghĩa</td></tr><tr><td>Cổng thanh toán của bên thứ ba</td><td data-l="Mẫu"><a href="16-adapter.html">Adapter</a></td><td data-l="Vì sao là mẫu đó">Hình dạng của họ khác hợp đồng của mình</td></tr><tr><td>Đơn đi từ mới tới hoàn tất</td><td data-l="Mẫu"><a href="05-state.html">State</a></td><td data-l="Vì sao là mẫu đó">Mỗi trạng thái cho phép những việc khác nhau</td></tr><tr><td>Báo cho khách, quán, điểm thưởng</td><td data-l="Mẫu"><a href="07-observer.html">Observer</a></td><td data-l="Vì sao là mẫu đó">Đơn không cần biết ai đang nghe</td></tr></tbody></table><p>Không ai ngồi xuống và quyết định &quot;hãy dùng bảy mẫu&quot;. Mỗi mẫu xuất hiện vì một yêu cầu làm code cũ khó chịu. Nếu Món Tới chỉ có một quán và một cách trả tiền thì bốn trong bảy dòng trên là thừa.</p><p class="tip">Đừng đếm số mẫu trong một thiết kế. Hãy hỏi mỗi mẫu đang gỡ khó khăn nào.</p></section><section class="sec" id="dung-chung-va-ket-hop-la-hai-chuyen-khac-nhau"><h2>Dùng chung và kết hợp là hai chuyện khác nhau</h2><p>Một đoạn code có ba mẫu chưa chắc là <b>mẫu kết hợp</b>. Tên đó (tiếng Anh là <em>compound pattern</em>) dành cho một nhóm mẫu cùng giải quyết <b>một vấn đề chung hay gặp lại</b>, đủ thường xuyên để cả nhóm được đặt tên. Bảng trên là các mẫu cùng xuất hiện trong một luồng. MVC mới là mẫu kết hợp.</p></section><section class="sec" id="mvc-giai-quyet-chuyen-gi"><h2>MVC giải quyết chuyện gì</h2><p>Bếp của mỗi quán có một bảng hiển thị món đang chờ. Bản đầu tiên là một màn hình: nó giữ danh sách, vẽ danh sách, và đổi trạng thái khi đầu bếp chạm vào.</p><p>Rồi quán muốn thêm một ô đếm &quot;còn mấy món&quot;. Sau đó là một màn hình treo tường cho nhân viên phục vụ, <b>chỉ xem, không chạm được</b>. Nếu dữ liệu nằm trong màn hình đầu tiên thì hai màn hình kia lấy ở đâu? Chép ra thì sẽ lệch.</p><p>MVC chia thành ba vai:</p><table class="stack"><thead><tr><th>Vai</th><th>Lo việc gì</th><th>Không được biết</th></tr></thead><tbody><tr><td>Model</td><td data-l="Lo việc gì">Dữ liệu và luật: một món đi từ chờ nấu, đang nấu tới xong</td><td data-l="Không được biết">Có màn hình nào, vẽ ra sao</td></tr><tr><td>View</td><td data-l="Lo việc gì">Vẽ những gì model đang có</td><td data-l="Không được biết">Luật chuyển bước</td></tr><tr><td>Controller</td><td data-l="Lo việc gì">Dịch thao tác thành việc cần làm trên model</td><td data-l="Không được biết">Cách vẽ</td></tr></tbody></table></section><section class="sec" id="ba-mau-ben-trong-mvc"><h2>Ba mẫu bên trong MVC</h2><figure class="dia"><div class="pan" tabindex="0" role="group" aria-label="Model không có mũi tên nào đi về phía màn hình"><svg viewBox="0 0 580 262" width="580" height="262" role="img" aria-label="Model không có mũi tên nào đi về phía màn hình"><g class="e-holds"><polyline points="128.7,52.0 234.6,52.0"/><polygon class="hollow" points="128.65,52 136.65,57 144.65,52 136.65,47"/><polyline class="tip" points="225.6,57.0 234.6,52.0 225.6,47.0"/></g><g class="e-uses"><polyline points="74.2,94.0 74.2,168.0"/><polyline class="tip" points="69.2,159.0 74.2,168.0 79.2,159.0"/></g><g class="e-implements"><polyline points="291.3,177.5 291.3,103.5"/><polygon class="hollow" points="291.3,91.5 298.3,103.5 284.3,103.5"/></g><g class="e-implements"><polyline points="482.9,177.5 482.9,134.7 291.3,134.7 291.3,103.5"/><polygon class="hollow" points="291.3,91.5 298.3,103.5 284.3,103.5"/></g><g class="e-uses"><polyline points="220.6,210.0 138.3,210.0"/><polyline class="tip" points="147.3,205.0 138.3,210.0 147.3,215.0"/></g><g class="box"><rect x="19.7" y="10.0" width="109.0" height="84.0" rx="7"/><text x="74.2" y="33.0" class="nm" text-anchor="middle">ListScreen</text><line x1="19.7" x2="128.7" y1="46" y2="46"/><text x="31.7" y="65.0" class="mb" text-anchor="start">draw()</text><text x="31.7" y="84.0" class="mb" text-anchor="start">tap(code)</text></g><g class="box abs"><rect x="234.6" y="12.5" width="113.4" height="79.0" rx="7"/><text x="291.3" y="31.5" class="st" text-anchor="middle">«interface»</text><text x="291.3" y="49.5" class="nm" text-anchor="middle">Controller</text><line x1="234.6" x2="348.0" y1="58.5" y2="58.5"/><text x="246.6" y="77.5" class="mb" text-anchor="start">tapped(code)</text></g><g class="box"><rect x="220.6" y="177.5" width="141.4" height="65.0" rx="7"/><text x="291.3" y="200.5" class="nm" text-anchor="middle">ChefController</text><line x1="220.6" x2="362.0" y1="213.5" y2="213.5"/><text x="232.6" y="232.5" class="mb" text-anchor="start">tapped(code)</text></g><g class="box"><rect x="396.0" y="177.5" width="173.8" height="65.0" rx="7"/><text x="482.9" y="200.5" class="nm" text-anchor="middle">ReadOnlyController</text><line x1="396.0" x2="569.8" y1="213.5" y2="213.5"/><text x="408.0" y="232.5" class="mb" text-anchor="start">tapped(code)</text></g><g class="box"><rect x="10.0" y="168.0" width="128.3" height="84.0" rx="7"/><text x="74.2" y="191.0" class="nm" text-anchor="middle">KitchenModel</text><line x1="10.0" x2="138.3" y1="204" y2="204"/><text x="22.0" y="223.0" class="mb" text-anchor="start">watch(watcher)</text><text x="22.0" y="242.0" class="mb" text-anchor="start">advance(code)</text></g><text x="181.6" y="45.0" class="lab" text-anchor="middle">giữ một</text><text x="82.2" y="120.2" class="lab" text-anchor="start">đọc và nghe</text><text x="179.5" y="203.0" class="lab" text-anchor="middle">đổi</text></svg></div><figcaption>Model không có mũi tên nào đi về phía màn hình</figcaption></figure><ul class="list"><li><b><a href="07-observer.html">Observer</a></b> nằm giữa model và view. Model báo &quot;có thay đổi&quot;, view nào quan tâm thì tự đọc lại và vẽ. Vì vậy thêm ô đếm không phải sửa model.</li><li><b><a href="03-strategy.html">Strategy</a></b> nằm giữa view và controller. View không tự quyết định một lần chạm nghĩa là gì, nó hỏi controller. Màn hình của đầu bếp và màn hình treo tường là <b>cùng một lớp</b>, chỉ khác controller.</li><li><b><a href="20-composite.html">Composite</a></b> nằm trong view. Màn hình chứa khung, khung chứa nút và chữ. Gọi vẽ ở ngoài cùng là cả cây được vẽ. Ví dụ dưới đây dùng màn hình chữ nên không cần tới, nhưng thư viện giao diện nào cũng có.</li></ul></section><section class="sec" id="viet-thanh-code"><h2>Viết thành code</h2><p>Model giữ luật và danh sách người nghe. Tìm trong lớp này sẽ không thấy chữ nào nói về màn hình.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">/** Model: giữ dữ liệu và luật. Không biết có màn hình nào. */</i>
+<i class="k">class</i> <i class="t">KitchenModel</i> {
+    <i class="k">private</i> <i class="k">static</i> <i class="k">final</i> <i class="t">List</i>&lt;<i class="t">String</i>&gt; <i class="t">STEPS</i> = <i class="t">List</i>.of(<i class="s">&quot;chờ nấu&quot;</i>, <i class="s">&quot;đang nấu&quot;</i>, <i class="s">&quot;xong&quot;</i>);
+
+    <i class="k">static</i> <i class="k">class</i> <i class="t">Ticket</i> {
+        <i class="k">final</i> <i class="t">String</i> code;
+        <i class="k">int</i> step = <i class="n">0</i>;
+        <i class="t">Ticket</i>(<i class="t">String</i> code) { <i class="k">this</i>.code = code; }
+        <i class="t">String</i> status() { <i class="k">return</i> <i class="t">STEPS</i>.get(step); }
+        <i class="k">boolean</i> done() { <i class="k">return</i> step == <i class="t">STEPS</i>.size() - <i class="n">1</i>; }
+    }
+
+    <i class="k">private</i> <i class="k">final</i> <i class="t">List</i>&lt;<i class="t">Ticket</i>&gt; tickets;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">List</i>&lt;<i class="t">Runnable</i>&gt; watchers = <i class="k">new</i> <i class="t">ArrayList</i>&lt;&gt;();
+
+    <i class="t">KitchenModel</i>(<i class="t">List</i>&lt;<i class="t">String</i>&gt; codes) { tickets = codes.stream().map(<i class="t">Ticket</i>::<i class="k">new</i>).toList(); }
+
+    <i class="k">void</i> watch(<i class="t">Runnable</i> watcher) { watchers.add(watcher); }
+
+    <i class="k">void</i> advance(<i class="t">String</i> code) {
+        <i class="k">for</i> (<i class="t">Ticket</i> t : tickets) <i class="k">if</i> (t.code.equals(code) &amp;&amp; !t.done()) t.step++;
+        watchers.forEach(<i class="t">Runnable</i>::run);        <i class="c">// Observer: báo là có thay đổi, ai nghe thì tự đọc</i>
+    }
+
+    <i class="t">List</i>&lt;<i class="t">Ticket</i>&gt; tickets() { <i class="k">return</i> tickets; }
+}</code></pre></figure><p>Controller là một hợp đồng nhỏ. Bản chỉ xem không cần cả model.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">/** Controller: dịch thao tác của người dùng thành việc trên model. */</i>
+<i class="k">interface</i> <i class="t">Controller</i> {
+    <i class="k">void</i> tapped(<i class="t">String</i> code);
+}
+
+<i class="k">class</i> <i class="t">ChefController</i> <i class="k">implements</i> <i class="t">Controller</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">KitchenModel</i> model;
+    <i class="t">ChefController</i>(<i class="t">KitchenModel</i> model) { <i class="k">this</i>.model = model; }
+    <i class="k">public</i> <i class="k">void</i> tapped(<i class="t">String</i> code) { model.advance(code); }
+}
+
+<i class="k">class</i> <i class="t">ReadOnlyController</i> <i class="k">implements</i> <i class="t">Controller</i> {
+    <i class="k">public</i> <i class="k">void</i> tapped(<i class="t">String</i> code) { <i class="t">System</i>.out.println(<i class="s">&quot;Màn hình này chỉ để xem&quot;</i>); }
+}</code></pre></figure><p>View đọc model và chuyển thao tác đi.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="c">/** View: vẽ model lên màn hình, chuyển thao tác cho controller. */</i>
+<i class="k">class</i> <i class="t">ListScreen</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">KitchenModel</i> model;
+    <i class="k">private</i> <i class="k">final</i> <i class="t">Controller</i> controller;        <i class="c">// Strategy: đổi controller là đổi cách phản ứng</i>
+
+    <i class="t">ListScreen</i>(<i class="t">KitchenModel</i> model, <i class="t">Controller</i> controller) {
+        <i class="k">this</i>.model = model;
+        <i class="k">this</i>.controller = controller;
+    }
+
+    <i class="k">void</i> draw() {
+        <i class="t">System</i>.out.println(<i class="s">&quot;[Danh sách] &quot;</i> + model.tickets().stream()
+                .map(t -&gt; t.code + <i class="s">&quot;: &quot;</i> + t.status()).collect(<i class="t">Collectors</i>.joining(<i class="s">&quot; | &quot;</i>)));
+    }
+
+    <i class="k">void</i> tap(<i class="t">String</i> code) { controller.tapped(code); }
+}
+
+<i class="k">class</i> <i class="t">CountScreen</i> {
+    <i class="k">private</i> <i class="k">final</i> <i class="t">KitchenModel</i> model;
+    <i class="t">CountScreen</i>(<i class="t">KitchenModel</i> model) { <i class="k">this</i>.model = model; }
+
+    <i class="k">void</i> draw() {
+        <i class="k">long</i> left = model.tickets().stream().filter(t -&gt; !t.done()).count();
+        <i class="t">System</i>.out.println(<i class="s">&quot;[Đếm] còn &quot;</i> + left + <i class="s">&quot; món&quot;</i>);
+    }
+}</code></pre></figure><p>Ghép lại trong <code>main</code>: hai màn hình cùng lớp, khác controller.</p><figure class="code"><figcaption>Main.java</figcaption><pre tabindex="0"><code><i class="k">public</i> <i class="k">static</i> <i class="k">void</i> main(<i class="t">String</i>[] args) {
+    <i class="t">KitchenModel</i> model = <i class="k">new</i> <i class="t">KitchenModel</i>(<i class="t">List</i>.of(<i class="s">&quot;M1&quot;</i>, <i class="s">&quot;M2&quot;</i>));
+
+    <i class="t">ListScreen</i> chefScreen = <i class="k">new</i> <i class="t">ListScreen</i>(model, <i class="k">new</i> <i class="t">ChefController</i>(model));
+    <i class="t">ListScreen</i> wallScreen = <i class="k">new</i> <i class="t">ListScreen</i>(model, <i class="k">new</i> <i class="t">ReadOnlyController</i>());
+    model.watch(chefScreen::draw);
+    model.watch(<i class="k">new</i> <i class="t">CountScreen</i>(model)::draw);
+
+    chefScreen.draw();
+    <i class="t">System</i>.out.println(<i class="s">&quot;-- đầu bếp chạm M1&quot;</i>);
+    chefScreen.tap(<i class="s">&quot;M1&quot;</i>);
+    <i class="t">System</i>.out.println(<i class="s">&quot;-- đầu bếp chạm M1 lần nữa&quot;</i>);
+    chefScreen.tap(<i class="s">&quot;M1&quot;</i>);
+    <i class="t">System</i>.out.println(<i class="s">&quot;-- chạm M2 trên màn hình treo tường&quot;</i>);
+    wallScreen.tap(<i class="s">&quot;M2&quot;</i>);
+}</code></pre></figure><figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>[Danh sách] M1: chờ nấu | M2: chờ nấu
+-- đầu bếp chạm M1
+[Danh sách] M1: đang nấu | M2: chờ nấu
+[Đếm] còn 2 món
+-- đầu bếp chạm M1 lần nữa
+[Danh sách] M1: xong | M2: chờ nấu
+[Đếm] còn 1 món
+-- chạm M2 trên màn hình treo tường
+Màn hình này chỉ để xem</code></pre></figure><p>Chạm vào màn hình treo tường, đơn M2 vẫn nguyên. Không có câu <code>if (laManHinhTreoTuong)</code> nào trong code.</p><p class="more">Toàn bộ chương trình, chạy được ngay, ở 6 ngôn ngữ:</p><nav class="langs" aria-label="Ngôn ngữ"><a href="code/26-mau-ket-hop-java.html">Java</a><a href="code/26-mau-ket-hop-csharp.html">C#</a><a href="code/26-mau-ket-hop-python.html">Python</a><a href="code/26-mau-ket-hop-typescript.html">TypeScript</a><a href="code/26-mau-ket-hop-go.html">Go</a><a href="code/26-mau-ket-hop-rust.html">Rust</a></nav></section><section class="sec" id="sang-ngon-ngu-khac"><h2>Sang ngôn ngữ khác</h2><table class="stack"><thead><tr><th>Ngôn ngữ</th><th>Điểm đáng xem</th></tr></thead><tbody><tr><td>C#</td><td data-l="Điểm đáng xem"><code>event</code> là Observer có sẵn trong ngôn ngữ, chỉ cần <code>+=</code> để nghe</td></tr><tr><td>Python</td><td data-l="Điểm đáng xem">Controller chỉ có một việc nên là một hàm. Controller của đầu bếp chính là <code>model.advance</code></td></tr><tr><td>TypeScript</td><td data-l="Điểm đáng xem">View là hàm thuần: nhận trạng thái, trả về chữ. Đây là cách nghĩ của React và Redux</td></tr><tr><td>Go</td><td data-l="Điểm đáng xem">Hàm của một giá trị (<code>chefScreen.Draw</code>) truyền thẳng vào <code>Watch</code> được</td></tr><tr><td>Rust</td><td data-l="Điểm đáng xem">Đi một đường khác hẳn, đáng đọc nhất trong sáu bản</td></tr></tbody></table><figure class="code"><figcaption>TypeScript: luật và cách vẽ đều là hàm thuần</figcaption><pre tabindex="0"><code><i class="k">const</i> <i class="t">STEPS</i> = [<i class="s">'chờ nấu'</i>, <i class="s">'đang nấu'</i>, <i class="s">'xong'</i>] <i class="k">as</i> <i class="k">const</i>
+
+<i class="k">type</i> <i class="t">Ticket</i> = { <i class="k">readonly</i> code: <i class="k">string</i>; <i class="k">readonly</i> step: <i class="k">number</i> }
+<i class="k">type</i> <i class="t">State</i> = <i class="k">readonly</i> <i class="t">Ticket</i>[]
+
+<i class="k">const</i> isDone = (t: <i class="t">Ticket</i>): <i class="k">boolean</i> =&gt; t.step === <i class="t">STEPS</i>.length - <i class="n">1</i>
+
+<i class="c">// Luật nằm trong một hàm thuần: nhận trạng thái cũ, trả về trạng thái mới.</i>
+<i class="k">const</i> advance = (state: <i class="t">State</i>, code: <i class="k">string</i>): <i class="t">State</i> =&gt;
+  state.map((t) =&gt; (t.code === code &amp;&amp; !isDone(t) ? { ...t, step: t.step + <i class="n">1</i> } : t))
+
+<i class="c">// View cũng là hàm: cùng một trạng thái thì luôn vẽ ra cùng một thứ.</i>
+<i class="k">const</i> listView = (s: <i class="t">State</i>): <i class="k">string</i> =&gt;
+  <i class="s">`[Danh sách] ${s.map((t) =&gt; `</i>${t.code}: ${<i class="t">STEPS</i>[t.step]}<i class="s">`).join(' | ')}`</i>
+<i class="k">const</i> countView = (s: <i class="t">State</i>): <i class="k">string</i> =&gt; <i class="s">`[Đếm] còn ${s.filter((t) =&gt; !isDone(t)).length} món`</i></code></pre></figure><p>Ở Rust, view giữ model và model giữ danh sách view là hai bên trỏ vào nhau, và quy tắc sở hữu làm chuyện đó rất vướng. Cách tự nhiên hơn là để <b>một nơi sở hữu tất cả</b>, còn thao tác của người dùng thành tin nhắn gửi vào đó. Kiểu này gọi là kiến trúc Elm, và Redux đi theo cùng một hướng.</p><figure class="code"><figcaption>Rust: dữ liệu chỉ đi một chiều</figcaption><pre tabindex="0"><code><i class="c">/// Người dùng không sửa model trực tiếp, họ gửi một tin nhắn.</i>
+<i class="k">enum</i> <i class="t">Message</i> {
+    <i class="t">Advance</i>(<i class="t">String</i>),
+    <i class="t">Refused</i>,
+}
+
+<i class="c">/// View chỉ đọc model rồi vẽ, không giữ tham chiếu lâu dài.</i>
+<i class="k">type</i> <i class="t">View</i> = <i class="k">fn</i>(&amp;<i class="t">KitchenModel</i>);
+
+<i class="c">/// Controller: dịch một lần chạm thành tin nhắn.</i>
+<i class="k">type</i> <i class="t">Controller</i> = <i class="k">fn</i>(&amp;<i class="k">str</i>) -&gt; <i class="t">Message</i>;
+
+<i class="k">struct</i> <i class="t">App</i> {
+    model: <i class="t">KitchenModel</i>, <i class="c">// chỉ một chủ sở hữu, nên không cần Rc hay RefCell</i>
+    views: <i class="t">Vec</i>&lt;<i class="t">View</i>&gt;,
+}
+
+<i class="k">impl</i> <i class="t">App</i> {
+    <i class="k">fn</i> tap(&amp;<i class="k">mut</i> <i class="k">self</i>, controller: <i class="t">Controller</i>, code: &amp;<i class="k">str</i>) {
+        <i class="k">match</i> controller(code) {
+            <i class="t">Message</i>::<i class="t">Advance</i>(code) =&gt; {
+                <i class="k">self</i>.model.advance(&amp;code);
+                <i class="k">self</i>.views.iter().for_each(|draw| draw(&amp;<i class="k">self</i>.model));
+            }
+            <i class="t">Message</i>::<i class="t">Refused</i> =&gt; println!(<i class="s">&quot;Màn hình này chỉ để xem&quot;</i>),
+        }
+    }
+}</code></pre></figure></section><section class="sec" id="mvc-tren-web-va-nhung-nguoi-anh-em"><h2>MVC trên web và những người anh em</h2><p>MVC ban đầu dành cho ứng dụng trên một máy, nơi model báo thẳng cho view. Trên web phía máy chủ thì khác: trình duyệt gửi request, controller xử lý, chọn view, trả về HTML rồi xong. Model không báo được cho trang đã gửi đi. Tên gọi vẫn giữ, phần Observer thì không còn.</p><table class="stack"><thead><tr><th>Tên</th><th>Khác ở đâu</th><th>Gặp ở</th></tr></thead><tbody><tr><td>MVC phía máy chủ</td><td data-l="Khác ở đâu">Controller nhận request, chọn view</td><td data-l="Gặp ở"><a href="https://docs.spring.io/spring-framework/reference/web/webmvc.html" rel="noopener">Spring MVC</a>, <a href="https://learn.microsoft.com/en-us/aspnet/core/mvc/overview" rel="noopener">ASP.NET Core MVC</a></td></tr><tr><td>MVVM</td><td data-l="Khác ở đâu">View gắn dữ liệu hai chiều với một lớp trung gian tên là view model</td><td data-l="Gặp ở"><a href="https://learn.microsoft.com/en-us/dotnet/architecture/maui/mvvm" rel="noopener">WPF và .NET MAUI</a></td></tr><tr><td>Luồng một chiều</td><td data-l="Khác ở đâu">Thao tác thành tin nhắn, trạng thái mới được tính ra, view vẽ lại</td><td data-l="Gặp ở"><a href="https://redux.js.org/tutorials/fundamentals/part-2-concepts-data-flow" rel="noopener">Redux</a>, <a href="https://guide.elm-lang.org/architecture/" rel="noopener">kiến trúc Elm</a></td></tr></tbody></table><p>Điểm chung của tất cả: <b>dữ liệu và luật không biết gì về màn hình</b>. Giữ được điều này thì gọi tên nào cũng được.</p></section><section class="sec" id="cai-gia-va-nhung-loi-hay-gap"><h2>Cái giá và những lỗi hay gặp</h2><ul class="list"><li><b>Controller phình to.</b> Luật nghiệp vụ bị viết vào controller vì tiện tay. Dấu hiệu: muốn kiểm thử một luật mà phải dựng cả request giả. Hãy dời luật về model.</li><li><b>View lén sửa model.</b> Khi view gọi thẳng <code>advance</code>, màn hình treo tường sẽ không còn chỉ để xem nữa.</li><li><b>Quá nhiều file cho một màn hình đơn giản.</b> Trang giới thiệu không có dữ liệu thay đổi thì không cần ba vai.</li><li><b>Báo tin dây chuyền.</b> View nghe model rồi lại sửa model ngay trong lúc vẽ, thế là chạy vòng tròn. View chỉ nên đọc.</li></ul></section><section class="keep" id="gap-sach-lai-van-phai-nho"><h2>Gấp sách lại vẫn phải nhớ</h2><ol class="list"><li>Mẫu xuất hiện vì có vấn đề, không phải vì có trong danh sách.</li><li>Mẫu kết hợp là một nhóm mẫu cùng giải quyết một vấn đề chung.</li><li>MVC gồm Observer giữa model và view, Strategy giữa view và controller, Composite trong view.</li><li>Model không biết có view.</li><li>MVC trên web phía máy chủ là một biến thể: model không báo ngược về trang đã gửi.</li></ol></section><section class="sec" id="tu-hoi-tu-tra-loi"><h2>Tự hỏi, tự trả lời</h2><details class="qa"><summary>Vì sao model chỉ báo &quot;có thay đổi&quot; mà không gửi kèm dữ liệu?</summary><p>Vì mỗi view cần một phần khác nhau: danh sách cần mã và trạng thái, ô đếm chỉ cần một con số. Để view tự đọc thì model không phải đoán. Khi việc đọc lại tốn kém, có thể gửi kèm thông tin về phần vừa đổi. Chương <a href="07-observer.html">Observer</a> bàn kỹ hai cách này.</p></details><details class="qa"><summary>Nếu không cần màn hình chỉ xem thì có cần controller không?</summary><p>Có thể không. Nhiều thư viện giao diện gộp view và controller lại. Tách ra khi một màn hình cần phản ứng khác nhau, hoặc khi muốn kiểm thử phần xử lý thao tác mà không cần vẽ.</p></details><details class="qa"><summary><code>advance</code> với một mã không tồn tại thì sao?</summary><p>Trong ví dụ này model bỏ qua nhưng vẫn báo có thay đổi, nên các màn hình vẽ lại một lần thừa. Bản thật nên trả về lỗi, hoặc chỉ báo khi có thứ thật sự đổi.</p></details></section>
+<button class="mark" id="mark" aria-pressed="false">Đánh dấu đã nắm</button>
+<nav class="pager" aria-label="Chương khác"><a href="25-memento.html"><small>Phần 5 · Chương 25</small>Memento: Bản ghi nhớ</a><a href="27-ban-do-quan-he.html"><small>Phần 6 · Chương 27</small>Bản đồ quan hệ giữa các mẫu</a></nav></main></div>
+<script>
+{
+const b = document.getElementById("mark"), key = "dpbook-done", id = "26-mau-ket-hop";
+let done = [];
+try { done = JSON.parse(localStorage.getItem(key)) || []; } catch {}
+const draw = () => { const on = done.includes(id); b.setAttribute("aria-pressed", on); b.textContent = on ? "Đã nắm chương này" : "Đánh dấu đã nắm"; };
+b.onclick = () => { done = done.includes(id) ? done.filter((x) => x !== id) : [...done, id]; try { localStorage.setItem(key, JSON.stringify(done)); } catch {} draw(); };
+draw();
+}
+</script>
+</body>
+</html>

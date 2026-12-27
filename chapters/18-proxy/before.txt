@@ -1,0 +1,8 @@
+Khách mở thực đơn, chỉ xem ảnh bún bò:
+  tải ảnh cơm tấm
+  tải ảnh bún bò
+  tải ảnh chè
+  hiện ảnh bún bò
+Tài xế mở phần doanh thu:
+  màn hình báo cáo: không có quyền xem
+  nút xuất file: 84000000đ

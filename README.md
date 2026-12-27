@@ -5,7 +5,7 @@
 > **Về bản quyền:** repo này không chứa nội dung của sách gốc. Lời giải thích, ví dụ, sơ đồ và mã nguồn đều tự viết, chỉ đi theo các chủ đề của từng chương. Muốn học bài bản, hãy mua sách:
 > [*Head First Design Patterns*, ấn bản 2](https://www.oreilly.com/library/view/head-first-design/9781492077992/) của Eric Freeman, Elisabeth Robson, Kathy Sierra và Bert Bates (O'Reilly, 2020).
 >
-> Đây là một dự án học tập độc lập, không liên kết với O'Reilly Media hay các tác giả, và không được họ bảo trợ hay xác nhận. "Head First" là nhãn hiệu của O'Reilly Media, Inc., chỉ được nhắc tới để chỉ cuốn sách gốc.
+> Sách này do Chung Nguyen tự tổng hợp và biên soạn để học. Nó không phải bản dịch hay ấn phẩm chính thức, không liên quan tới O'Reilly Media hay các tác giả, và không được họ bảo trợ hay xác nhận. "Head First" là nhãn hiệu của O'Reilly Media, Inc.; tên repo chỉ nhắc tới cuốn sách đã gợi ý các chủ đề.
 
 ## Đọc sách
 

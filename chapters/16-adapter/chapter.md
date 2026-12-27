@@ -10,17 +10,17 @@ search: The Adapter pattern explained in Vietnamese through a third-party paymen
 
 ## Chuyện ở Món Tới
 
-Món Tới bắt đầu nhận thanh toán bằng thẻ, qua một cổng tên là SaoPay. Họ gửi sang một thư viện và một tập tài liệu. Đọc xong thì thấy họ nghĩ khác mình ở gần như mọi chỗ:
+Món Tới bắt đầu nhận thanh toán bằng thẻ, qua một cổng tên là ViDuPay. Họ gửi sang một thư viện và một tập tài liệu. Đọc xong thì thấy họ nghĩ khác mình ở gần như mọi chỗ:
 
-| | Món Tới | SaoPay |
+| | Món Tới | ViDuPay |
 |---|---|---|
 | Tên hàm | thu tiền, hoàn tiền | `createTxn`, `reverseTxn` |
 | Số tiền | số nguyên đồng: `150000` | chữ, đã nhân 100: `"15000000"` |
 | Kết quả | thành công, không đủ tiền, thất bại | mã số: `0`, `51`, `91`... |
 
-SaoPay là tên bịa, nhưng chuyện nhân 100 thì có thật. [Tài liệu của VNPAY](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html) yêu cầu đúng như vậy: muốn thu 10.000đ thì gửi `1000000`.
+ViDuPay là tên bịa, nhưng chuyện nhân 100 thì có thật. [Tài liệu của VNPAY](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html) yêu cầu đúng như vậy: muốn thu 10.000đ thì gửi `1000000`.
 
-Không bên nào sai. Chỉ là hai hình dạng không khớp nhau, và Món Tới không sửa được thư viện của SaoPay.
+Không bên nào sai. Chỉ là hai hình dạng không khớp nhau, và Món Tới không sửa được thư viện của ViDuPay.
 
 ## Cách viết đầu tiên và chỗ nó gãy
 
@@ -28,60 +28,60 @@ Người viết màn hình thu tiền đọc tài liệu kỹ, và gọi thẳng
 
 @code java/Before.java#thu-tien
 
-Vài tuần sau, một người khác viết màn hình hủy đơn. Người này cũng gọi thẳng SaoPay.
+Vài tuần sau, một người khác viết màn hình hủy đơn. Người này cũng gọi thẳng ViDuPay.
 
 @code java/Before.java#huy-don
 
 @out before.txt
 
-Khách trả 150.000đ, hủy đơn, và nhận lại 1.500đ. Màn hình vẫn báo "Đã hoàn tiền", vì với SaoPay thì 1.500đ là một số tiền hợp lệ. Trình biên dịch cũng không giúp được gì: cả hai bên đều chỉ thấy một chuỗi chữ số.
+Khách trả 150.000đ, hủy đơn, và nhận lại 1.500đ. Màn hình vẫn báo "Đã hoàn tiền", vì với ViDuPay thì 1.500đ là một số tiền hợp lệ. Trình biên dịch cũng không giúp được gì: cả hai bên đều chỉ thấy một chuỗi chữ số.
 
-Lỗi nằm ở một dòng, nhưng nguyên nhân thì rộng hơn. **Cách nghĩ của SaoPay đã tràn vào ứng dụng.** Mọi màn hình chạm tới tiền đều phải nhớ nhân 100, phải nhớ mã 51 là gì. Ngày Món Tới thêm cổng thứ hai, tất cả các màn hình đó phải sửa.
+Lỗi nằm ở một dòng, nhưng nguyên nhân thì rộng hơn. **Cách nghĩ của ViDuPay đã tràn vào ứng dụng.** Mọi màn hình chạm tới tiền đều phải nhớ nhân 100, phải nhớ mã 51 là gì. Ngày Món Tới thêm cổng thứ hai, tất cả các màn hình đó phải sửa.
 
 ## Ý tưởng
 
 Chủ quán chỉ nói tiếng Việt, nhà cung cấp chỉ nói tiếng Nhật. Không ai bắt cả quán đi học tiếng Nhật. Họ thuê một người phiên dịch, và hai bên cứ nói tiếng của mình.
 
-Trong code cũng vậy. Trước hết, Món Tới viết ra hợp đồng **mình muốn có**, bằng lời của mình: thu bao nhiêu đồng, hoàn bao nhiêu đồng, kết quả ra sao. Lúc này đừng nghĩ tới SaoPay.
+Trong code cũng vậy. Trước hết, Món Tới viết ra hợp đồng **mình muốn có**, bằng lời của mình: thu bao nhiêu đồng, hoàn bao nhiêu đồng, kết quả ra sao. Lúc này đừng nghĩ tới ViDuPay.
 
-Sau đó viết một lớp làm theo hợp đồng ấy, bên trong gọi SaoPay. Lớp này lo việc dịch: dịch lời gọi khi đi vào, dịch kết quả khi đi ra. Chuyện nhân 100 chỉ còn nằm ở một dòng.
+Sau đó viết một lớp làm theo hợp đồng ấy, bên trong gọi ViDuPay. Lớp này lo việc dịch: dịch lời gọi khi đi vào, dịch kết quả khi đi ra. Chuyện nhân 100 chỉ còn nằm ở một dòng.
 
 > Hợp đồng do bên cần dùng đặt ra. Adapter chịu phần lệch.
 
 ## Hình dáng của mẫu
 
 ```class
-title Ứng dụng chỉ biết hợp đồng của mình, chỉ adapter biết SaoPay
+title Ứng dụng chỉ biết hợp đồng của mình, chỉ adapter biết ViDuPay
 Checkout @1,1 { pay(order) }
 PaymentGateway @2,1 <<interface>> { charge(order, amount); refund(order, amount) }
-SaoPayAdapter @2,2 { client; charge(...); refund(...) }
+ViDuPayAdapter @2,2 { client; charge(...); refund(...) }
 CashOnDelivery @1,2 { charge(...); refund(...) }
-SaoPayClient @3,2 { createTxn(ref, text); reverseTxn(ref, text) }
+ViDuPayClient @3,2 { createTxn(ref, text); reverseTxn(ref, text) }
 Checkout --> PaymentGateway : dùng
-SaoPayAdapter ..|> PaymentGateway
+ViDuPayAdapter ..|> PaymentGateway
 CashOnDelivery ..|> PaymentGateway
-SaoPayAdapter o-> SaoPayClient : dịch rồi gọi
+ViDuPayAdapter o-> ViDuPayClient : dịch rồi gọi
 ```
 
 | Vai trong mẫu | Ở Món Tới | Việc phải làm |
 |---|---|---|
 | Target (hợp đồng mình cần) | `PaymentGateway` | Nói bằng lời của ứng dụng |
-| Adaptee (thứ có sẵn, lệch hình) | `SaoPayClient` | Giữ nguyên, không sửa được |
-| Adapter (người dịch) | `SaoPayAdapter` | Dịch tên hàm, đơn vị tiền và mã kết quả |
+| Adaptee (thứ có sẵn, lệch hình) | `ViDuPayClient` | Giữ nguyên, không sửa được |
+| Adapter (người dịch) | `ViDuPayAdapter` | Dịch tên hàm, đơn vị tiền và mã kết quả |
 
 ```seq
 title Adapter dịch cả lời gọi đi vào lẫn kết quả đi ra
-actors Ứng dụng, SaoPayAdapter, SaoPayClient
-Ứng dụng -> SaoPayAdapter: charge(A1, 150000)
-SaoPayAdapter -> SaoPayAdapter: nhân 100, đổi ra chữ
-SaoPayAdapter -> SaoPayClient: createTxn(A1, "15000000")
-SaoPayClient --> SaoPayAdapter: 0
-SaoPayAdapter --> Ứng dụng: thành công
+actors Ứng dụng, ViDuPayAdapter, ViDuPayClient
+Ứng dụng -> ViDuPayAdapter: charge(A1, 150000)
+ViDuPayAdapter -> ViDuPayAdapter: nhân 100, đổi ra chữ
+ViDuPayAdapter -> ViDuPayClient: createTxn(A1, "15000000")
+ViDuPayClient --> ViDuPayAdapter: 0
+ViDuPayAdapter --> Ứng dụng: thành công
 == khách không đủ tiền ==
-Ứng dụng -> SaoPayAdapter: charge(A2, 900000)
-SaoPayAdapter -> SaoPayClient: createTxn(A2, "90000000")
-SaoPayClient --> SaoPayAdapter: 51
-SaoPayAdapter --> Ứng dụng: không đủ tiền
+Ứng dụng -> ViDuPayAdapter: charge(A2, 900000)
+ViDuPayAdapter -> ViDuPayClient: createTxn(A2, "90000000")
+ViDuPayClient --> ViDuPayAdapter: 51
+ViDuPayAdapter --> Ứng dụng: không đủ tiền
 ```
 
 ## Viết thành code
@@ -90,7 +90,7 @@ SaoPayAdapter --> Ứng dụng: không đủ tiền
 
 @code java/Main.java#hop-dong
 
-**Bước 2.** Nhìn lại thứ có sẵn. Đây là bản giả lập thư viện của SaoPay, coi như không ai được đụng vào.
+**Bước 2.** Nhìn lại thứ có sẵn. Đây là bản giả lập thư viện của ViDuPay, coi như không ai được đụng vào.
 
 @code java/Main.java#thu-vien
 
@@ -113,9 +113,9 @@ Phần còn lại của ứng dụng không thấy chuỗi `"15000000"` hay mã 
 
 ### Adapter bằng ghép và adapter bằng kế thừa
 
-Cách ở trên gọi là *object adapter*: adapter **giữ** một `SaoPayClient`. Còn một cách nữa là *class adapter*: `class SaoPayAdapter extends SaoPayClient implements PaymentGateway`. Cách này bớt được một đối tượng, nhưng có ba điểm dở:
+Cách ở trên gọi là *object adapter*: adapter **giữ** một `ViDuPayClient`. Còn một cách nữa là *class adapter*: `class ViDuPayAdapter extends ViDuPayClient implements PaymentGateway`. Cách này bớt được một đối tượng, nhưng có ba điểm dở:
 
-- Người dùng adapter cũng gọi được `createTxn`, tức là cách nghĩ của SaoPay lại lọt ra ngoài.
+- Người dùng adapter cũng gọi được `createTxn`, tức là cách nghĩ của ViDuPay lại lọt ra ngoài.
 - Không bọc được một client do nơi khác tạo sẵn, ví dụ client đã cấu hình khóa bí mật.
 - Không viết được nếu lớp kia là `final`.
 
@@ -131,9 +131,9 @@ Vì vậy hãy mặc định dùng cách ghép.
 | Go | Interface khớp ngầm: nếu thư viện tình cờ có đúng tên hàm, tham số và kiểu trả về thì dùng thẳng, khỏi cần adapter. Lệch thì bọc bằng một struct |
 | Rust | Gắn được trait của mình lên kiểu của người khác, nên **không cần lớp bọc** |
 
-@code rust/main.rs#adapter Rust: dạy kiểu của SaoPay hiểu hợp đồng của Món Tới
+@code rust/main.rs#adapter Rust: dạy kiểu của ViDuPay hiểu hợp đồng của Món Tới
 
-Rust chỉ cho làm thế khi trait hoặc kiểu là của mình, theo [quy tắc orphan](https://doc.rust-lang.org/reference/items/implementations.html). Nếu cả trait lẫn kiểu đều đến từ thư viện ngoài thì phải bọc kiểu đó trong một struct mới, gọi là *newtype*: `struct MySaoPay(saopay::Client);`. Lúc ấy ta lại có một adapter như ở Java.
+Rust chỉ cho làm thế khi trait hoặc kiểu là của mình, theo [quy tắc orphan](https://doc.rust-lang.org/reference/items/implementations.html). Nếu cả trait lẫn kiểu đều đến từ thư viện ngoài thì phải bọc kiểu đó trong một struct mới, gọi là *newtype*: `struct MyViDuPay(vidupay::Client);`. Lúc ấy ta lại có một adapter như ở Java.
 
 ## Khi nào dùng, khi nào đừng
 
@@ -184,7 +184,7 @@ Hai [[02|nguyên lý]] nằm phía sau: viết theo hợp đồng, không theo l
 Nếu thư viện chỉ được gọi ở một chỗ thì chưa cần. Nhưng từ chỗ thứ hai trở đi, adapter đáng giá ngay cả khi không có ý định đổi cổng: nó giữ chuyện nhân 100 ở một nơi. Lỗi hoàn 1.500đ ở đầu chương xảy ra khi Món Tới chỉ có đúng một cổng.
 
 ? Thư viện ném ngoại lệ riêng của nó thì sao?
-Bắt lại trong adapter và đổi sang kết quả hoặc ngoại lệ của mình, kèm ngoại lệ gốc để còn tra lỗi. Nếu để `SaoPayException` bay lên màn hình thu tiền thì ứng dụng lại phụ thuộc vào SaoPay như cũ.
+Bắt lại trong adapter và đổi sang kết quả hoặc ngoại lệ của mình, kèm ngoại lệ gốc để còn tra lỗi. Nếu để `ViDuPayException` bay lên màn hình thu tiền thì ứng dụng lại phụ thuộc vào ViDuPay như cũ.
 
 ? Kiểm thử adapter thế nào?
 Đưa cho nó một client giả và kiểm tra đúng việc dịch: 150.000đ có thành `"15000000"` không, mã 51 và mã lạ ra kết quả gì. Ngoài ra nên có một bài chạy với môi trường thử của nhà cung cấp, vì client giả chỉ biết những gì ta tin là đúng.

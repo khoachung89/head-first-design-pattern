@@ -1,7 +1,7 @@
-// Món Tới: nối cổng thanh toán SaoPay bằng Adapter. Chạy: rustc main.rs && ./main
+// Món Tới: nối cổng thanh toán ViDuPay bằng Adapter. Chạy: rustc main.rs && ./main
 
-/// Thư viện của SaoPay, giả lập. Món Tới không được sửa phần này.
-mod saopay {
+/// Thư viện của ViDuPay, giả lập. Món Tới không được sửa phần này.
+mod vidupay {
     #[derive(Default)]
     pub struct Client {
         paid: Vec<String>,
@@ -24,7 +24,7 @@ mod saopay {
     }
 
     fn log(name: &str, reference: &str, amount: &str, code: i32) -> i32 {
-        println!("  SaoPay {name}({reference}, \"{amount}\") = {code}");
+        println!("  ViDuPay {name}({reference}, \"{amount}\") = {code}");
         code
     }
 }
@@ -42,8 +42,8 @@ trait PaymentGateway {
 }
 
 // [adapter]
-/// Trait là của Món Tới, nên gắn thẳng được lên kiểu của SaoPay, khỏi cần lớp bọc.
-impl PaymentGateway for saopay::Client {
+/// Trait là của Món Tới, nên gắn thẳng được lên kiểu của ViDuPay, khỏi cần lớp bọc.
+impl PaymentGateway for vidupay::Client {
     fn charge(&mut self, order: &str, amount: i64) -> PayResult {
         pay_result(self.create_txn(order, &money(amount)))
     }
@@ -52,7 +52,7 @@ impl PaymentGateway for saopay::Client {
     }
 }
 
-/// SaoPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết.
+/// ViDuPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết.
 fn money(amount: i64) -> String {
     (amount * 100).to_string()
 }
@@ -87,7 +87,7 @@ fn show(what: &str, result: PayResult) {
 }
 
 fn main() {
-    let mut gateway: Box<dyn PaymentGateway> = Box::new(saopay::Client::default());
+    let mut gateway: Box<dyn PaymentGateway> = Box::new(vidupay::Client::default());
     show("Thu đơn A1", gateway.charge("A1", 150_000));
     show("Thu đơn A2", gateway.charge("A2", 900_000));
     show("Hoàn đơn A1", gateway.refund("A1", 150_000));

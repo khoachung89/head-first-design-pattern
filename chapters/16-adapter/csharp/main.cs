@@ -1,8 +1,8 @@
 #:property PublishAot=false
-// Món Tới: nối cổng thanh toán SaoPay bằng Adapter. Chạy: dotnet run main.cs
+// Món Tới: nối cổng thanh toán ViDuPay bằng Adapter. Chạy: dotnet run main.cs
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-IPaymentGateway gateway = new SaoPayAdapter(new SaoPayClient());
+IPaymentGateway gateway = new ViDuPayAdapter(new ViDuPayClient());
 Print("Thu đơn A1", gateway.Charge("A1", 150_000));
 Print("Thu đơn A2", gateway.Charge("A2", 900_000));
 Print("Hoàn đơn A1", gateway.Refund("A1", 150_000));
@@ -32,7 +32,7 @@ interface IPaymentGateway
 enum PayResult { Ok, NotEnough, Failed }
 
 // [adapter]
-class SaoPayAdapter(SaoPayClient client) : IPaymentGateway
+class ViDuPayAdapter(ViDuPayClient client) : IPaymentGateway
 {
     public PayResult Charge(string order, int amount) =>
         Result(client.CreateTxn(order, Money(amount)));
@@ -40,7 +40,7 @@ class SaoPayAdapter(SaoPayClient client) : IPaymentGateway
     public PayResult Refund(string order, int amount) =>
         Result(client.ReverseTxn(order, Money(amount)));
 
-    // SaoPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết.
+    // ViDuPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết.
     static string Money(int amount) => $"{amount * 100L}";
 
     static PayResult Result(int code) => code switch
@@ -59,8 +59,8 @@ class CashOnDelivery : IPaymentGateway
     public PayResult Refund(string order, int amount) => PayResult.Ok;
 }
 
-// Thư viện của SaoPay, giả lập. Món Tới không được sửa file này.
-class SaoPayClient
+// Thư viện của ViDuPay, giả lập. Món Tới không được sửa file này.
+class ViDuPayClient
 {
     readonly HashSet<string> paid = [];
 
@@ -76,7 +76,7 @@ class SaoPayClient
 
     static int Log(string name, string reference, string amount, int code)
     {
-        Console.WriteLine($"  SaoPay {name}({reference}, \"{amount}\") = {code}");
+        Console.WriteLine($"  ViDuPay {name}({reference}, \"{amount}\") = {code}");
         return code;
     }
 }

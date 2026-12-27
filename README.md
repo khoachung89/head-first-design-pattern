@@ -4,6 +4,8 @@
 
 > **Về bản quyền:** repo này không chứa nội dung của sách gốc. Lời giải thích, ví dụ, sơ đồ và mã nguồn đều tự viết, chỉ đi theo các chủ đề của từng chương. Muốn học bài bản, hãy mua sách:
 > [*Head First Design Patterns*, ấn bản 2](https://www.oreilly.com/library/view/head-first-design/9781492077992/) của Eric Freeman, Elisabeth Robson, Kathy Sierra và Bert Bates (O'Reilly, 2020).
+>
+> Đây là một dự án học tập độc lập, không liên kết với O'Reilly Media hay các tác giả, và không được họ bảo trợ hay xác nhận. "Head First" là nhãn hiệu của O'Reilly Media, Inc., chỉ được nhắc tới để chỉ cuốn sách gốc.
 
 ## Đọc sách
 
@@ -53,3 +55,11 @@ node tools/anim/check.js 03  # chụp và kiểm tra hoạt hình chương 3, c�
 ```
 
 Cách viết một chương: xem [`tools/book/README.md`](tools/book/README.md). Cách vẽ một hoạt hình: xem [`.claude/skills/pattern-animation/SKILL.md`](.claude/skills/pattern-animation/SKILL.md); đó cũng là một skill để Claude Code tự làm theo.
+
+## Giấy phép
+
+- **Mã nguồn** (các chương trình trong `chapters/` và công cụ trong `tools/`): [MIT](LICENSE), được dùng, sửa và phân phối lại miễn là giữ ghi chú bản quyền. Đoạn code trích trong sách cũng theo MIT.
+- **Nội dung sổ tay** (`chapters/*/chapter.md`, `tools/anim/scenes/`, `book/`: lời văn, sơ đồ, hoạt hình): © 2026 Chung Nguyen, giữ mọi quyền, không thuộc phạm vi MIT.
+- **Của người khác:** phông chữ [Be Vietnam Pro](https://fonts.google.com/specimen/Be+Vietnam+Pro) tải từ Google Fonts, theo giấy phép SIL Open Font License 1.1. Tên sản phẩm và nhãn hiệu thuộc về chủ của chúng.
+
+Bản đầy đủ nằm trong sách, ở trang [Giấy phép và bản quyền](book/giay-phep.html).

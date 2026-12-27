@@ -9,6 +9,8 @@ search: The nine object-oriented design principles behind the classic design pat
 
 Mẫu là lời giải cho một vấn đề cụ thể. Nguyên lý thì rộng hơn: nó giúp bạn nhìn một thiết kế và đoán được chỗ nào sẽ đau khi có yêu cầu mới. Đọc lượt đầu để quen tên. Các chương sau sẽ nhắc lại từng nguyên lý đúng lúc cần.
 
+Các nguyên lý này là kiến thức chung của nghề, do nhiều người đúc kết qua nhiều năm. Cách gom thành chín ý là theo cuốn *Head First Design Patterns*; lời giải thích và ví dụ dưới đây là của sách này.
+
 ## 1. Tách phần thay đổi ra khỏi phần đứng yên
 
 Đây là ý gốc, tám ý còn lại đều phục vụ nó. Nhìn vào một đoạn code và hỏi: *phần nào tháng nào cũng bị sửa, phần nào cả năm không ai đụng?* Nếu hai phần nằm chung một chỗ thì mỗi lần sửa phần này là một lần có thể làm hỏng phần kia.

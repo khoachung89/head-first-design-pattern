@@ -12,7 +12,7 @@
 <header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../16-adapter.html">‹ Về chương</a></div></header>
 <div class="wrap lead"><small>Phần 4 · Chương 16</small><h1>Adapter<span>TypeScript</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/16-adapter-java.html">Java</a><a href="../code/16-adapter-csharp.html">C#</a><a href="../code/16-adapter-python.html">Python</a><a href="../code/16-adapter-typescript.html" aria-current="page">TypeScript</a><a href="../code/16-adapter-go.html">Go</a><a href="../code/16-adapter-rust.html">Rust</a></nav><p class="watch"><a href="../anim/16-adapter.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Xem hoạt hình của chương</a></p></div>
 <div class="wrap"><section class="sec"><p>Cần Node.js 22.18 trở lên. Trong thư mục <code>chapters/16-adapter/typescript</code>, chạy <code>node main.ts</code>.</p>
-<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: nối cổng thanh toán SaoPay bằng Adapter. Chạy: node main.ts</i>
+<figure class="code"><figcaption>main.ts</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: nối cổng thanh toán ViDuPay bằng Adapter. Chạy: node main.ts</i>
 
 <i class="k">type</i> <i class="t">PayResult</i> = <i class="s">'thành công'</i> | <i class="s">'không đủ tiền'</i> | <i class="s">'thất bại'</i>
 
@@ -22,8 +22,8 @@
   refund(order: <i class="k">string</i>, amount: <i class="k">number</i>): <i class="t">PayResult</i>
 }
 
-<i class="c">// Thư viện của SaoPay, giả lập. Món Tới không được sửa file này.</i>
-<i class="k">class</i> <i class="t">SaoPayClient</i> {
+<i class="c">// Thư viện của ViDuPay, giả lập. Món Tới không được sửa file này.</i>
+<i class="k">class</i> <i class="t">ViDuPayClient</i> {
   <i class="k">private</i> <i class="k">readonly</i> paid = <i class="k">new</i> <i class="t">Set</i>&lt;<i class="k">string</i>&gt;()
 
   createTxn(ref: <i class="k">string</i>, amount: <i class="k">string</i>): <i class="k">number</i> {
@@ -37,14 +37,14 @@
   }
 
   <i class="k">private</i> log(name: <i class="k">string</i>, ref: <i class="k">string</i>, amount: <i class="k">string</i>, code: <i class="k">number</i>): <i class="k">number</i> {
-    console.log(<i class="s">`  SaoPay ${name}(${ref}, &quot;${amount}&quot;) = ${code}`</i>)
+    console.log(<i class="s">`  ViDuPay ${name}(${ref}, &quot;${amount}&quot;) = ${code}`</i>)
     <i class="k">return</i> code
   }
 }
 
 <i class="c">// Một hàm nhận thứ lệch hình dạng, trả về đúng hợp đồng.</i>
-<i class="k">function</i> adaptSaoPay(client: <i class="t">SaoPayClient</i>): <i class="t">PaymentGateway</i> {
-  <i class="c">// SaoPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết.</i>
+<i class="k">function</i> adaptViDuPay(client: <i class="t">ViDuPayClient</i>): <i class="t">PaymentGateway</i> {
+  <i class="c">// ViDuPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết.</i>
   <i class="k">const</i> money = (amount: <i class="k">number</i>) =&gt; <i class="t">String</i>(amount * <i class="n">100</i>)
 
   <i class="k">const</i> result = (code: <i class="k">number</i>): <i class="t">PayResult</i> =&gt; {
@@ -69,7 +69,7 @@
   console.log(<i class="s">`${what}: ${result}`</i>)
 }
 
-<i class="k">let</i> gateway = adaptSaoPay(<i class="k">new</i> <i class="t">SaoPayClient</i>())
+<i class="k">let</i> gateway = adaptViDuPay(<i class="k">new</i> <i class="t">ViDuPayClient</i>())
 print(<i class="s">'Thu đơn A1'</i>, gateway.charge(<i class="s">'A1'</i>, <i class="n">150_000</i>))
 print(<i class="s">'Thu đơn A2'</i>, gateway.charge(<i class="s">'A2'</i>, <i class="n">900_000</i>))
 print(<i class="s">'Hoàn đơn A1'</i>, gateway.refund(<i class="s">'A1'</i>, <i class="n">150_000</i>))
@@ -77,13 +77,13 @@ print(<i class="s">'Hoàn đơn A9'</i>, gateway.refund(<i class="s">'A9'</i>, <
 
 gateway = cashOnDelivery <i class="c">// khớp sẵn hợp đồng, không cần adapter</i>
 print(<i class="s">'Thu đơn A3'</i>, gateway.charge(<i class="s">'A3'</i>, <i class="n">60_000</i>))</code></pre></figure>
-<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>SaoPay createTxn(A1, &quot;15000000&quot;) = 0
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>ViDuPay createTxn(A1, &quot;15000000&quot;) = 0
 Thu đơn A1: thành công
-  SaoPay createTxn(A2, &quot;90000000&quot;) = 51
+  ViDuPay createTxn(A2, &quot;90000000&quot;) = 51
 Thu đơn A2: không đủ tiền
-  SaoPay reverseTxn(A1, &quot;15000000&quot;) = 0
+  ViDuPay reverseTxn(A1, &quot;15000000&quot;) = 0
 Hoàn đơn A1: thành công
-  SaoPay reverseTxn(A9, &quot;8000000&quot;) = 91
+  ViDuPay reverseTxn(A9, &quot;8000000&quot;) = 91
 Hoàn đơn A9: thất bại
 Thu đơn A3: thành công</code></pre></figure>
 

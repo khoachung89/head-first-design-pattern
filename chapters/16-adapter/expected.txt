@@ -1,9 +1,9 @@
-  SaoPay createTxn(A1, "15000000") = 0
+  ViDuPay createTxn(A1, "15000000") = 0
 Thu đơn A1: thành công
-  SaoPay createTxn(A2, "90000000") = 51
+  ViDuPay createTxn(A2, "90000000") = 51
 Thu đơn A2: không đủ tiền
-  SaoPay reverseTxn(A1, "15000000") = 0
+  ViDuPay reverseTxn(A1, "15000000") = 0
 Hoàn đơn A1: thành công
-  SaoPay reverseTxn(A9, "8000000") = 91
+  ViDuPay reverseTxn(A9, "8000000") = 91
 Hoàn đơn A9: thất bại
 Thu đơn A3: thành công

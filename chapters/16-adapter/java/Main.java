@@ -1,11 +1,11 @@
 import java.util.HashSet;
 import java.util.Set;
 
-// Món Tới: nối cổng thanh toán SaoPay bằng Adapter. Chạy: java Main.java
+// Món Tới: nối cổng thanh toán ViDuPay bằng Adapter. Chạy: java Main.java
 public class Main {
     // [dung]
     public static void main(String[] args) {
-        PaymentGateway gateway = new SaoPayAdapter(new SaoPayClient());
+        PaymentGateway gateway = new ViDuPayAdapter(new ViDuPayClient());
         print("Thu đơn A1", gateway.charge("A1", 150_000));
         print("Thu đơn A2", gateway.charge("A2", 900_000));
         print("Hoàn đơn A1", gateway.refund("A1", 150_000));
@@ -37,9 +37,9 @@ enum PayResult {
 // [/hop-dong]
 
 // [adapter]
-class SaoPayAdapter implements PaymentGateway {
-    private final SaoPayClient client;
-    SaoPayAdapter(SaoPayClient client) { this.client = client; }
+class ViDuPayAdapter implements PaymentGateway {
+    private final ViDuPayClient client;
+    ViDuPayAdapter(ViDuPayClient client) { this.client = client; }
 
     public PayResult charge(String order, int amount) {
         return result(client.createTxn(order, money(amount)));
@@ -49,7 +49,7 @@ class SaoPayAdapter implements PaymentGateway {
         return result(client.reverseTxn(order, money(amount)));
     }
 
-    /** SaoPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết. */
+    /** ViDuPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết. */
     private static String money(int amount) { return String.valueOf(amount * 100L); }
 
     private static PayResult result(int code) {
@@ -69,8 +69,8 @@ class CashOnDelivery implements PaymentGateway {
 }
 
 // [thu-vien]
-/** Thư viện của SaoPay, giả lập. Món Tới không được sửa file này. */
-class SaoPayClient {
+/** Thư viện của ViDuPay, giả lập. Món Tới không được sửa file này. */
+class ViDuPayClient {
     private final Set<String> paid = new HashSet<>();
 
     int createTxn(String ref, String amount) {
@@ -84,7 +84,7 @@ class SaoPayClient {
     }
 
     private int log(String name, String ref, String amount, int code) {
-        System.out.println("  SaoPay " + name + "(" + ref + ", \"" + amount + "\") = " + code);
+        System.out.println("  ViDuPay " + name + "(" + ref + ", \"" + amount + "\") = " + code);
         return code;
     }
 }

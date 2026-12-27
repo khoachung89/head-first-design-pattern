@@ -1,4 +1,4 @@
-# Món Tới: nối cổng thanh toán SaoPay bằng Adapter. Chạy: python main.py
+# Món Tới: nối cổng thanh toán ViDuPay bằng Adapter. Chạy: python main.py
 from enum import Enum
 from typing import Protocol
 
@@ -16,8 +16,8 @@ class PaymentGateway(Protocol):
     def refund(self, order: str, amount: int) -> PayResult: ...
 
 
-class SaoPayClient:
-    """Thư viện của SaoPay, giả lập. Món Tới không được sửa file này."""
+class ViDuPayClient:
+    """Thư viện của ViDuPay, giả lập. Món Tới không được sửa file này."""
 
     def __init__(self) -> None:
         self._paid: set[str] = set()
@@ -32,16 +32,16 @@ class SaoPayClient:
         return self._log("reverseTxn", ref, amount, 0 if ref in self._paid else 91)
 
     def _log(self, name: str, ref: str, amount: str, code: int) -> int:
-        print(f'  SaoPay {name}({ref}, "{amount}") = {code}')
+        print(f'  ViDuPay {name}({ref}, "{amount}") = {code}')
         return code
 
 
 # [adapter]
-class SaoPayAdapter:
+class ViDuPayAdapter:
     # Mã nào không có trong bảng thì là thất bại, không bao giờ coi là thành công.
     _RESULTS = {0: PayResult.OK, 51: PayResult.NOT_ENOUGH}
 
-    def __init__(self, client: SaoPayClient) -> None:
+    def __init__(self, client: ViDuPayClient) -> None:
         self._client = client
 
     def charge(self, order: str, amount: int) -> PayResult:
@@ -52,7 +52,7 @@ class SaoPayAdapter:
 
     @staticmethod
     def _money(amount: int) -> str:
-        """SaoPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết."""
+        """ViDuPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết."""
         return str(amount * 100)
 
     def _result(self, code: int) -> PayResult:
@@ -75,7 +75,7 @@ def show(what: str, result: PayResult) -> None:
 
 
 if __name__ == "__main__":
-    gateway: PaymentGateway = SaoPayAdapter(SaoPayClient())
+    gateway: PaymentGateway = ViDuPayAdapter(ViDuPayClient())
     show("Thu đơn A1", gateway.charge("A1", 150_000))
     show("Thu đơn A2", gateway.charge("A2", 900_000))
     show("Hoàn đơn A1", gateway.refund("A1", 150_000))

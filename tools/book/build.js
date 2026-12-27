@@ -220,10 +220,28 @@ ${before ? `<h2>Bản đầu tiên, trước khi dùng mẫu</h2>${codeBlock(reg
 here = null; up = "";
 const list = (p) => `<ol class="toc">${chapters.filter((c) => c.part === p).map((c) => `<li data-id="${c.id}"><span class="n">${c.n}</span><div><a class="t" href="${c.id}.html">${c.pattern ? `${esc(c.title)} <span>${esc(c.vi)}</span>` : esc(c.vi)}</a><p>${inline(c.one)}</p>${watch(c, `Hoạt hình, ${scenes[c.id]?.count} bước`)}</div></li>`).join("")}</ol>`;
 const pats = chapters.filter((c) => c.pattern).length;
+const MIT = read(path.join(__dirname, "..", "..", "LICENSE"));
+write("giay-phep.html", page(`Giấy phép và bản quyền · ${BOOK}`, "License of this Vietnamese design pattern handbook: MIT for the code, all rights reserved for the text, diagrams and animations.", `${bar()}
+<div class="wrap lead"><h1>Giấy phép và bản quyền</h1></div>
+<main class="wrap"><section class="sec"><h2>Mã nguồn: giấy phép MIT</h2>
+<p>Mọi chương trình trong sách bằng Java, C#, Python, TypeScript, Go và Rust, các đoạn trích từ chúng, và công cụ sinh ra sách đều theo giấy phép MIT. Bạn được dùng, sửa và phân phối lại, kể cả trong sản phẩm bán ra, miễn là giữ ghi chú bản quyền dưới đây.</p>
+<pre>${esc(MIT.trim())}</pre></section>
+<section class="sec"><h2>Nội dung sổ tay: giữ mọi quyền</h2>
+<p>© 2026 Chung Nguyen. Lời văn, sơ đồ và hoạt hình không thuộc phạm vi giấy phép MIT. Bạn được đọc, dẫn đường liên kết và trích ngắn có ghi nguồn. Muốn chép lại, dịch hoặc phát hành cả chương thì cần hỏi trước.</p></section>
+<section class="sec"><h2>Sách gốc và nhãn hiệu</h2>
+<p>Sách này đi theo các chủ đề của <i>Head First Design Patterns</i>, ấn bản 2, và 23 mẫu trong <i>Design Patterns</i> của Gamma, Helm, Johnson và Vlissides. Nó không chép lời văn, hình hay ví dụ của hai cuốn đó.</p>
+<p>Đây là một dự án học tập độc lập, không liên kết với O'Reilly Media, các nhà xuất bản hay các tác giả, và không được họ bảo trợ hay xác nhận. "Head First" là nhãn hiệu của O'Reilly Media, Inc. Tên các sản phẩm, thư viện và công ty khác thuộc về chủ của chúng, chỉ được nhắc tới để dẫn nguồn và làm ví dụ.</p></section>
+<section class="sec"><h2>Tên trong câu chuyện</h2>
+<p>Món Tới, cổng thanh toán ViDuPay, các quán ăn và nhân vật đều là hư cấu. Trùng với tên có thật thì chỉ là ngẫu nhiên.</p></section>
+<section class="sec"><h2>Phông chữ</h2>
+<p>Be Vietnam Pro, © The Be Vietnam Pro Project Authors, theo <a href="https://openfontlicense.org">SIL Open Font License 1.1</a>. Phông được tải từ Google Fonts khi bạn mở trang, nên Google nhận được địa chỉ IP của bạn. Không có mạng thì sách vẫn đọc được bằng phông của máy.</p></section>
+<section class="sec"><h2>Không bảo đảm</h2>
+<p>Sách dùng để học. Hãy tự kiểm tra trước khi đưa code vào hệ thống thật, nhất là phần liên quan tới tiền.</p>
+</section></main>`, 0));
 write("index.html", page(BOOK, "A Vietnamese study book on the 23 classic design patterns, with one story, static diagrams and runnable code in Java, C#, Python, TypeScript, Go and Rust.", `<div class="wrap lead"><h1>${BOOK}</h1><p>${pats} mẫu thiết kế kể bằng một câu chuyện duy nhất: ứng dụng đặt món Món Tới lớn dần, và code cũ gãy ở đâu. Mỗi mẫu có code chạy được bằng Java, C#, Python, TypeScript, Go và Rust.</p>
 <dl class="facts"><div><dt>Mới bắt đầu</dt><dd><a href="${chapters[0].id}.html">Đọc từ chương 1</a></dd></div>${byNum[27] ? `<div><dt>Hai mẫu trông giống nhau</dt><dd><a href="${byNum[27].id}.html">Bản đồ quan hệ</a></dd></div>` : ""}${byNum[28] ? `<div><dt>Đang gặp một vấn đề</dt><dd><a href="${byNum[28].id}.html">Tra theo triệu chứng</a></dd></div>` : ""}</dl></div>
 ${PARTS.map(([h, t], p) => chapters.some((c) => c.part === p) ? `<section class="wrap part p${p}"><div><small>Phần ${p}</small><h2>${esc(h)}</h2><p>${inline(t)}</p></div>${list(p)}</section>` : "").join("\n")}
-<footer class="wrap"><p>Sách đi theo các chủ đề của <a href="https://www.oreilly.com/library/view/head-first-design/9781492077992/">Head First Design Patterns, ấn bản 2</a> (Eric Freeman, Elisabeth Robson, Kathy Sierra, Bert Bates; O'Reilly 2020). Lời giải thích, ví dụ, hình và mã nguồn ở đây đều tự viết; hãy đọc sách gốc để học bài bản.</p></footer>`, 0, `<script>
+<footer class="wrap"><p>Sách đi theo các chủ đề của <a href="https://www.oreilly.com/library/view/head-first-design/9781492077992/">Head First Design Patterns, ấn bản 2</a> (Eric Freeman, Elisabeth Robson, Kathy Sierra, Bert Bates; O'Reilly 2020). Lời giải thích, ví dụ, hình và mã nguồn ở đây đều tự viết; hãy đọc sách gốc để học bài bản.</p><p>© 2026 Chung Nguyen. <a href="giay-phep.html">Giấy phép và bản quyền</a></p></footer>`, 0, `<script>
 {
 let done = [];
 try { done = JSON.parse(localStorage.getItem("dpbook-done")) || []; } catch {}

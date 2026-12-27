@@ -12,10 +12,10 @@
 <header class="bar"><div class="wrap"><a class="home" href="../index.html">Sổ tay mẫu thiết kế</a><a class="go" href="../16-adapter.html">‹ Về chương</a></div></header>
 <div class="wrap lead"><small>Phần 4 · Chương 16</small><h1>Adapter<span>Rust</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/16-adapter-java.html">Java</a><a href="../code/16-adapter-csharp.html">C#</a><a href="../code/16-adapter-python.html">Python</a><a href="../code/16-adapter-typescript.html">TypeScript</a><a href="../code/16-adapter-go.html">Go</a><a href="../code/16-adapter-rust.html" aria-current="page">Rust</a></nav><p class="watch"><a href="../anim/16-adapter.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Xem hoạt hình của chương</a></p></div>
 <div class="wrap"><section class="sec"><p>Cần Rust 1.85 trở lên. Trong thư mục <code>chapters/16-adapter/rust</code>, chạy <code>rustc --edition 2024 main.rs &amp;&amp; ./main</code>.</p>
-<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: nối cổng thanh toán SaoPay bằng Adapter. Chạy: rustc main.rs &amp;&amp; ./main</i>
+<figure class="code"><figcaption>main.rs</figcaption><pre tabindex="0"><code><i class="c">// Món Tới: nối cổng thanh toán ViDuPay bằng Adapter. Chạy: rustc main.rs &amp;&amp; ./main</i>
 
-<i class="c">/// Thư viện của SaoPay, giả lập. Món Tới không được sửa phần này.</i>
-<i class="k">mod</i> saopay {
+<i class="c">/// Thư viện của ViDuPay, giả lập. Món Tới không được sửa phần này.</i>
+<i class="k">mod</i> vidupay {
     #[derive(<i class="t">Default</i>)]
     <i class="k">pub</i> <i class="k">struct</i> <i class="t">Client</i> {
         paid: <i class="t">Vec</i>&lt;<i class="t">String</i>&gt;,
@@ -38,7 +38,7 @@
     }
 
     <i class="k">fn</i> log(name: &amp;<i class="k">str</i>, reference: &amp;<i class="k">str</i>, amount: &amp;<i class="k">str</i>, code: <i class="k">i32</i>) -&gt; <i class="k">i32</i> {
-        println!(<i class="s">&quot;  SaoPay {name}({reference}, \&quot;{amount}\&quot;) = {code}&quot;</i>);
+        println!(<i class="s">&quot;  ViDuPay {name}({reference}, \&quot;{amount}\&quot;) = {code}&quot;</i>);
         code
     }
 }
@@ -55,8 +55,8 @@
     <i class="k">fn</i> refund(&amp;<i class="k">mut</i> <i class="k">self</i>, order: &amp;<i class="k">str</i>, amount: <i class="k">i64</i>) -&gt; <i class="t">PayResult</i>;
 }
 
-<i class="c">/// Trait là của Món Tới, nên gắn thẳng được lên kiểu của SaoPay, khỏi cần lớp bọc.</i>
-<i class="k">impl</i> <i class="t">PaymentGateway</i> <i class="k">for</i> saopay::<i class="t">Client</i> {
+<i class="c">/// Trait là của Món Tới, nên gắn thẳng được lên kiểu của ViDuPay, khỏi cần lớp bọc.</i>
+<i class="k">impl</i> <i class="t">PaymentGateway</i> <i class="k">for</i> vidupay::<i class="t">Client</i> {
     <i class="k">fn</i> charge(&amp;<i class="k">mut</i> <i class="k">self</i>, order: &amp;<i class="k">str</i>, amount: <i class="k">i64</i>) -&gt; <i class="t">PayResult</i> {
         pay_result(<i class="k">self</i>.create_txn(order, &amp;money(amount)))
     }
@@ -65,7 +65,7 @@
     }
 }
 
-<i class="c">/// SaoPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết.</i>
+<i class="c">/// ViDuPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết.</i>
 <i class="k">fn</i> money(amount: <i class="k">i64</i>) -&gt; <i class="t">String</i> {
     (amount * <i class="n">100</i>).to_string()
 }
@@ -99,7 +99,7 @@
 }
 
 <i class="k">fn</i> main() {
-    <i class="k">let</i> <i class="k">mut</i> gateway: <i class="t">Box</i>&lt;<i class="k">dyn</i> <i class="t">PaymentGateway</i>&gt; = <i class="t">Box</i>::new(saopay::<i class="t">Client</i>::default());
+    <i class="k">let</i> <i class="k">mut</i> gateway: <i class="t">Box</i>&lt;<i class="k">dyn</i> <i class="t">PaymentGateway</i>&gt; = <i class="t">Box</i>::new(vidupay::<i class="t">Client</i>::default());
     show(<i class="s">&quot;Thu đơn A1&quot;</i>, gateway.charge(<i class="s">&quot;A1&quot;</i>, <i class="n">150_000</i>));
     show(<i class="s">&quot;Thu đơn A2&quot;</i>, gateway.charge(<i class="s">&quot;A2&quot;</i>, <i class="n">900_000</i>));
     show(<i class="s">&quot;Hoàn đơn A1&quot;</i>, gateway.refund(<i class="s">&quot;A1&quot;</i>, <i class="n">150_000</i>));
@@ -108,13 +108,13 @@
     gateway = <i class="t">Box</i>::new(<i class="t">CashOnDelivery</i>); <i class="c">// khớp sẵn hợp đồng, không cần adapter</i>
     show(<i class="s">&quot;Thu đơn A3&quot;</i>, gateway.charge(<i class="s">&quot;A3&quot;</i>, <i class="n">60_000</i>));
 }</code></pre></figure>
-<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>SaoPay createTxn(A1, &quot;15000000&quot;) = 0
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>ViDuPay createTxn(A1, &quot;15000000&quot;) = 0
 Thu đơn A1: thành công
-  SaoPay createTxn(A2, &quot;90000000&quot;) = 51
+  ViDuPay createTxn(A2, &quot;90000000&quot;) = 51
 Thu đơn A2: không đủ tiền
-  SaoPay reverseTxn(A1, &quot;15000000&quot;) = 0
+  ViDuPay reverseTxn(A1, &quot;15000000&quot;) = 0
 Hoàn đơn A1: thành công
-  SaoPay reverseTxn(A9, &quot;8000000&quot;) = 91
+  ViDuPay reverseTxn(A9, &quot;8000000&quot;) = 91
 Hoàn đơn A9: thất bại
 Thu đơn A3: thành công</code></pre></figure>
 

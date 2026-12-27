@@ -1,4 +1,4 @@
-// Món Tới: nối cổng thanh toán SaoPay bằng Adapter. Chạy: go run main.go
+// Món Tới: nối cổng thanh toán ViDuPay bằng Adapter. Chạy: go run main.go
 package main
 
 import (
@@ -22,18 +22,18 @@ type PaymentGateway interface {
 
 // [adapter]
 
-// SaoPayAdapter giữ client của SaoPay và nói bằng lời của Món Tới.
-type SaoPayAdapter struct{ client *SaoPayClient }
+// ViDuPayAdapter giữ client của ViDuPay và nói bằng lời của Món Tới.
+type ViDuPayAdapter struct{ client *ViDuPayClient }
 
-func (a SaoPayAdapter) Charge(order string, amount int64) PayResult {
+func (a ViDuPayAdapter) Charge(order string, amount int64) PayResult {
 	return payResult(a.client.CreateTxn(order, money(amount)))
 }
 
-func (a SaoPayAdapter) Refund(order string, amount int64) PayResult {
+func (a ViDuPayAdapter) Refund(order string, amount int64) PayResult {
 	return payResult(a.client.ReverseTxn(order, money(amount)))
 }
 
-// SaoPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết.
+// ViDuPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết.
 func money(amount int64) string { return strconv.FormatInt(amount*100, 10) }
 
 func payResult(code int) PayResult {
@@ -55,10 +55,10 @@ type CashOnDelivery struct{}
 func (CashOnDelivery) Charge(string, int64) PayResult { return OK }
 func (CashOnDelivery) Refund(string, int64) PayResult { return OK }
 
-// SaoPayClient là thư viện của SaoPay, giả lập. Món Tới không được sửa file này.
-type SaoPayClient struct{ paid map[string]bool }
+// ViDuPayClient là thư viện của ViDuPay, giả lập. Món Tới không được sửa file này.
+type ViDuPayClient struct{ paid map[string]bool }
 
-func (c *SaoPayClient) CreateTxn(ref, amount string) int {
+func (c *ViDuPayClient) CreateTxn(ref, amount string) int {
 	code := 0
 	if value, err := strconv.ParseInt(amount, 10, 64); err != nil || value > 50_000_000 {
 		code = 51 // thẻ thử chỉ có 500.000đ
@@ -68,7 +68,7 @@ func (c *SaoPayClient) CreateTxn(ref, amount string) int {
 	return logCall("createTxn", ref, amount, code)
 }
 
-func (c *SaoPayClient) ReverseTxn(ref, amount string) int {
+func (c *ViDuPayClient) ReverseTxn(ref, amount string) int {
 	if c.paid[ref] {
 		return logCall("reverseTxn", ref, amount, 0)
 	}
@@ -76,14 +76,14 @@ func (c *SaoPayClient) ReverseTxn(ref, amount string) int {
 }
 
 func logCall(name, ref, amount string, code int) int {
-	fmt.Printf("  SaoPay %s(%s, %q) = %d\n", name, ref, amount, code)
+	fmt.Printf("  ViDuPay %s(%s, %q) = %d\n", name, ref, amount, code)
 	return code
 }
 
 func show(what string, r PayResult) { fmt.Printf("%s: %s\n", what, r) }
 
 func main() {
-	var gateway PaymentGateway = SaoPayAdapter{&SaoPayClient{paid: map[string]bool{}}}
+	var gateway PaymentGateway = ViDuPayAdapter{&ViDuPayClient{paid: map[string]bool{}}}
 	show("Thu đơn A1", gateway.Charge("A1", 150_000))
 	show("Thu đơn A2", gateway.Charge("A2", 900_000))
 	show("Hoàn đơn A1", gateway.Refund("A1", 150_000))

@@ -1,4 +1,4 @@
-  SaoPay: thu 150000đ
+  ViDuPay: thu 150000đ
 Đã thu tiền đơn A1
-  SaoPay: trả lại 1500đ
+  ViDuPay: trả lại 1500đ
 Đã hoàn tiền đơn A1

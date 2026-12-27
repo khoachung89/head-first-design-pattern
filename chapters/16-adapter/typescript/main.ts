@@ -1,4 +1,4 @@
-// Món Tới: nối cổng thanh toán SaoPay bằng Adapter. Chạy: node main.ts
+// Món Tới: nối cổng thanh toán ViDuPay bằng Adapter. Chạy: node main.ts
 
 type PayResult = 'thành công' | 'không đủ tiền' | 'thất bại'
 
@@ -8,8 +8,8 @@ interface PaymentGateway {
   refund(order: string, amount: number): PayResult
 }
 
-// Thư viện của SaoPay, giả lập. Món Tới không được sửa file này.
-class SaoPayClient {
+// Thư viện của ViDuPay, giả lập. Món Tới không được sửa file này.
+class ViDuPayClient {
   private readonly paid = new Set<string>()
 
   createTxn(ref: string, amount: string): number {
@@ -23,15 +23,15 @@ class SaoPayClient {
   }
 
   private log(name: string, ref: string, amount: string, code: number): number {
-    console.log(`  SaoPay ${name}(${ref}, "${amount}") = ${code}`)
+    console.log(`  ViDuPay ${name}(${ref}, "${amount}") = ${code}`)
     return code
   }
 }
 
 // [adapter]
 // Một hàm nhận thứ lệch hình dạng, trả về đúng hợp đồng.
-function adaptSaoPay(client: SaoPayClient): PaymentGateway {
-  // SaoPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết.
+function adaptViDuPay(client: ViDuPayClient): PaymentGateway {
+  // ViDuPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết.
   const money = (amount: number) => String(amount * 100)
 
   const result = (code: number): PayResult => {
@@ -57,7 +57,7 @@ function print(what: string, result: PayResult): void {
   console.log(`${what}: ${result}`)
 }
 
-let gateway = adaptSaoPay(new SaoPayClient())
+let gateway = adaptViDuPay(new ViDuPayClient())
 print('Thu đơn A1', gateway.charge('A1', 150_000))
 print('Thu đơn A2', gateway.charge('A2', 900_000))
 print('Hoàn đơn A1', gateway.refund('A1', 150_000))

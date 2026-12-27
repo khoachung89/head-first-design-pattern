@@ -13,10 +13,10 @@
 <div class="wrap lead"><small>Phần 4 · Chương 16</small><h1>Adapter<span>C#</span></h1><nav class="langs" aria-label="Ngôn ngữ"><a href="../code/16-adapter-java.html">Java</a><a href="../code/16-adapter-csharp.html" aria-current="page">C#</a><a href="../code/16-adapter-python.html">Python</a><a href="../code/16-adapter-typescript.html">TypeScript</a><a href="../code/16-adapter-go.html">Go</a><a href="../code/16-adapter-rust.html">Rust</a></nav><p class="watch"><a href="../anim/16-adapter.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Xem hoạt hình của chương</a></p></div>
 <div class="wrap"><section class="sec"><p>Cần .NET 10 trở lên. Trong thư mục <code>chapters/16-adapter/csharp</code>, chạy <code>dotnet run main.cs</code>.</p>
 <figure class="code"><figcaption>main.cs</figcaption><pre tabindex="0"><code>#:property <i class="t">PublishAot</i>=<i class="k">false</i>
-<i class="c">// Món Tới: nối cổng thanh toán SaoPay bằng Adapter. Chạy: dotnet run main.cs</i>
+<i class="c">// Món Tới: nối cổng thanh toán ViDuPay bằng Adapter. Chạy: dotnet run main.cs</i>
 <i class="t">Console</i>.<i class="t">OutputEncoding</i> = <i class="t">System</i>.<i class="t">Text</i>.<i class="t">Encoding</i>.<i class="t">UTF8</i>;
 
-<i class="t">IPaymentGateway</i> gateway = <i class="k">new</i> <i class="t">SaoPayAdapter</i>(<i class="k">new</i> <i class="t">SaoPayClient</i>());
+<i class="t">IPaymentGateway</i> gateway = <i class="k">new</i> <i class="t">ViDuPayAdapter</i>(<i class="k">new</i> <i class="t">ViDuPayClient</i>());
 <i class="t">Print</i>(<i class="s">&quot;Thu đơn A1&quot;</i>, gateway.<i class="t">Charge</i>(<i class="s">&quot;A1&quot;</i>, <i class="n">150_000</i>));
 <i class="t">Print</i>(<i class="s">&quot;Thu đơn A2&quot;</i>, gateway.<i class="t">Charge</i>(<i class="s">&quot;A2&quot;</i>, <i class="n">900_000</i>));
 <i class="t">Print</i>(<i class="s">&quot;Hoàn đơn A1&quot;</i>, gateway.<i class="t">Refund</i>(<i class="s">&quot;A1&quot;</i>, <i class="n">150_000</i>));
@@ -45,7 +45,7 @@ gateway = <i class="k">new</i> <i class="t">CashOnDelivery</i>();     <i class="
 
 <i class="k">enum</i> <i class="t">PayResult</i> { <i class="t">Ok</i>, <i class="t">NotEnough</i>, <i class="t">Failed</i> }
 
-<i class="k">class</i> <i class="t">SaoPayAdapter</i>(<i class="t">SaoPayClient</i> client) : <i class="t">IPaymentGateway</i>
+<i class="k">class</i> <i class="t">ViDuPayAdapter</i>(<i class="t">ViDuPayClient</i> client) : <i class="t">IPaymentGateway</i>
 {
     <i class="k">public</i> <i class="t">PayResult</i> <i class="t">Charge</i>(<i class="k">string</i> order, <i class="k">int</i> amount) =&gt;
         <i class="t">Result</i>(client.<i class="t">CreateTxn</i>(order, <i class="t">Money</i>(amount)));
@@ -53,7 +53,7 @@ gateway = <i class="k">new</i> <i class="t">CashOnDelivery</i>();     <i class="
     <i class="k">public</i> <i class="t">PayResult</i> <i class="t">Refund</i>(<i class="k">string</i> order, <i class="k">int</i> amount) =&gt;
         <i class="t">Result</i>(client.<i class="t">ReverseTxn</i>(order, <i class="t">Money</i>(amount)));
 
-    <i class="c">// SaoPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết.</i>
+    <i class="c">// ViDuPay muốn số tiền dạng chữ, đã nhân 100. Cả ứng dụng chỉ có dòng này biết.</i>
     <i class="k">static</i> <i class="k">string</i> <i class="t">Money</i>(<i class="k">int</i> amount) =&gt; <i class="s">$&quot;{amount * 100L}&quot;</i>;
 
     <i class="k">static</i> <i class="t">PayResult</i> <i class="t">Result</i>(<i class="k">int</i> code) =&gt; code <i class="k">switch</i>
@@ -71,8 +71,8 @@ gateway = <i class="k">new</i> <i class="t">CashOnDelivery</i>();     <i class="
     <i class="k">public</i> <i class="t">PayResult</i> <i class="t">Refund</i>(<i class="k">string</i> order, <i class="k">int</i> amount) =&gt; <i class="t">PayResult</i>.<i class="t">Ok</i>;
 }
 
-<i class="c">// Thư viện của SaoPay, giả lập. Món Tới không được sửa file này.</i>
-<i class="k">class</i> <i class="t">SaoPayClient</i>
+<i class="c">// Thư viện của ViDuPay, giả lập. Món Tới không được sửa file này.</i>
+<i class="k">class</i> <i class="t">ViDuPayClient</i>
 {
     <i class="k">readonly</i> <i class="t">HashSet</i>&lt;<i class="k">string</i>&gt; paid = [];
 
@@ -88,17 +88,17 @@ gateway = <i class="k">new</i> <i class="t">CashOnDelivery</i>();     <i class="
 
     <i class="k">static</i> <i class="k">int</i> <i class="t">Log</i>(<i class="k">string</i> name, <i class="k">string</i> reference, <i class="k">string</i> amount, <i class="k">int</i> code)
     {
-        <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;  SaoPay {name}({reference}, \&quot;{amount}\&quot;) = {code}&quot;</i>);
+        <i class="t">Console</i>.<i class="t">WriteLine</i>(<i class="s">$&quot;  ViDuPay {name}({reference}, \&quot;{amount}\&quot;) = {code}&quot;</i>);
         <i class="k">return</i> code;
     }
 }</code></pre></figure>
-<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>SaoPay createTxn(A1, &quot;15000000&quot;) = 0
+<figure class="code out"><figcaption>Kết quả khi chạy</figcaption><pre tabindex="0"><code>ViDuPay createTxn(A1, &quot;15000000&quot;) = 0
 Thu đơn A1: thành công
-  SaoPay createTxn(A2, &quot;90000000&quot;) = 51
+  ViDuPay createTxn(A2, &quot;90000000&quot;) = 51
 Thu đơn A2: không đủ tiền
-  SaoPay reverseTxn(A1, &quot;15000000&quot;) = 0
+  ViDuPay reverseTxn(A1, &quot;15000000&quot;) = 0
 Hoàn đơn A1: thành công
-  SaoPay reverseTxn(A9, &quot;8000000&quot;) = 91
+  ViDuPay reverseTxn(A9, &quot;8000000&quot;) = 91
 Hoàn đơn A9: thất bại
 Thu đơn A3: thành công</code></pre></figure>
 

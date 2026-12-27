@@ -7,3 +7,6 @@ __pycache__/
 bin/
 obj/
 .DS_Store
+
+# Ảnh chụp và báo cáo của tools/anim/check.js
+build/

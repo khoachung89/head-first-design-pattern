@@ -3,11 +3,13 @@
    chapters/NN-name/chapter.md + code in six languages
    -> book/NN-name.html              one light page per chapter
    -> book/code/NN-name-<lang>.html  one light page per language
+   tools/anim/scenes/NN-name.js -> book/anim/NN-name.html   the step-by-step animation (player shared in assets/)
    -> book/index.html
    Diagrams and code colours are finished here; the pages carry almost no script. */
 const fs = require("fs"), path = require("path");
 const { classDiagram, sequenceDiagram, esc } = require("./diagram.js");
 const { LANGS, byId: LANG, highlight } = require("./langs.js");
+const anim = require("../anim/scene.js");
 
 const ROOT = path.join(__dirname, "..", ".."), SRC = path.join(ROOT, "chapters"), OUT = process.env.BOOK_OUT || path.join(ROOT, "book");
 const REPO = "https://github.com/khoachung89/head-first-design-pattern/tree/main/";
@@ -122,7 +124,7 @@ function check(S) {
 
 /* ---------- pages ---------- */
 const FONT = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">`;
-const page = (title, search, body, part, tail = "") => `<!DOCTYPE html>
+const page = (title, search, body, part, tail = "", more = "") => `<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
@@ -131,7 +133,7 @@ const page = (title, search, body, part, tail = "") => `<!DOCTYPE html>
 <meta name="description" content="${esc(search)}">
 ${FONT}
 <link rel="stylesheet" href="${up}assets/book.css">
-</head>
+${more}</head>
 <body class="p${part}">
 ${body}
 ${tail}</body>
@@ -144,6 +146,26 @@ const write = (f, s) => { fs.mkdirSync(path.dirname(path.join(OUT, f)), { recurs
 
 fs.rmSync(OUT, { recursive: true, force: true });
 write("assets/book.css", read(path.join(__dirname, "book.css")));
+for (const f of ["player.css", "player.js"]) write(`assets/${f}`, read(path.join(__dirname, "..", "anim", f)));
+
+/* ---------- animations ---------- */
+const scenes = {};
+for (const id of anim.ids()) { const A = anim.compile(id); problems.push(...A.bad); if (!chapters.some((c) => c.id === id)) problems.push(`${id}: animation without a chapter`); else if (A.scene) scenes[id] = A; }
+const animated = chapters.filter((c) => scenes[c.id]);
+chapters.filter((c) => c.pattern && !scenes[c.id]).forEach((c) => problems.push(`${c.id}: no animation, write tools/anim/scenes/${c.id}.js`));
+const PLAY = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>`;
+const watch = (S, words, n) => scenes[S.id] ? `<p class="watch"><a href="${up}anim/${S.id}.html${n > 1 ? `#${n}` : ""}">${PLAY}${words}</a></p>` : "";
+animated.forEach((S, i) => {
+  up = "../";
+  const A = scenes[S.id], a = animated[i - 1], b = animated[i + 1];
+  const side = (c, w) => c ? `<a href="${c.id}.html"><small>${w}</small>${esc(c.pattern ? c.title : c.vi)}</a>` : "<span></span>";
+  write(`anim/${S.id}.html`, page(`${S.pattern ? S.title : S.vi}, hoạt hình từng bước · ${BOOK}`, A.search, `<header class="bar"><div class="wrap"><a class="home" href="${up}index.html">${BOOK}</a><a class="go" href="${up}${S.id}.html">‹ Về chương ${S.n}</a></div></header>
+<div class="wrap top"><h1>${esc(S.pattern ? S.title : S.vi)}</h1><p>${esc(S.pattern ? S.vi : "")}</p></div>
+${anim.HTML()}<div class="wrap after"><nav class="pager" aria-label="Hoạt hình khác">${side(a, "Hoạt hình trước")}${side(b, "Hoạt hình sau")}</nav></div>`, `${S.part} anim`, `<script>const SCENE = ${JSON.stringify(A.scene).replace(/</g, "\\u003c")};</script>
+<script src="../assets/player.js"></script>
+`, `<link rel="stylesheet" href="../assets/player.css">\n`));
+});
+up = "";
 
 chapters.forEach((S, i) => {
   here = S; up = "";
@@ -159,12 +181,14 @@ chapters.forEach((S, i) => {
     const h = cut[k], id = slug(h);
     let inner = blocks(cut[k + 1]);
     if (h === codeAt && S.langs.length) inner += `<p class="more">Toàn bộ chương trình, chạy được ngay${S.langs.length > 1 ? `, ở ${S.langs.length} ngôn ngữ` : ""}:</p>${langNav(S)}`;
+    if (h === "Cách viết đầu tiên và chỗ nó gãy") inner += watch(S, "Xem chỗ gãy chạy từng bước", scenes[S.id]?.first[1]);
+    if (h === "Viết thành code") inner = watch(S, "Xem code này chạy từng bước", scenes[S.id]?.first[2]) + inner;
     toc += `<li><a href="#${id}">${esc(h)}</a></li>`;
     main += h.startsWith("Gấp sách lại") ? `<section class="keep" id="${id}"><h2>${esc(h)}</h2>${inner}</section>` : `<section class="sec" id="${id}"><h2>${esc(h)}</h2>${inner}</section>`;
   }
   const facts = S.pattern ? `<dl class="facts"><div><dt>Tên gốc</dt><dd>${esc(S.title)}</dd></div><div><dt>Nhóm GoF</dt><dd>${esc(S.gof)}</dd></div><div><dt>Đọc kèm</dt><dd>Head First Design Patterns, chương ${esc(S.hf)}</dd></div></dl>` : S.hf ? `<dl class="facts"><div><dt>Đọc kèm</dt><dd>Head First Design Patterns, chương ${esc(S.hf)}</dd></div></dl>` : "";
   write(`${S.id}.html`, page(`${S.label} · ${BOOK}`, S.search, `${bar(prev, next)}
-<div class="wrap lead"><small>${place(S)}</small><h1>${S.pattern ? `${esc(S.title)}<span>${esc(S.vi)}</span>` : esc(S.vi)}</h1><p>${inline(S.one)}</p>${facts}</div>
+<div class="wrap lead"><small>${place(S)}</small><h1>${S.pattern ? `${esc(S.title)}<span>${esc(S.vi)}</span>` : esc(S.vi)}</h1><p>${inline(S.one)}</p>${watch(S, `Xem hoạt hình, ${scenes[S.id]?.count} bước`)}${facts}</div>
 <div class="wrap cols"><aside><nav aria-label="Trong chương này"><ol>${toc}</ol></nav></aside><main>${intro ? `<section class="sec">${intro}</section>` : ""}${main}
 <button class="mark" id="mark" aria-pressed="false">Đánh dấu đã nắm</button>
 <nav class="pager" aria-label="Chương khác">${prev ? `<a href="${prev.id}.html"><small>${place(prev)}</small>${esc(prev.label)}</a>` : "<span></span>"}${next ? `<a href="${next.id}.html"><small>${place(next)}</small>${esc(next.label)}</a>` : ""}</nav></main></div>`, S.part, `<script>
@@ -184,7 +208,7 @@ draw();
     const before = L.id === "java" && fs.existsSync(path.join(SRC, S.id, "java", "Before.java"));
     const exp = path.join(SRC, S.id, "expected.txt");
     write(`code/${S.id}-${L.id}.html`, page(`${S.label}, ${L.name} · ${BOOK}`, `${S.title} design pattern in ${L.name}, a small runnable program with Vietnamese comments.`, `<header class="bar"><div class="wrap"><a class="home" href="${up}index.html">${BOOK}</a><a class="go" href="${up}${S.id}.html">‹ Về chương</a></div></header>
-<div class="wrap lead"><small>${place(S)}</small><h1>${esc(S.pattern ? S.title : S.vi)}<span>${L.name}</span></h1>${langNav(S, L.id)}</div>
+<div class="wrap lead"><small>${place(S)}</small><h1>${esc(S.pattern ? S.title : S.vi)}<span>${L.name}</span></h1>${langNav(S, L.id)}${watch(S, "Xem hoạt hình của chương")}</div>
 <div class="wrap"><section class="sec"><p>Cần ${esc(L.need)}. Trong thư mục <code>chapters/${S.id}/${L.dir}</code>, chạy <code>${esc(L.run)}</code>.</p>
 ${codeBlock(region(`${L.dir}/${L.file}`), L.id, L.file)}
 ${fs.existsSync(exp) ? output(read(exp)) : ""}
@@ -194,7 +218,7 @@ ${before ? `<h2>Bản đầu tiên, trước khi dùng mẫu</h2>${codeBlock(reg
 });
 
 here = null; up = "";
-const list = (p) => `<ol class="toc">${chapters.filter((c) => c.part === p).map((c) => `<li data-id="${c.id}"><span class="n">${c.n}</span><div><a class="t" href="${c.id}.html">${c.pattern ? `${esc(c.title)} <span>${esc(c.vi)}</span>` : esc(c.vi)}</a><p>${inline(c.one)}</p></div></li>`).join("")}</ol>`;
+const list = (p) => `<ol class="toc">${chapters.filter((c) => c.part === p).map((c) => `<li data-id="${c.id}"><span class="n">${c.n}</span><div><a class="t" href="${c.id}.html">${c.pattern ? `${esc(c.title)} <span>${esc(c.vi)}</span>` : esc(c.vi)}</a><p>${inline(c.one)}</p>${watch(c, `Hoạt hình, ${scenes[c.id]?.count} bước`)}</div></li>`).join("")}</ol>`;
 const pats = chapters.filter((c) => c.pattern).length;
 write("index.html", page(BOOK, "A Vietnamese study book on the 23 classic design patterns, with one story, static diagrams and runnable code in Java, C#, Python, TypeScript, Go and Rust.", `<div class="wrap lead"><h1>${BOOK}</h1><p>${pats} mẫu thiết kế kể bằng một câu chuyện duy nhất: ứng dụng đặt món Món Tới lớn dần, và code cũ gãy ở đâu. Mỗi mẫu có code chạy được bằng Java, C#, Python, TypeScript, Go và Rust.</p>
 <dl class="facts"><div><dt>Mới bắt đầu</dt><dd><a href="${chapters[0].id}.html">Đọc từ chương 1</a></dd></div>${byNum[27] ? `<div><dt>Hai mẫu trông giống nhau</dt><dd><a href="${byNum[27].id}.html">Bản đồ quan hệ</a></dd></div>` : ""}${byNum[28] ? `<div><dt>Đang gặp một vấn đề</dt><dd><a href="${byNum[28].id}.html">Tra theo triệu chứng</a></dd></div>` : ""}</dl></div>
@@ -210,5 +234,5 @@ document.querySelectorAll(".toc li").forEach((e) => e.classList.toggle("done", d
 
 const only = process.argv.slice(2), shown = only.length ? problems.filter((p) => only.some((o) => p.startsWith(o))) : problems;
 if (shown.length) console.error(shown.join("\n"));
-console.log(`${chapters.length} chapters, ${chapters.reduce((s, c) => s + c.langs.length, 0)} code pages, ${problems.length} problems${only.length ? ` (${shown.length} in ${only.join(", ")})` : ""}`);
+console.log(`${chapters.length} chapters, ${chapters.reduce((s, c) => s + c.langs.length, 0)} code pages, ${animated.length} animations, ${problems.length} problems${only.length ? ` (${shown.length} in ${only.join(", ")})` : ""}`);
 process.exitCode = shown.length ? 1 : 0;

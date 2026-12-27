@@ -47,6 +47,8 @@ pre i { font-style: normal; } pre .k { color: var(--violet); } pre .s { color: v
 .langs { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
 .langs a { min-height: 44px; padding: 9px 16px; border: 2px solid var(--line); border-radius: 9px; text-decoration: none; font-weight: 600; font-size: 15px; color: var(--ink); } .langs a:hover { border-color: var(--c); }
 .langs a[aria-current] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.watch, .lead > .watch { margin: 18px 0 0; } .sec .watch { margin: 4px 0 18px; } .watch a { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 8px 18px 8px 14px; border-radius: 9px; background: var(--c); color: var(--bg); text-decoration: none; font-weight: 600; font-size: 16px; } .watch a:hover { text-decoration: underline; } .watch svg { width: 17px; height: 17px; fill: currentColor; flex: none; }
+.toc .watch { margin: 2px 0 0; } .toc .watch a { background: none; color: var(--c); padding: 6px 0; min-height: 40px; font-size: 15.5px; }
 .sec .more { margin: 22px 0 4px; }
 
 .dia .pan { overflow-x: auto; padding: 14px 0; } .dia svg { display: block; margin: 0 auto; }

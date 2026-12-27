@@ -114,4 +114,6 @@ Tên chín nguyên lý ở chương 2, dùng đúng chữ này:
 
 ## Hoạt hình
 
-Làm ở bước sau. Mỗi hoạt hình sẽ là một trang riêng, chương chỉ đặt liên kết tới, để trang đọc vẫn nhẹ.
+Mỗi chương về mẫu có một cảnh `tools/anim/scenes/NN-ten.js`; thiếu thì `build.js` báo. Mỗi hoạt hình là một trang riêng, chương chỉ đặt liên kết tới, để trang đọc vẫn nhẹ. Liên kết được đặt tự động ở mục lục, đầu chương, cuối mục "Cách viết đầu tiên và chỗ nó gãy" (mở đúng phần đó), đầu mục "Viết thành code" và các trang code.
+
+Cách viết một cảnh nằm trong [`.claude/skills/pattern-animation/`](../../.claude/skills/pattern-animation/SKILL.md). Sửa số liệu hay code của chương thì chạy lại `node tools/anim/check.js NN`: code và kết quả trong hoạt hình lấy từ chính các file của chương, nhưng con số trong lời và trên thẻ thì phải tự sửa.

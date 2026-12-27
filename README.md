@@ -9,6 +9,12 @@
 
 Tải repo về rồi mở [`book/index.html`](book/index.html) bằng trình duyệt, không cần cài gì. Mỗi chương là một trang riêng, mỗi ngôn ngữ cũng là một trang riêng, mỗi trang chỉ vài chục KB nên máy yếu vẫn đọc tốt.
 
+## Xem hoạt hình
+
+23 mẫu và chương MVC đều có một hoạt hình chạy từng bước: cách viết đầu tiên gãy ở lời gọi nào, mẫu sửa chỗ đó ra sao, và khi có yêu cầu mới thì phần nào đứng yên. Dòng code đang chạy sáng lên bên cạnh, và kết quả in ra là kết quả thật của chương trình.
+
+Bấm **Hoạt hình** ở mục lục hoặc ở đầu mỗi chương. Phím mũi tên để qua bước, phím cách để phát hoặc dừng. Mỗi hoạt hình là một trang riêng, chỉ tải khi mở.
+
 ## Mục lục
 
 | Phần | Chương |
@@ -42,7 +48,8 @@ Lời văn nằm ở `chapters/<chương>/chapter.md`. Sửa xong thì sinh lạ
 
 ```bash
 node tools/check.js          # chạy mọi chương trình và so kết quả
-node tools/book/build.js     # kiểm tra lời văn và sinh các trang HTML
+node tools/book/build.js     # kiểm tra lời văn và sinh các trang HTML, cả trang hoạt hình
+node tools/anim/check.js 03  # chụp và kiểm tra hoạt hình chương 3, cần Chrome hoặc Edge
 ```
 
-Cách viết một chương: xem [`tools/book/README.md`](tools/book/README.md).
+Cách viết một chương: xem [`tools/book/README.md`](tools/book/README.md). Cách vẽ một hoạt hình: xem [`.claude/skills/pattern-animation/SKILL.md`](.claude/skills/pattern-animation/SKILL.md); đó cũng là một skill để Claude Code tự làm theo.
